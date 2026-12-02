@@ -164,9 +164,9 @@ class _ReleaseNotes extends StatelessWidget {
   final List<String> notes;
 
   static const installed = [
-    'Priorità massima per eventi e To do, anche se aggiorni da una versione precedente.',
-    'Gli avvisi alla stessa ora mantengono le azioni di ciascun evento o To do.',
-    'Puoi scegliere Standard in Batteria e Notifiche.',
+    'Tocca Aggiorna per scaricare la nuova versione dentro Acta e passare alla conferma di Android.',
+    'Acta verifica il file e prepara una copia locale dei dati prima dell’installazione.',
+    'Il download diretto della versione stabile funziona senza account GitHub.',
   ];
 
   @override

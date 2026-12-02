@@ -103,6 +103,18 @@ flutter {
     source = "../.."
 }
 
+androidComponents {
+    onVariants(selector().withBuildType("release").withFlavor("distribution" to "production")) { variant ->
+        // Flutter compila il motore ARM64 per la release GitHub. Anche le
+        // librerie dei plugin devono esporre la stessa ABI all'installatore.
+        variant.packaging.jniLibs.excludes.addAll(
+            "lib/armeabi-v7a/**",
+            "lib/x86/**",
+            "lib/x86_64/**",
+        )
+    }
+}
+
 dependencies {
     implementation("com.google.android.gms:play-services-auth:22.0.0")
     // La libreria che rende disponibili le API Java nuove sui device vecchi:

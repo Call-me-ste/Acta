@@ -8,9 +8,9 @@ Agenda, note e To do per Android. Puoi usare Acta offline e collegare facoltativ
 
 ## Beta Android
 
-[Scarica Acta da GitHub Releases](https://github.com/Call-me-ste/Acta/releases/latest)
+[Scarica l’APK stabile di Acta](https://github.com/Call-me-ste/Acta/releases/latest/download/acta-android-arm64.apk)
 
-L’APK ufficiale richiede Android 7.0 o successivo e un dispositivo ARM64. Per aggiornare un’installazione esistente, installa l’APK sopra la versione già presente. Il recupero dei dati sincronizzati su un nuovo dispositivo richiede lo stesso account Google e la chiave di recupero di Acta.
+L’APK ufficiale richiede Android 7.0 o successivo e un dispositivo ARM64. Dalla build 61 puoi scaricare gli aggiornamenti in **Impostazioni → Aggiornamenti → Aggiorna** e confermare con Android. Se hai una versione precedente che apre il browser, scarica l’APK dal link qui sopra e installalo sopra la copia già presente. Il recupero dei dati sincronizzati su un nuovo dispositivo richiede lo stesso account Google e la chiave di recupero di Acta.
 
 [Informativa sulla privacy](https://polar-reef-515315-e1.web.app/privacy.html) · [Segnala un problema](https://github.com/Call-me-ste/Acta/issues)
 
