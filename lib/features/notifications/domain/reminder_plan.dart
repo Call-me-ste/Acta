@@ -1,6 +1,9 @@
 import '../../events/domain/event_occurrence.dart';
 import '../../todos/domain/todo.dart';
 
+const int idAvvisoDiProva = 2000000001;
+const int defaultReminderWindowDays = 30;
+
 /// Che tipo di avviso e': decide il **canale** Android (importanza e suono) e la
 /// forma del testo. Quattro tipi e tre canali, perche' quattro canali sarebbero
 /// quattro posti in cui l'utente deve cercare il silenzio: i due tipi di evento
@@ -87,7 +90,8 @@ class ReminderInputs {
     required this.todoMinuteOfDay,
     required this.allDayMinuteOfDay,
     required this.soundDefault,
-    this.window = const Duration(days: 30),
+    this.window = const Duration(days: defaultReminderWindowDays),
+    this.pendingGrace = Duration.zero,
     this.maxReminders = 64,
   });
 
@@ -122,6 +126,9 @@ class ReminderInputs {
   /// Quanto avanti si pianifica: oltre non si materializza niente, e si ricalcola
   /// quando l'app torna in primo piano.
   final Duration window;
+
+  /// Margine per riconoscere avvisi già affidati ad Android e in ritardo.
+  final Duration pendingGrace;
 
   /// Il tetto di sistema: Android non gradisce code lunghe, e una pianificazione
   /// enorme e' anche un costo.

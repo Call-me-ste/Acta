@@ -7,6 +7,7 @@ import '../shared/formatters.dart';
 import 'notifications_detail.dart';
 import 'notifications_prova.dart';
 import 'notifications_rows.dart';
+import 'reminder_health_page.dart';
 
 class NotificationsBody extends StatefulWidget {
   const NotificationsBody({super.key});
@@ -114,11 +115,14 @@ class _NotificationsBodyState extends State<NotificationsBody>
             onTocca: context.read<NotificationSink>().apriImpostazioniNotifiche,
           )
         else if (notifiche.attive && _esatto == false)
-          const RigaInformativa(
+          RigaScelta(
             chiave: 'notifica-esattezza',
             icona: Icons.schedule_outlined,
-            titolo: 'Avvisi non puntuali',
-            nota: 'Android può consegnare gli avvisi in ritardo',
+            titolo: 'Consenti avvisi puntuali',
+            nota: 'Verifica l’accesso ad allarmi e promemoria',
+            onTocca: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const ReminderHealthPage(),
+            )),
           ),
         if (notifiche.attive) ...[
           const Divider(),
@@ -159,6 +163,16 @@ class _NotificationsBodyState extends State<NotificationsBody>
           const Divider(),
           const RigaProvaAvviso(),
         ],
+        const Divider(),
+        RigaScelta(
+          chiave: 'notifica-batteria',
+          icona: Icons.battery_charging_full_outlined,
+          titolo: 'Batteria e Notifiche',
+          nota: 'Verifica permessi e restrizioni di Android',
+          onTocca: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const ReminderHealthPage(),
+          )),
+        ),
       ],
     );
   }

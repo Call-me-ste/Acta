@@ -48,6 +48,9 @@ class FakeNotificationSink implements NotificationSink {
   Future<bool> puoPianificareEsatto() async => esatto;
 
   @override
+  Future<bool> chiediAllarmiEsatti() async => esatto;
+
+  @override
   Future<void> pianifica(
     ScheduledReminder avviso,
     NotificationSettingsController notifiche,

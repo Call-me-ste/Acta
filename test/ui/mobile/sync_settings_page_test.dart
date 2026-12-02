@@ -56,6 +56,32 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('il polling Drive sospende il timer quando Acta va in pausa',
+      (tester) async {
+    var tentativi = 0;
+    await apri(
+      tester,
+      _Auth(signedIn: true),
+      gateway: () {
+        tentativi++;
+        throw StateError('Gateway di prova');
+      },
+    );
+    addTearDown(controller.dispose);
+    controller.setForeground(true);
+    await tester.pump();
+    expect(tentativi, 1);
+    await tester.pump(const Duration(minutes: 5));
+    expect(tentativi, 2);
+    controller.setForeground(false);
+    await tester.pump(const Duration(minutes: 20));
+    expect(tentativi, 2);
+    controller.setForeground(true);
+    await tester.pump();
+    expect(tentativi, 3);
+    controller.setForeground(false);
+  });
+
   testWidgets('sync non configurato: messaggio semplice e nessun menu tecnico',
       (tester) async {
     await apri(tester, const UnconfiguredSyncAuthService());

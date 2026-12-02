@@ -1,11 +1,8 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
-import '../../features/backup/backup_attachment_files.dart';
 import '../../features/backup/backup_controller.dart';
 import '../../features/notes/note_attachment_store.dart';
 import '../../features/updates/github_update.dart';
@@ -22,6 +19,8 @@ class UpdateBanner extends StatefulWidget {
 
 class _UpdateBannerState extends State<UpdateBanner>
     with WidgetsBindingObserver {
+  bool _dialogOpen = false;
+
   @override
   void initState() {
     super.initState();
@@ -44,105 +43,135 @@ class _UpdateBannerState extends State<UpdateBanner>
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: widget.controller,
-      builder: (context, _) {
-        final update = widget.controller.visible;
-        if (update == null) return const SizedBox.shrink();
-        return SafeArea(
-          bottom: false,
-          child: Card(
-            margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-            child: UpdateInstallTile(
-              key: ValueKey(update.build),
-              update: update,
-              onDismiss: widget.controller.dismiss,
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class UpdateInstallTile extends StatefulWidget {
-  const UpdateInstallTile({super.key, required this.update, this.onDismiss});
-
-  final GitHubUpdate update;
-  final VoidCallback? onDismiss;
-
-  @override
-  State<UpdateInstallTile> createState() => _UpdateInstallTileState();
-}
-
-class _UpdateInstallTileState extends State<UpdateInstallTile> {
-  bool _preparing = false;
-
-  Future<void> _prepare() async {
-    if (_preparing) return;
-    final update = widget.update;
-    final backup = context.read<BackupController>();
-    final attachments = context.read<NoteAttachmentStore>();
-    final messenger = ScaffoldMessenger.of(context);
-    if (backup.occupato) {
-      messenger.showSnackBar(const SnackBar(
-          content: Text('Attendi la fine della copia in corso.')));
+  Future<void> _showUpdate() async {
+    if (!mounted || _dialogOpen || ModalRoute.of(context)?.isCurrent == false) {
       return;
     }
-    setState(() => _preparing = true);
-    String? error;
-    var copyVerified = false;
+    final release = widget.controller.visible;
+    if (release == null) return;
+    _dialogOpen = true;
     try {
-      await backup.primaDiAggiornare();
-      final copy = backup.copiaPreAggiornamento;
-      if (backup.errore != null || copy == null) {
-        error = backup.errore ?? 'La copia di sicurezza non è disponibile.';
-      } else {
-        final folder = backup.percorsoCartella;
-        final pool = Directory(p.join(folder, 'note-attachments'));
-        await BackupAttachmentFiles.verifyInPool(
-          pool,
-          File(p.join(folder, copy.name)),
-          attachments.existingArchiveKey,
-        );
-        copyVerified = true;
-        if (!mounted) return;
-        if (await UpdateController.channel
-                .invokeMethod<bool>('openRelease', update.tag) !=
-            true) {
-          error = 'Impossibile aprire GitHub. La copia di sicurezza è pronta.';
-        }
-      }
-    } catch (_) {
-      error = copyVerified
-          ? 'Impossibile aprire GitHub. La copia di sicurezza è pronta.'
-          : 'Impossibile verificare la copia completa. Controlla gli allegati e riprova.';
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => _UpdateDialog(
+          controller: widget.controller,
+          release: release,
+        ),
+      );
     } finally {
-      if (mounted) setState(() => _preparing = false);
-    }
-    if (mounted && error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(error)));
+      _dialogOpen = false;
+      if (mounted) widget.controller.dismiss(release.build);
     }
   }
 
   @override
-  Widget build(BuildContext context) => ListTile(
-        contentPadding: widget.onDismiss == null ? EdgeInsets.zero : null,
-        leading: const Icon(Icons.system_update_alt),
-        title: const Text('Aggiornamento disponibile'),
-        subtitle: Text(_preparing
-            ? 'Verifica della copia di sicurezza…'
-            : 'Acta ${widget.update.version} (build ${widget.update.build})'
-                '\nPrepara aggiornamento'),
-        trailing: widget.onDismiss == null
-            ? const Icon(Icons.chevron_right)
-            : IconButton(
-                tooltip: 'Nascondi per ora',
-                onPressed: _preparing ? null : widget.onDismiss,
-                icon: const Icon(Icons.close),
-              ),
-        onTap: _preparing ? null : _prepare,
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: widget.controller,
+        builder: (context, _) {
+          if (!_dialogOpen &&
+              (ModalRoute.isCurrentOf(context) ?? true) &&
+              widget.controller.visible != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              unawaited(_showUpdate());
+            });
+          }
+          return const SizedBox.shrink();
+        },
       );
+}
+
+class _UpdateDialog extends StatelessWidget {
+  const _UpdateDialog({required this.controller, required this.release});
+
+  final UpdateController controller;
+  final GitHubUpdate release;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => PopScope(
+          canPop: controller.installProgress == null,
+          child: AlertDialog(
+            scrollable: true,
+            title: const Text('Aggiornamento disponibile'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Acta ${release.version} · Build ${release.build}'),
+                for (final note in release.notes.take(3))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text('• $note'),
+                  ),
+                UpdateInstallFeedback(controller: controller),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: controller.installProgress == null
+                    ? () => Navigator.pop(context)
+                    : null,
+                child: const Text('Più tardi'),
+              ),
+              UpdateInstallButton(controller: controller, release: release),
+            ],
+          ),
+        ),
+      );
+}
+
+class UpdateInstallButton extends StatelessWidget {
+  const UpdateInstallButton({
+    super.key,
+    required this.controller,
+    required this.release,
+  });
+
+  final UpdateController controller;
+  final GitHubUpdate release;
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+        onPressed: controller.canInstall(release)
+            ? () => controller.install(
+                  release,
+                  context.read<BackupController>(),
+                  context.read<NoteAttachmentStore>(),
+                )
+            : null,
+        child: const Text('Aggiorna'),
+      );
+}
+
+class UpdateInstallFeedback extends StatelessWidget {
+  const UpdateInstallFeedback({super.key, required this.controller});
+
+  final UpdateController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = controller.installProgress;
+    final error = controller.installError;
+    if (progress == null && error == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Semantics(
+        liveRegion: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (progress != null) ...[
+              const LinearProgressIndicator(),
+              const SizedBox(height: 8),
+              Text(progress),
+            ] else if (error != null)
+              Text(error,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          ],
+        ),
+      ),
+    );
+  }
 }

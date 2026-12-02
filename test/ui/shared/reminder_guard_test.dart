@@ -123,6 +123,19 @@ void main() {
     );
   });
 
+  testWidgets('bloccando subito il telefono si allinea il promemoria in coda',
+      (tester) async {
+    await monta(tester);
+    todo.addTodo(title: 'Spesa', dueDate: DateTime(2026, 9, 26));
+    expect(sink.avvisi, isEmpty);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(sink.avvisi.values.single.title, 'Spesa');
+    final giri = sink.preparazioni;
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(sink.preparazioni, giri);
+  });
+
   testWidgets('tornando in primo piano si ricalcola', (tester) async {
     await monta(tester);
     final giriAllAvvio = sink.preparazioni;

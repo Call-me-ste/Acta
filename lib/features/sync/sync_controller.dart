@@ -50,7 +50,6 @@ class SyncController extends ChangeNotifier {
     this.createFreshArchive,
     this.restoreAccount,
     this.onPulled,
-    this.canPoll,
   });
 
   final SyncAuthService auth;
@@ -61,8 +60,9 @@ class SyncController extends ChangeNotifier {
       createFreshArchive;
   final Future<bool> Function()? restoreAccount;
   final VoidCallback? onPulled;
-  final bool Function()? canPoll;
   Timer? _polling;
+  bool _foreground = false;
+  static const _pollInterval = Duration(minutes: 5);
 
   bool _busy = false;
   bool _paused = false;
@@ -170,20 +170,35 @@ class SyncController extends ChangeNotifier {
       });
 
   void _startPolling() {
-    final inForeground = canPoll;
-    if (inForeground != null) {
-      _polling ??= Timer.periodic(const Duration(minutes: 2), (_) {
-        final retry = _nextRetry;
-        if (inForeground() &&
-            !_requiresAction &&
-            (retry == null || !DateTime.now().isBefore(retry))) {
-          unawaited(_run(() async {
-            if (!sync.isConfigured) await _configure();
-            await _synchronize();
-          }));
-        }
-      });
+    if (!_foreground || !isSignedIn) return;
+    _polling ??= Timer.periodic(_pollInterval, (_) => _poll());
+  }
+
+  void setForeground(bool foreground) {
+    if (_foreground == foreground) return;
+    _foreground = foreground;
+    if (!foreground) {
+      _polling?.cancel();
+      _polling = null;
+      return;
     }
+    _startPolling();
+    final last = lastSyncTime;
+    if (pendingCount > 0 ||
+        last == null ||
+        DateTime.now().difference(last) >= _pollInterval) {
+      _poll();
+    }
+  }
+
+  void _poll() {
+    if (!_foreground || !isSignedIn || _requiresAction) return;
+    final retry = _nextRetry;
+    if (retry != null && DateTime.now().isBefore(retry)) return;
+    unawaited(_run(() async {
+      if (!sync.isConfigured) await _configure();
+      await _synchronize();
+    }));
   }
 
   bool get _requiresAction => switch (_problem) {

@@ -2,7 +2,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
-import '../app_version.dart';
 import 'category_store.dart';
 import 'database_metadata.dart';
 import 'entity_store.dart';
@@ -103,7 +102,7 @@ class DatabaseService {
     }
     applySchema(_db);
     if (appVersion != null && copiaRiuscita) {
-      settings.set(AppVersion.settingsKey, appVersion);
+      writeAppVersion(_db, appVersion, from: daAppVersion, existing: esistente);
     }
     _isOpen = true;
   }

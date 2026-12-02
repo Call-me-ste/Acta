@@ -1,6 +1,7 @@
 import 'package:sqlite3/sqlite3.dart';
 
 import '../app_version.dart';
+import 'settings_store.dart';
 
 /// La versione dell'app che ha aperto il database l'ultima volta.
 ///
@@ -19,4 +20,30 @@ String? readAppVersion(Database db) {
     [AppVersion.settingsKey],
   );
   return righe.isEmpty ? null : righe.first['value'] as String;
+}
+
+void writeAppVersion(Database db, String version,
+    {required String? from, required bool existing}) {
+  const priorityBuild = 61;
+  const appliedKey = 'notificaPrioritaMassimaMigrata61';
+  final store = SettingsStore(db);
+  if (!existing || from == version) {
+    if (from != version) store.set(AppVersion.settingsKey, version);
+    return;
+  }
+  int build(String? value) => int.tryParse(value?.split('+').last ?? '') ?? 0;
+  db.execute('BEGIN IMMEDIATE');
+  try {
+    if (build(from) < priorityBuild &&
+        build(version) >= priorityBuild &&
+        store.get(appliedKey) == null) {
+      store.set(SettingsStore.reminderPriorityKey, '1');
+      store.set(appliedKey, '1');
+    }
+    store.set(AppVersion.settingsKey, version);
+    db.execute('COMMIT');
+  } catch (_) {
+    db.execute('ROLLBACK');
+    rethrow;
+  }
 }

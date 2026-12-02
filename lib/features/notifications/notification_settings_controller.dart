@@ -11,11 +11,7 @@ class NotificationSettingsController extends ChangeNotifier {
 
   final SettingsStore _store;
 
-  /// L'interruttore generale: **spento di partenza**. Un'app che comincia a
-  /// mandare avvisi appena installata, senza che nessuno l'abbia chiesto, è
-  /// esattamente il motivo per cui la gente spegne le notifiche in blocco.
-  /// Accendendolo si chiede il permesso (Android 13+), e da lì in poi si vede
-  /// cosa arriva.
+  /// L’interruttore generale è spento finché l’utente lo attiva.
   static const String notificheAttiveKey = 'notificheAttive';
   static const String eventoKey = 'notificaEvento';
   static const String todoKey = 'notificaTodo';
@@ -32,6 +28,7 @@ class NotificationSettingsController extends ChangeNotifier {
   static const String vibraEventiKey = 'notificaVibraEventi';
   static const String vibraTodoKey = 'notificaVibraTodo';
   static const String bloccoKey = 'notificaBlocco';
+  static const String prioritaMassimaKey = SettingsStore.reminderPriorityKey;
 
   /// I suoni che si possono scegliere.
   ///
@@ -89,6 +86,8 @@ class NotificationSettingsController extends ChangeNotifier {
   String _blocco = bloccoPrivato;
 
   bool get attive => _attive;
+  bool _prioritaMassima = true;
+  bool get prioritaMassima => _prioritaMassima;
   bool get evento => _evento;
   bool get todo => _todo;
   bool get tuttoIlGiorno => _tuttoIlGiorno;
@@ -129,6 +128,7 @@ class NotificationSettingsController extends ChangeNotifier {
     final valori = _store.all();
 
     _attive = valori[notificheAttiveKey] == '1';
+    _prioritaMassima = valori[prioritaMassimaKey] != '0';
     _evento = valori[eventoKey] != '0';
     _todo = valori[todoKey] != '0';
     _tuttoIlGiorno = valori[tuttoIlGiornoKey] != '0';
@@ -181,6 +181,12 @@ class NotificationSettingsController extends ChangeNotifier {
     if (valore == _evento) return;
     _evento = valore;
     _scrivi(eventoKey, valore ? '1' : '0');
+  }
+
+  void setPrioritaMassima(bool valore) {
+    if (valore == _prioritaMassima) return;
+    _prioritaMassima = valore;
+    _scrivi(prioritaMassimaKey, valore ? '1' : '0');
   }
 
   void setTodo(bool valore) {

@@ -8,12 +8,10 @@
          sistema: non scriviamo mai un evento nel calendario esterno. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
-    <!-- USE_EXACT_ALARM e non SCHEDULE_EXACT_ALARM: la funzione principale di
-         questa app e' un calendario, che e' il caso in cui Android concede
-         l'allarme esatto senza chiedere niente all'utente. Il secondo si puo'
-         revocare e obbliga a una schermata di concessione. Limite dichiarato:
-         se un giorno l'app andasse sul Play Store, questa autorizzazione va
-         motivata in fase di pubblicazione. -->
+    <!-- Android 12 richiede l'accesso speciale. Da Android 13 questa
+         funzione centrale del calendario usa il permesso dedicato. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- Serve a ripianificare gli avvisi dopo un riavvio del telefono: senza,
          il sistema si dimentica tutto quello che era pianificato. -->
@@ -85,6 +83,17 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+        <service android:name=".ReminderMaintenanceJob"
+            android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name=".ReminderMaintenanceReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
         <!-- Don't delete the meta-data below.

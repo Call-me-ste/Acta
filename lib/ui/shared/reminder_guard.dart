@@ -48,7 +48,7 @@ class _ReminderGuardState extends State<ReminderGuard>
     // a quel punto le preferenze e il database sono già letti.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<NotificationScheduler>().riconcilia();
+      context.read<NotificationScheduler>().aggiornaInApp();
     });
   }
 
@@ -77,15 +77,20 @@ class _ReminderGuardState extends State<ReminderGuard>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!mounted) return;
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      context.read<NotificationScheduler>().completaPrimaDellaPausa();
+    }
     // Tornando in primo piano la finestra può essersi mossa (giorni passati,
     // avvisi scattati): si ricalcola subito, senza aspettare una modifica.
-    if (state != AppLifecycleState.resumed || !mounted) return;
+    if (state != AppLifecycleState.resumed) return;
     final spunta = _db?.meta.get(notificationCompletionClock);
     if (spunta != _ultimaSpuntaDaNotifica) {
       _ultimaSpuntaDaNotifica = spunta;
       _todo?.reload();
     }
-    context.read<NotificationScheduler>().riconcilia();
+    context.read<NotificationScheduler>().aggiornaInApp();
   }
 
   @override

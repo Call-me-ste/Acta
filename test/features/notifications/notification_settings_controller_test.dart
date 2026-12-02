@@ -27,6 +27,7 @@ void main() {
     expect(notifiche.todo, isTrue);
     expect(notifiche.tuttoIlGiorno, isTrue);
     expect(notifiche.riepilogo, isFalse);
+    expect(notifiche.prioritaMassima, isTrue);
     expect(notifiche.anticipoEventi, 15);
     expect(notifiche.anticipoTodo, 0);
     expect(notifiche.oraTodo, 9 * 60);
@@ -70,6 +71,7 @@ void main() {
   test('le preferenze sopravvivono a un nuovo load', () async {
     notifiche.setAttive(true);
     notifiche.setRiepilogo(false);
+    notifiche.setPrioritaMassima(false);
     notifiche.setAnticipoEventi(30);
     notifiche.setOraTodo(7 * 60 + 30);
     notifiche.setSilenzio(da: 23 * 60 + 30, a: 6 * 60);
@@ -84,6 +86,7 @@ void main() {
 
     expect(rilette.attive, isTrue);
     expect(rilette.riepilogo, isFalse);
+    expect(rilette.prioritaMassima, isFalse);
     expect(rilette.evento, isTrue, reason: 'non toccato: resta il default');
     expect(rilette.anticipoEventi, 30);
     expect(rilette.oraTodo, 7 * 60 + 30);

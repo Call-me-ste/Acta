@@ -31,6 +31,8 @@ abstract interface class NotificationSink {
   /// qualche minuto, e Impostazioni lo dice invece di tacere.
   Future<bool> puoPianificareEsatto();
 
+  Future<bool> chiediAllarmiEsatti();
+
   /// Pianifica l'avviso. Il canale che serve lo sceglie e lo crea il sink, e la
   /// creazione è idempotente: lo stesso canale chiesto due volte resta uno.
   Future<void> pianifica(

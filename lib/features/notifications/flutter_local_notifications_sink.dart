@@ -2,9 +2,11 @@ import 'dart:io' show Platform;
 import 'dart:ui' show Color, DartPluginRegistrant;
 
 import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter/widgets.dart' show WidgetsFlutterBinding;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:timezone/data/latest.dart' as dati_del_fuso;
 import 'package:timezone/timezone.dart' as fuso;
 
@@ -16,6 +18,8 @@ import 'notification_channels.dart';
 import 'notification_settings_controller.dart';
 import 'notification_presentation.dart';
 import 'notification_sink.dart';
+
+part 'notification_background_actions.dart';
 
 /// L'implementazione vera del sink: **l'unico file che importa il plugin**.
 ///
@@ -119,30 +123,48 @@ class FlutterLocalNotificationsSink implements NotificationSink {
   }
 
   @override
+  Future<bool> chiediAllarmiEsatti() async =>
+      await _android?.requestExactAlarmsPermission() ?? false;
+
+  @override
   Future<void> pianifica(
     ScheduledReminder avviso,
     NotificationSettingsController notifiche,
   ) async {
     await prepara();
+    if (!Platform.isAndroid) return;
 
     final canale = canalePerAvviso(avviso, notifiche);
     final esatto = await puoPianificareEsatto();
     final testo = descriviPromemoria(avviso);
 
-    await _plugin.zonedSchedule(
-      id: avviso.id,
-      title: titoloPromemoria(avviso),
-      body: testo,
-      scheduledDate: fuso.TZDateTime.from(avviso.when, fuso.local),
-      notificationDetails: NotificationDetails(
-        android: _dettagli(canale, notifiche, testo, avviso),
-      ),
-      androidScheduleMode: esatto
-          ? AndroidScheduleMode.exactAllowWhileIdle
-          : AndroidScheduleMode.inexact,
-      payload: caricoAvviso(avviso, notifiche),
-    );
+    Future<void> pianificaModo(bool preciso) => _plugin.zonedSchedule(
+          id: avviso.id,
+          title: titoloPromemoria(avviso),
+          body: testo,
+          scheduledDate: fuso.TZDateTime.from(avviso.when, fuso.local),
+          notificationDetails: NotificationDetails(
+            android: _dettagli(canale, notifiche, testo, avviso),
+          ),
+          androidScheduleMode: switch (preciso) {
+            false => AndroidScheduleMode.inexactAllowWhileIdle,
+            true
+                when notifiche.prioritaMassima &&
+                    avviso.kind != ReminderKind.riepilogo =>
+              AndroidScheduleMode.alarmClock,
+            true => AndroidScheduleMode.exactAllowWhileIdle,
+          },
+          payload: '${caricoAvviso(avviso, notifiche)}${_modo(preciso)}',
+        );
+    try {
+      await pianificaModo(esatto);
+    } on PlatformException catch (error) {
+      if (!esatto || error.code != 'exact_alarms_not_permitted') rethrow;
+      await pianificaModo(false);
+    }
   }
+
+  static String _modo(bool esatto) => esatto ? '@exact' : '@idle';
 
   @override
   Future<void> annulla(int id) async {
@@ -153,9 +175,14 @@ class FlutterLocalNotificationsSink implements NotificationSink {
   @override
   Future<Map<int, String>> pianificati() async {
     await prepara();
+    if (!Platform.isAndroid) return const {};
     final attesi = await _plugin.pendingNotificationRequests();
+    final modo = _modo(await puoPianificareEsatto());
+    String carico(String payload) => payload.endsWith(modo)
+        ? payload.substring(0, payload.length - modo.length)
+        : '';
     return {
-      for (final avviso in attesi) avviso.id: avviso.payload ?? '',
+      for (final avviso in attesi) avviso.id: carico(avviso.payload ?? ''),
     };
   }
 
@@ -237,46 +264,4 @@ class FlutterLocalNotificationsSink implements NotificationSink {
           NotificationVisibility.secret,
         _ => NotificationVisibility.private,
       };
-}
-
-Future<void> _ultimaAzione = Future.value();
-
-@pragma('vm:entry-point')
-void _azioneNotificaAndroid(NotificationResponse risposta) {
-  _ultimaAzione = _ultimaAzione.then((_) => _eseguiAzione(risposta));
-}
-
-Future<void> _eseguiAzione(NotificationResponse risposta) async {
-  final payload = risposta.payload;
-  final target = NotificationTarget.parse(payload);
-  if (payload == null || target == null) return;
-
-  final db = DatabaseService();
-  try {
-    WidgetsFlutterBinding.ensureInitialized();
-    DartPluginRegistrant.ensureInitialized();
-    await db.init();
-    final impostazioni = NotificationSettingsController(db.settings)..load();
-    final azioni = NotificationActions(db);
-    final ok = switch (risposta.actionId) {
-      notificationSnoozeAction => azioni.rimanda(
-          target,
-          payload,
-          DateTime.now(),
-          impostazioni,
-        ),
-      notificationDoneAction => azioni.completa(target),
-      _ => false,
-    };
-    if (!ok) return;
-
-    final sink = FlutterLocalNotificationsSink();
-    final id = risposta.id;
-    if (id != null) await sink.annulla(id);
-    await NotificationScheduler(db, impostazioni, sink).riconcilia();
-  } catch (errore) {
-    debugPrint('Azione notifica Planner: $errore');
-  } finally {
-    db.close();
-  }
 }

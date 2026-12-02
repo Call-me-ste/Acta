@@ -6,14 +6,19 @@ const actaReleaseApi =
 const actaReleasePage = 'https://github.com/Call-me-ste/Acta/releases/tag/';
 
 class GitHubUpdate {
-  const GitHubUpdate._(this.version, this.build, this.tag);
+  const GitHubUpdate._(this.version, this.build, this.tag, this.size,
+      this.sha256, this.publishedAt, this.notes);
 
   final String version;
   final int build;
   final String tag;
+  final int size;
+  final String sha256;
+  final DateTime? publishedAt;
+  final List<String> notes;
   Uri get page => Uri.parse('$actaReleasePage$tag');
 
-  static GitHubUpdate? fromJson(Object? json, {required int installedBuild}) {
+  static GitHubUpdate? fromJson(Object? json, {int installedBuild = 0}) {
     if (json is! Map<String, dynamic> ||
         json['draft'] != false ||
         json['prerelease'] != false) {
@@ -29,29 +34,64 @@ class GitHubUpdate {
     if (build <= installedBuild || build > 2100000000) return null;
     final asset = 'acta-$tag-android-arm64.apk';
     final assets = json['assets'];
-    if (assets is! List ||
-        !assets.any((item) {
-          if (item is! Map<String, dynamic>) return false;
-          final size = item['size'];
-          final digest = item['digest'];
-          return item['name'] == asset &&
-              item['state'] == 'uploaded' &&
-              size is int &&
-              size > 0 &&
-              size < 250 * 1024 * 1024 &&
-              digest is String &&
-              digest.length == 71 &&
-              RegExp(r'^sha256:[0-9a-f]{64}$').hasMatch(digest) &&
-              item['browser_download_url'] ==
-                  'https://github.com/Call-me-ste/Acta/releases/download/$tag/$asset';
-        })) {
-      return null;
+    if (assets is! List) return null;
+    for (final item in assets.whereType<Map<String, dynamic>>()) {
+      final size = item['size'];
+      final digest = item['digest'];
+      if (item['name'] != asset ||
+          item['state'] != 'uploaded' ||
+          size is! int ||
+          size <= 0 ||
+          size >= 250 * 1024 * 1024 ||
+          digest is! String ||
+          digest.length != 71 ||
+          !RegExp(r'^sha256:[0-9a-f]{64}$').hasMatch(digest) ||
+          item['browser_download_url'] !=
+              'https://github.com/Call-me-ste/Acta/releases/download/$tag/$asset') {
+        continue;
+      }
+      final date = json['published_at'];
+      return GitHubUpdate._(
+          match.group(1)!,
+          build,
+          tag,
+          size,
+          digest.substring(7),
+          date is String ? DateTime.tryParse(date) : null,
+          releaseHighlights(json['body']));
     }
-    return GitHubUpdate._(match.group(1)!, build, tag);
+    return null;
   }
 }
 
-Future<GitHubUpdate?> fetchGitHubUpdate(int installedBuild) async {
+/// In-app highlights are plain text from the first contiguous Markdown list.
+List<String> releaseHighlights(Object? body) {
+  if (body is! String) return const [];
+  final bullets = <String>[];
+  final bullet = RegExp(r'^\s*[-*+]\s+(.+)$');
+  final link = RegExp(r'!?\[([^\]]*)\]\([^)]*\)');
+  for (final line in const LineSplitter().convert(body)) {
+    final value = bullet.firstMatch(line)?.group(1);
+    if (value == null) {
+      if (bullets.isNotEmpty && line.trim().isNotEmpty) break;
+      continue;
+    }
+    final plain = value
+        .replaceAllMapped(link, (m) => m.group(1)!)
+        .replaceAll(RegExp(r'[*_`]'), '')
+        .trim();
+    if (plain.isNotEmpty) {
+      final chars = plain.runes.take(361).toList();
+      bullets.add(chars.length <= 360
+          ? plain
+          : '${String.fromCharCodes(chars.take(360))}…');
+    }
+    if (bullets.length == 6) break;
+  }
+  return List.unmodifiable(bullets);
+}
+
+Future<GitHubUpdate?> fetchGitHubUpdate() async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
   Future<GitHubUpdate?> fetch() async {
     final request = await client.getUrl(Uri.parse(actaReleaseApi));
@@ -78,7 +118,7 @@ Future<GitHubUpdate?> fetchGitHubUpdate(int installedBuild) async {
         json['assets'] is! List) {
       throw const FormatException('Risposta GitHub incompleta');
     }
-    return GitHubUpdate.fromJson(json, installedBuild: installedBuild);
+    return GitHubUpdate.fromJson(json);
   }
 
   try {

@@ -20,7 +20,7 @@ class AppVersion {
   static const String name = '1.3.0';
 
   /// Il numero di build Android (`versionCode`): sale **a ogni** consegna.
-  static const int build = 55;
+  static const int build = 61;
 
   /// `1.1.0+2`, come sta scritto in `pubspec.yaml`.
   static const String full = '$name+$build';

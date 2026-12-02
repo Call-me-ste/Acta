@@ -11,6 +11,8 @@ import 'package:sqlite3/sqlite3.dart';
 class SettingsStore {
   SettingsStore(this._db);
 
+  static const reminderPriorityKey = 'notificaPrioritaMassima';
+
   final Database _db;
 
   String? get(String key) {

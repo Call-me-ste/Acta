@@ -189,6 +189,8 @@ String caricoAvviso(
       avviso.kind.name,
       avviso.hasTime,
       notifiche.blocco,
+      if (avviso.kind != ReminderKind.riepilogo && notifiche.prioritaMassima)
+        'alarmClock',
     ].join('\u0000').codeUnits)}@5';
 
 String _cosa(ScheduledReminder avviso) => switch (avviso.kind) {

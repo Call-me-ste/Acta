@@ -61,6 +61,10 @@ android {
             applicationIdSuffix = ".qa"
             manifestPlaceholders["actaLabel"] = "Acta Test"
         }
+        create("play") {
+            dimension = "distribution"
+            manifestPlaceholders["actaLabel"] = "Acta"
+        }
     }
 
     signingConfigs {

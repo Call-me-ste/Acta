@@ -30,14 +30,14 @@ class _FailingBackup extends BackupController {
 }
 
 void main() {
-  testWidgets('mostra il banner ma non apre GitHub se il backup fallisce',
+  testWidgets('il pop-up scarica ma non installa se il backup fallisce',
       (tester) async {
     const channel = MethodChannel('planner/updates');
     final messages = tester.binding.defaultBinaryMessenger;
-    var opened = false;
+    final calls = <String>[];
     messages.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'openRelease') opened = true;
-      return true;
+      calls.add(call.method);
+      return call.method == 'canCheck' ? true : null;
     });
     addTearDown(() => messages.setMockMethodCallHandler(channel, null));
 
@@ -51,7 +51,7 @@ void main() {
 
     const tag = 'v1.3.0-build.250';
     const filename = 'acta-$tag-android-arm64.apk';
-    final updates = UpdateController(fetch: (installed) async {
+    final updates = UpdateController(fetch: () async {
       return GitHubUpdate.fromJson({
         'tag_name': tag,
         'draft': false,
@@ -66,7 +66,7 @@ void main() {
                 'https://github.com/Call-me-ste/Acta/releases/download/$tag/$filename',
           },
         ],
-      }, installedBuild: installed);
+      });
     });
     addTearDown(updates.dispose);
 
@@ -79,10 +79,11 @@ void main() {
           MaterialApp(home: Scaffold(body: UpdateBanner(controller: updates))),
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Aggiornamento disponibile'));
+    expect(find.text('Aggiornamento disponibile'), findsOneWidget);
+    await tester.tap(find.text('Aggiorna'));
     await tester.pumpAndSettle();
     expect(backup.attempts, 1);
     expect(find.text('Copia non riuscita.'), findsOneWidget);
-    expect(opened, isFalse);
+    expect(calls, ['canCheck', 'downloadUpdate']);
   });
 }

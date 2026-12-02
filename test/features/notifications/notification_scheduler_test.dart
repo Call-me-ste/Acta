@@ -2,11 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:planner/core/database/database_service.dart';
 import 'package:planner/core/database/occurrence_commands.dart';
+import 'package:planner/core/reminders/reminder_leads.dart';
+import 'package:planner/features/notifications/domain/reminder_plan.dart';
 import 'package:planner/features/notifications/domain/reminder_planner.dart';
 import 'package:planner/features/notifications/domain/riepilogo_planner.dart';
 import 'package:planner/features/notifications/notification_scheduler.dart';
 import 'package:planner/features/notifications/notification_actions.dart';
 import 'package:planner/features/notifications/notification_settings_controller.dart';
+import 'package:planner/features/notifications/reminder_maintenance_policy.dart';
+import 'package:planner/features/notifications/reminder_platform.dart';
 
 import '../../support/fake_notification_sink.dart';
 
@@ -67,14 +71,187 @@ void main() {
     aggiorna ? db.updateEvent(riga) : db.insertEvent(riga);
   }
 
-  void todo(String id, {String titolo = 'Spesa', DateTime? scade}) {
+  void todo(String id, {String titolo = 'Spesa', DateTime? scade, int? ora}) {
     db.insertTodo({
       'id': id,
       'title': titolo,
       'due_date': scade?.millisecondsSinceEpoch,
+      'start_time': ora,
       'updated_at': adesso.millisecondsSinceEpoch,
     });
   }
+
+  test('il controllo conserva l’avviso di prova fino alla consegna', () async {
+    final preview = ScheduledReminder(
+      id: idAvvisoDiProva,
+      itemId: 'prova',
+      title: 'Avviso di prova',
+      when: adesso.add(const Duration(minutes: 1)),
+      kind: ReminderKind.evento,
+      sound: true,
+      quiet: false,
+    );
+    await sink.pianifica(preview, notifiche);
+    await scheduler.riconcilia();
+    expect(sink.avvisi, contains(idAvvisoDiProva));
+    notifiche.setAttive(false);
+    await scheduler.riconcilia();
+    expect(sink.avvisi, isEmpty);
+  });
+
+  test('la manutenzione estende la finestra senza riaprire l’app', () async {
+    evento('lontano', inizio: adesso.add(const Duration(days: 32)));
+    await scheduler.riconcilia();
+    expect(sink.avvisi, isEmpty);
+    adesso = adesso.add(const Duration(days: 3));
+    await scheduler.riconcilia();
+    expect(sink.avvisi.values.single.itemId, 'lontano');
+  });
+
+  test(
+      'un evento di tutta la giornata avvisa anche se è già passata mezzanotte',
+      () async {
+    adesso = DateTime(2026, 9, 24, 8);
+    notifiche.setOraTuttoIlGiorno(9 * 60);
+    evento('oggi', inizio: DateTime(2026, 9, 24), tuttoIlGiorno: true);
+    await scheduler.riconcilia();
+    expect(sink.avvisi.values.single.when, DateTime(2026, 9, 24, 9));
+  });
+
+  test(
+      'un evento e un To do ricorrente usano tutto l’anticipo di una settimana',
+      () async {
+    final tra35Giorni = adesso.add(const Duration(days: 35));
+    notifiche.setAnticipoEventi(maxReminderLeadMinutes);
+    evento('evento-futuro', inizio: tra35Giorni);
+    db.insertTodo({
+      'id': 'todo-futuro',
+      'title': 'Consegna',
+      'due_date': tra35Giorni.millisecondsSinceEpoch,
+      'recurrence_rule': 'FREQ=DAILY;COUNT=1',
+      'reminder_leads': '$maxReminderLeadMinutes',
+    });
+    await scheduler.riconcilia();
+    expect(sink.avvisi.values.map((avviso) => avviso.itemId),
+        unorderedEquals(['evento-futuro', 'todo-futuro']));
+    expect(
+      sink.avvisi.values.every((avviso) =>
+          avviso.when.isBefore(adesso.add(const Duration(days: 30)))),
+      isTrue,
+    );
+  });
+
+  test('il lavoro periodico serve solo con scadenze dei tipi attivi', () async {
+    final oggi = DateTime(adesso.year, adesso.month, adesso.day);
+    expect(hasFutureReminderSources(db, notifiche, oggi), isFalse);
+    todo('senza-scadenza');
+    expect(hasFutureReminderSources(db, notifiche, oggi), isFalse);
+    evento('futuro', inizio: adesso.add(const Duration(days: 90)));
+    expect(hasFutureReminderSources(db, notifiche, oggi), isTrue);
+    notifiche.setEvento(false);
+    expect(hasFutureReminderSources(db, notifiche, oggi), isFalse);
+  });
+
+  test('un rifiuto di JobScheduler non impedisce gli allarmi già calcolati',
+      () async {
+    final pianificatore = NotificationScheduler(
+      db,
+      notifiche,
+      sink,
+      adesso: () => adesso,
+      platform: const _JobNonDisponibile(),
+      gestisciAggiornamento: true,
+    );
+    addTearDown(pianificatore.dispose);
+    evento('vicino', inizio: adesso.add(const Duration(hours: 2)));
+    await pianificatore.riconcilia();
+    expect(sink.avvisi.values.single.itemId, 'vicino');
+  });
+
+  test('il ripristino riprogramma anche un avviso ancora nella cache',
+      () async {
+    evento('in-coda', inizio: adesso.add(const Duration(hours: 2)));
+    await scheduler.riconcilia();
+    final id = sink.avvisi.keys.single;
+    sink.avvisi.clear();
+    await scheduler.riconcilia();
+    expect(sink.avvisi, isEmpty);
+    await scheduler.riconcilia(ripianifica: true);
+    expect(sink.avvisi, contains(id));
+  });
+
+  test('il nuovo default aggiorna il promemoria Standard senza duplicarlo',
+      () async {
+    const key = NotificationSettingsController.prioritaMassimaKey;
+    await pumpEventQueue();
+    db.settings.set(key, '0');
+    notifiche.load();
+    evento('priorita', inizio: adesso.add(const Duration(hours: 2)));
+    await scheduler.riconcilia();
+    final id = sink.avvisi.keys.single;
+    final normale = sink.carichi[id];
+    expect(notifiche.prioritaMassima, isFalse);
+
+    db.settings.remove(key);
+    notifiche.load();
+    expect(notifiche.prioritaMassima, isTrue);
+    await scheduler.riconcilia();
+    expect(sink.avvisi.keys, [id]);
+    expect(sink.carichi[id], isNot(normale));
+
+    notifiche.setPrioritaMassima(false);
+    await scheduler.riconcilia();
+    expect(sink.carichi[id], normale);
+  });
+
+  test('eventi e To do simultanei restano distinti e modificabili', () async {
+    final ora = adesso.add(const Duration(hours: 1));
+    notifiche.setAnticipoEventi(0);
+    for (final id in ['stesso-id', 'secondo', 'terzo']) {
+      evento(id, inizio: ora);
+      todo(id, scade: ora, ora: ora.hour * 60 + ora.minute);
+    }
+
+    await scheduler.riconcilia();
+    expect(sink.avvisi, hasLength(6));
+    expect(sink.avvisi.values.map((avviso) => avviso.when).toSet(), {ora});
+    final ids = sink.avvisi.keys.toList();
+    expect(ids, [...ids]..sort());
+    final eventi = sink.avvisi.values
+        .where((avviso) => avviso.kind == ReminderKind.evento)
+        .map((avviso) => avviso.id)
+        .toSet();
+
+    db.deleteTodo('stesso-id');
+    await scheduler.riconcilia();
+    expect(sink.avvisi, hasLength(5));
+    expect(sink.avvisi.keys, containsAll(eventi));
+
+    notifiche.setTodo(false);
+    await scheduler.riconcilia();
+    expect(sink.avvisi.keys.toSet(), eventi);
+  });
+
+  test('a scadenza passata conserva solo gli avvisi ancora in coda', () async {
+    final ora = adesso.add(const Duration(hours: 1));
+    notifiche.setAnticipoEventi(0);
+    for (final id in ['arrivato', 'in-attesa']) {
+      evento(id, inizio: ora);
+    }
+    await scheduler.riconcilia();
+    final arrivato = reminderIdFor('arrivato', ora, 0);
+    final inAttesa = reminderIdFor('in-attesa', ora, 0);
+    expect(sink.avvisi.keys, containsAll([arrivato, inAttesa]));
+    await sink.annulla(arrivato);
+
+    adesso = ora.add(const Duration(minutes: 2));
+    await scheduler.riconcilia();
+    expect(sink.avvisi.keys, [inAttesa]);
+
+    adesso = ora.add(const Duration(minutes: 6));
+    await scheduler.riconcilia();
+    expect(sink.avvisi, isEmpty);
+  });
 
   test('un rinvio resta pianificato quando si riapre Planner', () async {
     final inizio = adesso.add(const Duration(hours: 1));
@@ -83,6 +260,7 @@ void main() {
     final payload = sink.carichi.values.single;
     final target = NotificationTarget.parse(payload)!;
     adesso = sink.avvisi.values.single.when.add(const Duration(seconds: 1));
+    await sink.annulla(sink.avvisi.keys.single);
     final azioni = NotificationActions(db);
     expect(azioni.rimanda(target, payload, adesso, notifiche), isTrue);
 
@@ -333,4 +511,11 @@ void main() {
       isTrue,
     );
   });
+}
+
+class _JobNonDisponibile extends ReminderPlatform {
+  const _JobNonDisponibile();
+
+  @override
+  Future<void> configure(bool enabled) async => throw StateError('Job negato');
 }

@@ -311,9 +311,8 @@ void main() {
       inInclusiveRange(50, 70),
       reason: 'l\'avviso di prova arriva fra un minuto',
     );
-    expect(
-        find.widgetWithText(SnackBar, 'Arriva fra un minuto'), findsOneWidget,
-        reason: 'chi tocca deve sapere quando aspettarsi l\'avviso');
+    expect(find.textContaining(RegExp(r'Avviso previsto alle \d\d:\d\d:\d\d')),
+        findsOneWidget);
 
     // Toccare due volte **sostituisce** quello di prima: non si accumulano.
     await tester.tap(find.byKey(const ValueKey('notifica-prova')));

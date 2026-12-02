@@ -31,7 +31,7 @@ Per installare una seconda app con dati separati e comandi di prova, usa `flutte
 
 ## Aggiornare Acta da GitHub
 
-All’apertura, Acta per Android controlla le release pubbliche del progetto. In **Impostazioni → Aggiornamenti** puoi avviare il controllo e leggere le novità della versione installata, anche offline. Quando appare **Aggiornamento disponibile**, tocca la scheda per creare e verificare una copia locale prima di aprire la release ufficiale. Scarica l’APK e installalo sopra Acta con il programma di installazione Android. La copia è consultabile in **Impostazioni → Copie di sicurezza**.
+All’apertura, l’APK ufficiale di Acta controlla se c’è una nuova versione. Tocca **Aggiorna** nel pop-up o in **Impostazioni → Aggiornamenti**. Acta scarica e verifica l’APK, prepara una copia locale dei dati e apre la conferma di Android. Al primo utilizzo Android può chiedere di autorizzare Acta a installare gli aggiornamenti. Nelle Impostazioni puoi anche controllare la data dell’ultima release e aprire **Cosa c’è di nuovo**. Le note della versione installata sono disponibili offline.
 
 Le istruzioni per il mantenimento delle [release Android](docs/release-github.md) descrivono il formato dei tag e i controlli sulla build firmata.
 

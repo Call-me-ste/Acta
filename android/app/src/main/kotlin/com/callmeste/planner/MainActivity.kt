@@ -29,11 +29,16 @@ class MainActivity : FlutterActivity() {
     private val copiaPicker = BackupFilePicker(this)
     private val sharedFiles = PlannerSharedFiles(this)
     private val driveAuthorization = PlannerDriveAuthorization(this)
+    private val releaseUpdates = ActaReleaseLinks(this)
+    private var reminderPlatform: ReminderPlatform? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        (application as? FlavorChannels)
+            ?.registerFlavorChannels(flutterEngine.dartExecutor.binaryMessenger)
         copiaPicker.registra(flutterEngine.dartExecutor.binaryMessenger)
-        registerActaReleaseLinks(this, flutterEngine.dartExecutor.binaryMessenger)
+        releaseUpdates.register(flutterEngine.dartExecutor.binaryMessenger)
+        reminderPlatform = ReminderPlatform(this, flutterEngine.dartExecutor.binaryMessenger, this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "planner/document_scanner")
             .setMethodCallHandler { call, result ->
                 if (call.method == "capturePdf") {
@@ -50,6 +55,12 @@ class MainActivity : FlutterActivity() {
         driveAuthorization.register(flutterEngine.dartExecutor.binaryMessenger)
     }
 
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        reminderPlatform?.close()
+        reminderPlatform = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         sharedFiles.accept(intent)
@@ -60,6 +71,7 @@ class MainActivity : FlutterActivity() {
         copiaPicker.consegna(requestCode, resultCode, data)
         sharedFiles.complete(requestCode, resultCode, data)
         driveAuthorization.complete(requestCode, resultCode, data)
+        releaseUpdates.onActivityResult(requestCode)
     }
 
     override fun onFlutterSurfaceViewCreated(flutterSurfaceView: FlutterSurfaceView) {

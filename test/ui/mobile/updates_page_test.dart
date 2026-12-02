@@ -16,7 +16,7 @@ void main() {
     var nextCheck = Completer<GitHubUpdate?>();
     final controller = UpdateController(
       canCheck: () async => true,
-      fetch: (_) => nextCheck.future,
+      fetch: () => nextCheck.future,
     );
     addTearDown(controller.dispose);
     await tester.pumpWidget(ChangeNotifierProvider.value(
@@ -32,7 +32,6 @@ void main() {
     ));
 
     final check = find.text('Controlla aggiornamenti');
-    await tester.tap(check);
     await tester.pump();
     expect(find.text('Controllo in corso…'), findsOneWidget);
     nextCheck.completeError(StateError('offline'));
@@ -42,15 +41,22 @@ void main() {
         findsOneWidget);
 
     nextCheck = Completer<GitHubUpdate?>();
+    await tester.ensureVisible(check);
+    await tester.pumpAndSettle();
     await tester.tap(check);
     await tester.pump();
     nextCheck.complete(null);
     await tester.pumpAndSettle();
     expect(
         find.text('Nessun aggiornamento compatibile trovato'), findsOneWidget);
-    final latest = find.text('Avviso all’apertura');
+    final latest = find.text('Cosa c’è di nuovo');
     await tester.scrollUntilVisible(latest, 150);
     expect(latest, findsOneWidget);
+    await tester.ensureVisible(latest);
+    await tester.pumpAndSettle();
+    await tester.tap(latest.hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Installata · Build'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

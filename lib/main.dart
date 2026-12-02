@@ -38,6 +38,8 @@ import 'features/notifications/notification_open.dart';
 import 'features/notifications/notification_scheduler.dart';
 import 'features/notifications/notification_settings_controller.dart';
 import 'features/notifications/notification_sink.dart';
+import 'features/notifications/reminder_maintenance.dart';
+import 'features/notifications/reminder_platform.dart';
 import 'features/palette/palette_controller.dart';
 import 'features/settings/app_settings_controller.dart';
 import 'features/todos/todo_filter_controller.dart';
@@ -50,6 +52,7 @@ import 'features/widgets/widget_contract.dart';
 import 'ui/shared/backup_guard.dart';
 import 'ui/shared/migration_backup_page.dart';
 import 'ui/shared/reminder_guard.dart';
+import 'ui/shared/sync_foreground_guard.dart';
 import 'ui/shared/widget_guard.dart';
 
 void main() async {
@@ -65,6 +68,9 @@ void main() async {
   startFrameLog();
   await _startApp();
 }
+
+@pragma('vm:entry-point')
+Future<void> maintainActaReminders() => runReminderMaintenance();
 
 Future<void> _startApp() async {
   // I nomi di giorni e mesi li formatta intl: senza i dati di locale caricati
@@ -137,7 +143,13 @@ Future<void> _startApp() async {
   final sinkNotifiche = FlutterLocalNotificationsSink(
     onOpen: aperturaNotifica.ricevi,
   );
-  final promemoria = NotificationScheduler(database, notifiche, sinkNotifiche);
+  final promemoria = NotificationScheduler(
+    database,
+    notifiche,
+    sinkNotifiche,
+    platform: const ReminderPlatform(),
+    gestisciAggiornamento: true,
+  );
   // Le categorie si seminano **prima** del controller: una libreria vuota al
   // primo avvio riceve le otto suggerite, e il controller le legge già dentro
   // (`category_seed.dart`). Una volta sola per device, e mai sopra una libreria
@@ -190,8 +202,6 @@ Future<void> _startApp() async {
     },
     restoreAccount:
         syncAuth is AndroidDriveAuthService ? syncAuth.restore : null,
-    canPoll: () =>
-        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
     onPulled: () {
       final scope = naveDaWidget.currentContext;
       scope?.read<EventProvider>().reload();
@@ -228,12 +238,15 @@ Future<void> _startApp() async {
   runApp(
     MultiProvider(
       providers: [
-        if (Platform.isAndroid &&
-            kReleaseMode &&
-            !devTools &&
-            const bool.fromEnvironment('ACTA_GITHUB_UPDATES',
-                defaultValue: true))
-          ChangeNotifierProvider(create: (_) => UpdateController()),
+        ChangeNotifierProvider(
+          create: (_) => UpdateController(
+            installationEnabled: Platform.isAndroid &&
+                kReleaseMode &&
+                !devTools &&
+                const bool.fromEnvironment('ACTA_GITHUB_UPDATES',
+                    defaultValue: true),
+          ),
+        ),
         Provider.value(value: attachments),
         ChangeNotifierProvider.value(value: settings),
         ChangeNotifierProvider.value(value: notifiche),
@@ -267,7 +280,9 @@ Future<void> _startApp() async {
       // riscrivono per gli stessi motivi, la copia automatica parte dopo il primo
       // fotogramma, e in pausa il WAL rientra nel file principale.
       child: const WidgetGuard(
-        child: ReminderGuard(child: BackupGuard(child: AppShell())),
+        child: ReminderGuard(
+          child: BackupGuard(child: SyncForegroundGuard(child: AppShell())),
+        ),
       ),
     ),
   );

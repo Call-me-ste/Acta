@@ -481,6 +481,52 @@ void main() {
       expect(chiamate, ['1.0.0+1']);
     });
 
+    test('la build 61 migra Standard solo dopo il backup e una sola volta',
+        () async {
+      final cartella = Directory.systemTemp.createTempSync('acta-priorita');
+      addTearDown(() => cartella.deleteSync(recursive: true));
+      final percorso = p.join(cartella.path, 'planner.db');
+      const priorita = 'notificaPrioritaMassima';
+      final vecchio = DatabaseService();
+      await vecchio.init(dbPath: percorso, appVersion: '1.3.0+55');
+      vecchio.settings.set(priorita, '0');
+      vecchio.insertEvent({
+        'id': 'e1',
+        'title': 'Evento da conservare',
+        'start_time': 1000,
+        'end_time': 2000,
+      });
+      vecchio.close();
+
+      final senzaCopia = DatabaseService();
+      await senzaCopia.init(
+        dbPath: percorso,
+        appVersion: '1.3.0+61',
+        primaDiAggiornare: (_, __) async => false,
+      );
+      expect(senzaCopia.settings.get(priorita), '0');
+      senzaCopia.close();
+
+      final aggiornato = DatabaseService();
+      await aggiornato.init(
+        dbPath: percorso,
+        appVersion: '1.3.0+61',
+        primaDiAggiornare: (_, precedente) async {
+          expect(precedente, '1.3.0+55');
+          return true;
+        },
+      );
+      expect(aggiornato.settings.get(priorita), '1');
+      expect(aggiornato.getEvents().single['title'], 'Evento da conservare');
+      aggiornato.settings.set(priorita, '0');
+      aggiornato.close();
+
+      final riaperto = DatabaseService();
+      await riaperto.init(dbPath: percorso, appVersion: '1.3.0+62');
+      addTearDown(riaperto.close);
+      expect(riaperto.settings.get(priorita), '0');
+    });
+
     test('se la copia fallisce, la versione non viene scritta', () async {
       final cartella =
           Directory.systemTemp.createTempSync('planner-copia-fail');

@@ -1,3 +1,4 @@
+import '../../../core/reminders/reminder_leads.dart';
 import '../../../core/sync/hash.dart';
 import '../../recurrence/domain/recurrence_expansion.dart';
 import '../../recurrence/domain/recurrence_rule.dart';
@@ -20,12 +21,18 @@ String occurrenceKey(String itemId, DateTime day) {
 /// l'avviso invece di aggiungerne un secondo — che e' il modo classico in cui le
 /// notifiche si moltiplicano.
 ///
-/// Si maschera a 31 bit perche' Android vuole un `int` positivo; la parte bassa
-/// dell'hash basta e avanza per non avere collisioni fra poche decine di avvisi.
-int reminderIdFor(String itemId, DateTime day, int leadMinutes) {
+/// I To do usano un intervallo distinto dagli eventi e dai riepiloghi.
+int reminderIdFor(String itemId, DateTime day, int leadMinutes,
+    {bool todo = false}) {
   final chiave = '${occurrenceKey(itemId, day)}#$leadMinutes';
   final esadecimale = fnv1a64Hex(chiave.codeUnits);
-  return int.parse(esadecimale.substring(0, 7), radix: 16);
+  final id = int.parse(esadecimale.substring(0, 7), radix: 16);
+  return todo ? id | 0x10000000 : id;
+}
+
+int compareReminderOrder(ScheduledReminder first, ScheduledReminder second) {
+  final time = first.when.compareTo(second.when);
+  return time == 0 ? first.id.compareTo(second.id) : time;
 }
 
 /// Calcola i promemoria di una finestra: **quando** avvisare, per cosa, con che
@@ -38,8 +45,7 @@ int reminderIdFor(String itemId, DateTime day, int leadMinutes) {
 /// Regole, tutte con il loro motivo:
 /// - un elemento **confermato o completato** non avvisa piu' (l'utente ha gia'
 ///   risposto alla domanda che l'avviso poneva);
-/// - un avviso **gia' passato** non si recupera: si pianifica solo da adesso in
-///   avanti, cosi' aprire l'app non fa piovere notifiche vecchie;
+/// - gli avvisi passati rientrano solo nel margine di riconciliazione richiesto;
 /// - gli eventi **tutto il giorno** non hanno un anticipo da calcolare: avvisano a
 ///   un'ora fissa del giorno stesso;
 /// - gli anticipi di un elemento sono **piu' d'uno** (una lista): un evento puo'
@@ -53,8 +59,9 @@ List<ScheduledReminder> planReminders(
   QuietHours? quiet,
 }) {
   final fine = inputs.now.add(inputs.window);
+  final inizio = inputs.now.subtract(inputs.pendingGrace);
   bool dentroFinestra(DateTime when) =>
-      !when.isBefore(inputs.now) && !when.isAfter(fine);
+      !when.isBefore(inizio) && !when.isAfter(fine);
 
   ScheduledReminder? build({
     required String itemId,
@@ -73,7 +80,7 @@ List<ScheduledReminder> planReminders(
       return null;
     }
     return ScheduledReminder(
-      id: reminderIdFor(itemId, day, lead),
+      id: reminderIdFor(itemId, day, lead, todo: kind == ReminderKind.todo),
       itemId: itemId,
       when: when,
       title: title,
@@ -148,9 +155,9 @@ List<ScheduledReminder> planReminders(
         : expandOccurrences(
             regola,
             start: scadenza,
-            rangeStart:
-                DateTime(inputs.now.year, inputs.now.month, inputs.now.day),
-            rangeEnd: DateTime(fine.year, fine.month, fine.day + 2),
+            rangeStart: DateTime(inizio.year, inizio.month, inizio.day),
+            rangeEnd: DateTime(fine.year, fine.month,
+                fine.day + 2 + maxReminderLeadMinutes ~/ (24 * 60)),
           );
     final anticipi = todo.reminderLeads ?? [inputs.todoLead];
     final ora = todo.startMinutes ?? inputs.todoMinuteOfDay;
@@ -180,6 +187,6 @@ List<ScheduledReminder> planReminders(
     }
   }
 
-  pianificati.sort((a, b) => a.when.compareTo(b.when));
+  pianificati.sort(compareReminderOrder);
   return pianificati.take(inputs.maxReminders).toList();
 }

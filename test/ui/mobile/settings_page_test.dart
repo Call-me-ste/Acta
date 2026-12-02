@@ -70,14 +70,14 @@ void main() {
     await vaiInFondo(tester);
     await tester.tap(find.text('Aggiornamenti'));
     await tester.pumpAndSettle();
-    expect(find.text('Versione installata'), findsOneWidget);
+    expect(find.text('Versione'), findsOneWidget);
     expect(find.text('Cosa c’è di nuovo'), findsOneWidget);
     expect(
       tester
-          .widget<ListTile>(
-            find.widgetWithText(ListTile, 'Controlla aggiornamenti'),
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Controlla aggiornamenti'),
           )
-          .onTap,
+          .onPressed,
       isNull,
     );
   });
