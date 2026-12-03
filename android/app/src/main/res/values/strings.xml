@@ -9,6 +9,7 @@
     <string name="widget_todo_nome">Planner · To do di oggi</string>
     <string name="widget_todo_descrizione">I To do di oggi, da spuntare anche a app chiusa</string>
     <string name="widget_mese_grande_nome">Planner · Mese + giorno</string>
+    <string name="widget_mese_agenda_nome">Acta · Mese e agenda</string>
     <string name="widget_mese_grande_descrizione">Il mese con gli eventi e i To do del giorno scelto</string>
     <string name="widget_mese_compatto_nome">Planner · Mese compatto</string>
     <string name="widget_mese_compatto_descrizione">Solo la griglia del mese, in 2x2</string>

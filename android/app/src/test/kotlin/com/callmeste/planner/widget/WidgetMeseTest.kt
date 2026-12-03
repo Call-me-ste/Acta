@@ -13,6 +13,15 @@ import org.junit.Test
 class WidgetMeseTest {
 
     @Test
+    fun `l'agenda mostra mezzanotte e mezzogiorno senza perdere i minuti`() {
+        assertEquals("12:09 AM", WidgetMeseAgenda.formattaOra("00:09", false))
+        assertEquals("12:09 PM", WidgetMeseAgenda.formattaOra("12:09", false))
+        assertEquals("5:09 PM", WidgetMeseAgenda.formattaOra("17:09", false))
+        assertEquals("17:09", WidgetMeseAgenda.formattaOra("17:09", true))
+        assertEquals("", WidgetMeseAgenda.formattaOra("", false))
+    }
+
+    @Test
     fun `il countdown conta i giorni in UTC, anche attraverso l'ora legale`() {
         assertEquals(2, WidgetKit.giorniTra("2026-10-24", "2026-10-26"))
         assertEquals(0, WidgetKit.giorniTra("2026-10-26", "2026-10-26"))

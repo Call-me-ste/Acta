@@ -371,6 +371,8 @@ void main() {
     final tema = dark ? 'scuro' : 'chiaro';
 
     testWidgets('notifiche $tema', (tester) async {
+      tester.platformDispatcher.alwaysUse24HourFormatTestValue = true;
+      addTearDown(tester.platformDispatcher.clearAlwaysUse24HourTestValue);
       await pump(
         tester,
         page: const NotificationsPage(),

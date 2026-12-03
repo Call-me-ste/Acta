@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../features/notifications/notification_settings_controller.dart';
 import '../../features/notifications/notification_sink.dart';
 import '../../theme/design_tokens.dart';
-import '../shared/formatters.dart';
+import '../shared/todo_time.dart';
 import '../shared/motion.dart';
 import 'notifications_rows.dart';
 import 'notifications_sheets.dart';
@@ -154,8 +154,8 @@ List<Widget> _righe(
             titolo: 'Ore silenziose',
             nota: notifiche.quietHours == null
                 ? 'Nessuna'
-                : 'Dalle ${formatMinutes(notifiche.silenzioDa)} '
-                    'alle ${formatMinutes(notifiche.silenzioA)}',
+                : 'Dalle ${oraBreve(context, notifiche.silenzioDa)} '
+                    'alle ${oraBreve(context, notifiche.silenzioA)}',
             onTocca: () => mostraFoglioSilenzio(context, notifiche),
           ),
           const Divider(),

@@ -164,9 +164,9 @@ class _ReleaseNotes extends StatelessWidget {
   final List<String> notes;
 
   static const installed = [
-    'Tocca Aggiorna per scaricare la nuova versione dentro Acta e passare alla conferma di Android.',
-    'Acta verifica il file e prepara una copia locale dei dati prima dell’installazione.',
-    'Il download diretto della versione stabile funziona senza account GitHub.',
+    'Scegli l’orario scorrendo ore e minuti, con più spazio e i due punti al centro.',
+    'Scegli 12 o 24 ore in Impostazioni → Aspetto → Formato orario.',
+    'Aggiungi alla Home Mese e agenda, con gli impegni del giorno e il pulsante per creare un evento.',
   ];
 
   @override

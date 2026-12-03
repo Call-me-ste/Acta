@@ -13,6 +13,7 @@ import 'demo_section.dart';
 import 'import_events_page.dart';
 import 'priority_page.dart';
 import 'settings_extras.dart';
+import 'time_format_row.dart';
 import 'todo_in_calendar_row.dart';
 import 'updates_page.dart';
 import '../shared/settings_section.dart';
@@ -24,10 +25,6 @@ import '../shared/settings_section.dart';
 /// personale sono poche, e un menù che porta a un menù è un passo in più per
 /// niente.
 ///
-/// Sotto «Aspetto» ci sono **due scelte** e basta: chiaro/scuro/sistema e il
-/// tema coi colori. Tutto il resto vive nel foglio (`colore_sheet.dart`): la
-/// pagina non mostra i singoli colori e non li ascolta, così cambiare colore non
-/// la ricostruisce.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
@@ -48,6 +45,7 @@ class SettingsPage extends StatelessWidget {
             children: [
               _ThemeModeSelector(),
               _ColoreRow(),
+              TimeFormatRow(),
             ],
           ),
           SettingsSection(

@@ -79,6 +79,7 @@ class _WidgetGuardState extends State<WidgetGuard> with WidgetsBindingObserver {
   PaletteController? _palette;
   CategoryController? _categorie;
   AppSettingsController? _impostazioni;
+  TimeFormatPreference? _formatoOra;
 
   @override
   void initState() {
@@ -101,7 +102,9 @@ class _WidgetGuardState extends State<WidgetGuard> with WidgetsBindingObserver {
       ..addListener(_qualcosaECambiato);
     _categorie = context.read<CategoryController>()
       ..addListener(_qualcosaECambiato);
-    _impostazioni = context.read<AppSettingsController>();
+    _impostazioni = context.read<AppSettingsController>()
+      ..addListener(_aggiornaFormatoOra);
+    _formatoOra = _impostazioni?.timeFormat;
   }
 
   Future<void> _avvia() async {
@@ -143,6 +146,13 @@ class _WidgetGuardState extends State<WidgetGuard> with WidgetsBindingObserver {
     if (!mounted) return;
     _rinvio?.cancel();
     _rinvio = Timer(const Duration(seconds: 2), _pubblica);
+  }
+
+  void _aggiornaFormatoOra() {
+    final formato = _impostazioni?.timeFormat;
+    if (formato == _formatoOra) return;
+    _formatoOra = formato;
+    _qualcosaECambiato();
   }
 
   @override
@@ -247,7 +257,7 @@ class _WidgetGuardState extends State<WidgetGuard> with WidgetsBindingObserver {
           etichettaDelMese: etichettaDelMese,
         ),
       ),
-      tema: temaDelWidget(palette),
+      tema: temaDelWidget(palette, timeFormat: _formatoOra?.name),
       adesso: adesso,
     );
     await _ponte.pianificaCambiGiorno(adesso);
@@ -263,6 +273,7 @@ class _WidgetGuardState extends State<WidgetGuard> with WidgetsBindingObserver {
     _todo?.removeListener(_qualcosaECambiato);
     _palette?.removeListener(_qualcosaECambiato);
     _categorie?.removeListener(_qualcosaECambiato);
+    _impostazioni?.removeListener(_aggiornaFormatoOra);
     super.dispose();
   }
 

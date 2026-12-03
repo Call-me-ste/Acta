@@ -9,15 +9,9 @@ import 'priority_colors.dart';
 /// La vista scelta per il calendario.
 enum CalendarView { mese, settimana, giorno }
 
-/// Come si vedono i **todo dentro il calendario**.
-///
-/// - `compatta`: in fondo, in una fascia che si apre (il «pulldown» del mese);
-/// - `nascosta`: per niente — restano nella scheda Todo, che è il loro posto;
-/// - `pieni`: come righe dentro la giornata, con l'orario nella timeline e senza
-///   orario nella corsia delle giornate intere.
-///
-/// `nascosta` **non** tocca la scheda Todo, il foglio degli scaduti all'avvio né
-/// i promemoria: riguarda solo quello che il calendario disegna.
+enum TimeFormatPreference { sistema, ore12, ore24 }
+
+/// Presentazione dei To do nel calendario.
 enum TodoInCalendario { compatta, nascosta, pieni }
 
 /// Come si presenta l'app **su questo device**.
@@ -34,6 +28,7 @@ class AppSettingsController extends ChangeNotifier {
   final SettingsStore _store;
 
   static const String _themeModeKey = 'themeMode';
+  static const String _timeFormatKey = 'timeFormat';
   static const String activePaletteKey = 'activePaletteId';
   static const String _animationsKey = 'animationsEnabled';
   static const String _calendarViewKey = 'calendarView';
@@ -60,12 +55,11 @@ class AppSettingsController extends ChangeNotifier {
   static const int defaultOverdueWindowDays = 30;
 
   String _themeMode = themeSystem;
+  TimeFormatPreference _timeFormat = TimeFormatPreference.sistema;
   String _activePaletteId = defaultPaletteId;
   bool _animationsEnabled = true;
   CalendarView _calendarView = CalendarView.mese;
 
-  /// Il default e' **compatta**: e' quello che il calendario fa da sempre, e
-  /// nessuno deve scoprire un'impostazione per non vedere cambiare niente.
   TodoInCalendario _todoInCalendario = TodoInCalendario.compatta;
   String? _backupFolder;
   int _backupRetention = defaultBackupRetention;
@@ -88,6 +82,7 @@ class AppSettingsController extends ChangeNotifier {
   List<String> _priorityColors = List<String>.of(defaultPriorityColors);
 
   String get themeMode => _themeMode;
+  TimeFormatPreference get timeFormat => _timeFormat;
   String get activePaletteId => _activePaletteId;
   bool get animationsEnabled => _animationsEnabled;
   CalendarView get calendarView => _calendarView;
@@ -114,6 +109,11 @@ class AppSettingsController extends ChangeNotifier {
     final mode = values[_themeModeKey];
     _themeMode =
         (mode == themeLight || mode == themeDark) ? mode! : themeSystem;
+    _timeFormat = _enumOf(
+      TimeFormatPreference.values,
+      values[_timeFormatKey],
+      TimeFormatPreference.sistema,
+    );
 
     final palette = values[activePaletteKey];
     _activePaletteId =
@@ -121,9 +121,6 @@ class AppSettingsController extends ChangeNotifier {
 
     _animationsEnabled = values[_animationsKey] != '0';
 
-    // Un valore noto o il default: un'impostazione scritta da una versione più
-    // recente non deve bloccare l'avvio. `.name` è un'estensione, quindi non può
-    // stare in un pattern costante di switch: si confronta a runtime.
     _calendarView = _calendarViewOf(values[_calendarViewKey]);
     _todoInCalendario = _enumOf(
       TodoInCalendario.values,
@@ -170,6 +167,12 @@ class AppSettingsController extends ChangeNotifier {
     if (paletteId.isEmpty || paletteId == _activePaletteId) return;
     _activePaletteId = paletteId;
     _write(activePaletteKey, paletteId);
+  }
+
+  void setTimeFormat(TimeFormatPreference value) {
+    if (value == _timeFormat) return;
+    _timeFormat = value;
+    _write(_timeFormatKey, value.name);
   }
 
   void setAnimationsEnabled(bool enabled) {

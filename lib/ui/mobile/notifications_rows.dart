@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../features/notifications/notification_settings_controller.dart';
-import '../shared/formatters.dart';
+import '../shared/todo_time.dart';
 import 'notifications_sheets.dart';
 
 /// Le **righe** della sezione notifiche: un interruttore per tipo, una scelta che
@@ -114,7 +114,7 @@ class RigaOra extends StatelessWidget {
       key: ValueKey(chiave),
       contentPadding: EdgeInsets.zero,
       title: Text(titolo),
-      subtitle: Text(formatMinutes(minuti)),
+      subtitle: Text(oraBreve(context, minuti)),
       trailing: const Icon(Icons.chevron_right),
       onTap: () async {
         final ora = await chiediOra(context, titolo: titolo, attuale: minuti);

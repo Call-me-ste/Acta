@@ -106,13 +106,18 @@ data class WidgetGiorno(
 }
 
 /** I colori dei due temi di sistema, per ruolo. */
-data class WidgetTema(private val chiaro: Map<String, String>, private val scuro: Map<String, String>) {
+data class WidgetTema(
+    private val chiaro: Map<String, String>,
+    private val scuro: Map<String, String>,
+    val formatoOra: String = "",
+) {
     fun colori(night: Boolean): Map<String, String> = if (night) scuro else chiaro
 
     companion object {
         fun from(json: JSONObject): WidgetTema = WidgetTema(
             chiaro = leggiMappa(json.optJSONObject("light")),
             scuro = leggiMappa(json.optJSONObject("dark")),
+            formatoOra = json.optString("timeFormat"),
         )
 
         private fun leggiMappa(json: JSONObject?): Map<String, String> {

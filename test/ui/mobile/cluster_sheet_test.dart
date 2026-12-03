@@ -90,6 +90,7 @@ void main() {
       'il bollino apre il foglio col cluster intero: tre righe, ciascuna con '
       'la sua fascia', (tester) async {
     await schermoAlto(tester);
+    settings.setTimeFormat(TimeFormatPreference.ore24);
     // L'esempio del contratto: evento 18-22, evento 20-22, todo 21-22.
     var aperto = false;
     await tester.pumpWidget(

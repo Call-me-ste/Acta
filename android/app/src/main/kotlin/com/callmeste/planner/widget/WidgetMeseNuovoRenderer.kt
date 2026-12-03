@@ -727,7 +727,7 @@ object WidgetMeseNuovoRenderer {
 
     // ------------------------------------------------------------- griglia
 
-    private fun griglia(
+    internal fun griglia(
         context: Context,
         prefs: SharedPreferences,
         vista: RemoteViews,
@@ -739,6 +739,7 @@ object WidgetMeseNuovoRenderer {
         riga: Int,
         colori: WidgetKit.Colori,
         pubblicati: List<String>,
+        celleProporzionate: Boolean = false,
     ): Boolean {
         if (mese == null) {
             vista.removeAllViews(R.id.mese_griglia)
@@ -757,11 +758,13 @@ object WidgetMeseNuovoRenderer {
                         id = id,
                         variante = variante,
                         giorno = giorno,
+                        slot = indice,
                         scelto = scelto,
                         larghezzaDp = cella,
                         altezzaDp = riga,
                         colori = colori,
                         pubblicati = pubblicati,
+                        proporzionata = celleProporzionate,
                     ),
                 )
             }
@@ -776,18 +779,23 @@ object WidgetMeseNuovoRenderer {
         id: Int,
         variante: WidgetMeseRenderer.Variante,
         giorno: WidgetMeseGiorno,
+        slot: Int,
         scelto: String,
         larghezzaDp: Int,
         altezzaDp: Int,
         colori: WidgetKit.Colori,
         pubblicati: List<String>,
+        proporzionata: Boolean,
     ): RemoteViews {
-        val cella = RemoteViews(context.packageName, R.layout.widget_mese_cella_bitmap)
+        val layout = if (proporzionata) R.layout.widget_mese_agenda_cella
+            else R.layout.widget_mese_cella_bitmap
+        val cella = RemoteViews(context.packageName, layout)
         val selezionato = giorno.data == scelto
 
         val bitmap = Bitmap.createBitmap(
             WidgetText.px(context, larghezzaDp).coerceAtLeast(1),
-            WidgetText.px(context, altezzaDp).coerceAtLeast(1),
+            WidgetText.px(context, if (proporzionata) minOf(larghezzaDp, altezzaDp) else altezzaDp)
+                .coerceAtLeast(1),
             Bitmap.Config.ARGB_8888,
         )
         val canvas = Canvas(bitmap)
@@ -846,20 +854,21 @@ object WidgetMeseNuovoRenderer {
         )
         cella.setOnClickPendingIntent(
             R.id.cella_radice,
-            pendenteGiorno(context, id, variante, giorno.data, indiceDi(giorno), pubblicati),
+            pendenteGiorno(context, id, variante, giorno.data, slot, pubblicati),
         )
         return cella
     }
 
     // ------------------------------------------------------------ disegni
 
-    private fun testataSettimana(
+    internal fun testataSettimana(
         context: Context,
         larghezzaDp: Int,
         altezzaDp: Int,
         cella: Int,
         colonne: Int,
         colore: Int,
+        iniziali: Boolean = false,
     ): Bitmap {
         val bitmap = Bitmap.createBitmap(
             WidgetText.px(context, larghezzaDp).coerceAtLeast(1),
@@ -877,7 +886,8 @@ object WidgetMeseNuovoRenderer {
         val metriche = paint.fontMetrics
         val base = bitmap.height / 2f - (metriche.ascent + metriche.descent) / 2f
         NOMI_GIORNI.forEachIndexed { indice, nome ->
-            canvas.drawText(nome, passo * indice + passo / 2f, base, paint)
+            val etichetta = if (iniziali) nome.take(1).uppercase(Locale.ITALIAN) else nome
+            canvas.drawText(etichetta, passo * indice + passo / 2f, base, paint)
         }
         return bitmap
     }
@@ -1072,7 +1082,6 @@ object WidgetMeseNuovoRenderer {
 
     private fun meseDi(data: String): String = WidgetPayload.annoMese(data)
 
-    private fun indiceDi(giorno: WidgetMeseGiorno): Int = giorno.giorno
 
     private val NOMI_GIORNI = listOf("lun", "mar", "mer", "gio", "ven", "sab", "dom")
 

@@ -5,6 +5,7 @@ import '../shared/motion.dart';
 import '../../features/categories/category_controller.dart';
 import '../../features/events/domain/time_rules.dart';
 import 'category_chips.dart';
+import 'time_wheel_sheet.dart';
 
 /// I tre selettori del form, senza lo `setState` dentro: restituiscono il valore
 /// scelto (o `null` se si annulla) e il form decide cosa farne.
@@ -30,7 +31,7 @@ Future<TimeOfDay?> pickTime(
   BuildContext context, {
   required TimeOfDay initial,
 }) {
-  return showTimePicker(context: context, initialTime: initial);
+  return showActaTimeWheel(context, initial: initial);
 }
 
 /// La categoria da dare a quello che si sta modificando.

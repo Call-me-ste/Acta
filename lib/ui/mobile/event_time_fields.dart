@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/design_tokens.dart';
+import '../shared/acta_time_format.dart';
 
 /// Orari affiancati con bersagli distinti, anche allargando il testo.
 class EventTimeFields extends StatelessWidget {
@@ -19,7 +20,6 @@ class EventTimeFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = MaterialLocalizations.of(context);
     final theme = Theme.of(context);
 
     Widget campo(String etichetta, TimeOfDay ora, VoidCallback scegli) {
@@ -45,7 +45,7 @@ class EventTimeFields extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      localizations.formatTimeOfDay(ora),
+                      formatActaTime(context, ora),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,

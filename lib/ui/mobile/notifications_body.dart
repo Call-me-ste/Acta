@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../features/notifications/notification_settings_controller.dart';
 import '../../features/notifications/notification_sink.dart';
-import '../shared/formatters.dart';
+import '../shared/todo_time.dart';
 import 'notifications_detail.dart';
 import 'notifications_prova.dart';
 import 'notifications_rows.dart';
@@ -82,11 +82,11 @@ class _NotificationsBodyState extends State<NotificationsBody>
     final eventi = [
       if (notifiche.evento) durataNotifica(notifiche.anticipoEventi),
       if (notifiche.tuttoIlGiorno)
-        'Tutto il giorno alle ${formatMinutes(notifiche.oraTuttoIlGiorno)}',
+        'Tutto il giorno alle ${oraBreve(context, notifiche.oraTuttoIlGiorno)}',
     ];
     final todo = [
       durataNotifica(notifiche.anticipoTodo),
-      'senza orario alle ${formatMinutes(notifiche.oraTodo)}',
+      'senza orario alle ${oraBreve(context, notifiche.oraTodo)}',
     ];
     final stile = notifiche.suono == NotificationSettingsController.suonoNessuno
         ? 'Senza suono'
@@ -147,7 +147,7 @@ class _NotificationsBodyState extends State<NotificationsBody>
             icona: Icons.today_outlined,
             titolo: 'Riepilogo serale',
             nota: notifiche.riepilogo
-                ? 'Alle ${formatMinutes(notifiche.oraRiepilogo)}'
+                ? 'Alle ${oraBreve(context, notifiche.oraRiepilogo)}'
                 : 'Disattivato',
             onTocca: () =>
                 showNotificationDetail(context, NotificationDetail.summary),

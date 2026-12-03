@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 
 import 'package:planner/core/database/database_service.dart';
 import 'package:planner/features/events/event_provider.dart';
+import 'package:planner/features/settings/app_settings_controller.dart';
 import 'package:planner/features/todos/todo_provider.dart';
+import 'package:planner/ui/mobile/item_detail_row.dart';
 import 'package:planner/ui/mobile/item_detail_sheet.dart';
 import 'package:planner/ui/mobile/item_form.dart';
 
@@ -72,6 +74,9 @@ void main() {
 
   testWidgets('l\'evento apre la scheda con orario e Modifica',
       (tester) async {
+    final settings = AppSettingsController(db.settings);
+    addTearDown(settings.dispose);
+    settings.setTimeFormat(TimeFormatPreference.ore24);
     await eventi.addEvent(
       title: 'Dentista',
       start: DateTime(2026, 10, 23, 9),
@@ -89,7 +94,8 @@ void main() {
 
     expect(find.text('Dentista'), findsOneWidget);
     expect(find.text('Evento'), findsOneWidget);
-    expect(find.textContaining('09:00'), findsOneWidget);
+    final righe = tester.widgetList<ItemDetailRow>(find.byType(ItemDetailRow));
+    expect(righe.first.testo, contains('09:00'));
     expect(find.textContaining('Via Roma 1'), findsOneWidget);
     expect(find.byKey(const ValueKey('dettaglio-elimina')), findsOneWidget);
   });

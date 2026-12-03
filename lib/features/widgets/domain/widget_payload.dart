@@ -228,10 +228,16 @@ class WidgetGiorno {
 /// (chiaroscuro), non la scelta fatta dentro l'app. I **colori** però sono quelli
 /// della palette attiva, così il widget e l'app si somigliano.
 class WidgetTema {
-  const WidgetTema({required this.chiaro, required this.scuro});
+  const WidgetTema(
+      {required this.chiaro, required this.scuro, this.timeFormat});
 
   final Map<String, String> chiaro;
   final Map<String, String> scuro;
+  final String? timeFormat;
 
-  Map<String, Object?> toJson() => {'light': chiaro, 'dark': scuro};
+  Map<String, Object?> toJson() => {
+        'light': chiaro,
+        'dark': scuro,
+        if (timeFormat != null) 'timeFormat': timeFormat,
+      };
 }

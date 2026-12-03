@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
+import 'acta_time_format.dart';
 
 /// L'ora dei todo, in un posto solo: la riga di riepilogo del form e le righe
 /// dell'elenco devono dire la stessa cosa, e due formattazioni diverse per la
 /// stessa cosa si allontanano alla prima modifica.
 ///
-/// L'ora la scrive `MaterialLocalizations`, come nel form degli eventi: 12 o 24
-/// ore secondo il sistema, non secondo una scelta nostra.
-String oraBreve(BuildContext context, int minuti) =>
-    MaterialLocalizations.of(context).formatTimeOfDay(
+String oraBreve(BuildContext context, int minuti, {bool listen = true}) =>
+    formatActaTime(
+      context,
       TimeOfDay(hour: minuti ~/ 60, minute: minuti % 60),
+      listen: listen,
     );
 
 /// L'orario di un todo come si legge: «08:00 - 09:00», «dalle 08:00»,

@@ -14,6 +14,8 @@ import '../../features/todos/todo_recurrence.dart';
 import '../../theme/color_resolver.dart';
 import '../../theme/design_tokens.dart';
 import '../shared/priority_style.dart';
+import '../shared/acta_time_format.dart';
+import '../shared/todo_time.dart';
 import 'item_delete.dart';
 import 'item_date_actions.dart';
 import 'item_detail_row.dart';
@@ -67,28 +69,23 @@ class _ItemDetail extends StatelessWidget {
     return titolo.trim().isEmpty ? (_isEvent ? 'Evento' : 'To do') : titolo;
   }
 
-  String get _quando {
+  String _quando(BuildContext context) {
     if (event != null) {
       final e = event!;
       final giorno = DateFormat('EEE d MMM y', 'it_IT').format(day ?? e.start);
       if (e.allDay) return '$giorno · tutto il giorno';
-      final inizio = DateFormat('HH:mm', 'it_IT').format(e.start);
-      final fine = DateFormat('HH:mm', 'it_IT').format(e.end);
+      final inizio = formatActaTime(context, TimeOfDay.fromDateTime(e.start));
+      final fine = formatActaTime(context, TimeOfDay.fromDateTime(e.end));
       return '$giorno · $inizio–$fine';
     }
     final t = todo!;
     if (t.dueDate == null) return 'Nessuna scadenza';
     final giorno = DateFormat('EEE d MMM y', 'it_IT').format(day ?? t.dueDate!);
     if (t.startMinutes == null) return giorno;
-    final inizio = _ora(t.startMinutes!);
-    final fine = t.endMinutes == null ? '' : '–${_ora(t.endMinutes!)}';
+    final inizio = oraBreve(context, t.startMinutes!);
+    final fine =
+        t.endMinutes == null ? '' : '–${oraBreve(context, t.endMinutes!)}';
     return '$giorno · $inizio$fine';
-  }
-
-  static String _ora(int minuti) {
-    final h = (minuti ~/ 60).toString().padLeft(2, '0');
-    final m = (minuti % 60).toString().padLeft(2, '0');
-    return '$h:$m';
   }
 
   String _promemoria(BuildContext context) {
@@ -185,7 +182,7 @@ class _ItemDetail extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.m),
-            ItemDetailRow(icona: Icons.schedule, testo: _quando),
+            ItemDetailRow(icona: Icons.schedule, testo: _quando(context)),
             ItemDetailRow(
               icona: Icons.notifications_outlined,
               testo: 'Promemoria: ${_promemoria(context)}',

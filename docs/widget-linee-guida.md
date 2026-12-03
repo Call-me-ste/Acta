@@ -104,8 +104,10 @@ parente povero**.
    cerchio; lista eventi scorrevole; To do subito sotto l'ultimo evento.
 4. **Giorno 2x2.** Titolo scelto (16–18), numero hero nel cerchio, niente
    liste.
-5. **Mese 4x2 split.** Mini mese a sinistra, 4 righe del giorno a destra,
-   To do in fondo solo se c'è spazio.
+5. **Mese e agenda 4x2.** Mini mese a sinistra, agenda del giorno a destra.
+   È un widget a sé sia in Acta sia in Acta Test. Il numero di righe visibili dipende
+   dall'altezza del launcher. Il pulsante `+` apre un evento sul giorno
+   selezionato e `+N` apre gli altri elementi nell'app.
 6. **Oggi 2x2.** `MAR` + `28 OTT`, lista scorrevole, stato vuoto utile.
 7. **Mese 2x2.** Solo giorni, niente eventi/To do/badge.
 

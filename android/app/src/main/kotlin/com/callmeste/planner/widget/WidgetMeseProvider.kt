@@ -48,6 +48,7 @@ object WidgetMeseStato {
  */
 abstract class MeseWidgetBase(
     private val variante: WidgetMeseRenderer.Variante,
+    private val agendaLaterale: Boolean = false,
 ) : HomeWidgetProvider() {
 
     override fun onUpdate(
@@ -88,7 +89,9 @@ abstract class MeseWidgetBase(
         prefs: SharedPreferences,
         id: Int,
     ) {
-        if (variante == WidgetMeseRenderer.Variante.MESE_2X2) {
+        if (agendaLaterale) {
+            WidgetMeseAgenda.aggiorna(context, manager, prefs, id)
+        } else if (variante == WidgetMeseRenderer.Variante.MESE_2X2) {
             manager.updateAppWidget(id, disegnaSicuro(context, manager, prefs, id, variante))
         } else {
             WidgetMeseNuovoRenderer.aggiorna(context, manager, prefs, id, variante)
@@ -104,6 +107,11 @@ class MeseGrandeWidgetProvider : MeseWidgetBase(WidgetMeseRenderer.Variante.MESE
 
 /** «Mese compatto» 2x2: solo griglia. */
 class MeseCompattoWidgetProvider : MeseWidgetBase(WidgetMeseRenderer.Variante.MESE_2X2)
+
+class MeseAgendaWidgetProvider : MeseWidgetBase(
+    WidgetMeseRenderer.Variante.MESE_4X2,
+    agendaLaterale = true,
+)
 
 internal fun disegnaSicuro(
     context: Context,
@@ -171,6 +179,10 @@ class WidgetMeseReceiver : BroadcastReceiver() {
         // Il To do della lista è lo stesso per mese e Agenda: il provider dice
         // quale renderer deve ridisegnare.
         val provider = manager.getAppWidgetInfo(id)?.provider?.className
+        if (provider == MeseAgendaWidgetProvider::class.java.name) {
+            WidgetMeseAgenda.aggiorna(context, manager, prefs, id)
+            return
+        }
         if (provider == OggiWidgetProvider::class.java.name) {
             AgendaWidgetRenderer.aggiorna(context, manager, prefs, id)
             return

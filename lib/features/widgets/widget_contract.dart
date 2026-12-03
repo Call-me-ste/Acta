@@ -80,7 +80,7 @@ String chiaveMese(DateTime mese) => 'widget_mese_${annoMeseIso(mese)}';
 /// finestra, non un dato del calendario.
 const String chiaveMesiPubblicati = 'widget_mesi_pubblicati';
 
-/// I tre provider dichiarati nel manifest, in coppia.
+/// I provider dichiarati nel manifest, in coppia.
 ///
 /// `nome` è il nome **semplice** (quello che serve a iOS); `qualificato` è il nome
 /// **pieno di classe**, e per Android è quello che ci vuole: il plugin fa
@@ -89,6 +89,10 @@ const String chiaveMesiPubblicati = 'widget_mesi_pubblicati';
 /// `PlatformException(-3)` — l'ha trovato la prova sul telefono il 24/09, e
 /// valeva anche per l'allarme di mezzanotte.
 const List<({String nome, String qualificato})> providerDeiWidget = [
+  (
+    nome: 'MeseAgendaWidgetProvider',
+    qualificato: 'com.callmeste.planner.widget.MeseAgendaWidgetProvider'
+  ),
   (
     nome: 'MeseWidgetProvider',
     qualificato: 'com.callmeste.planner.widget.MeseWidgetProvider'

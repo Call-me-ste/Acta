@@ -11,7 +11,7 @@ import '../../core/database/database_service.dart';
 import '../../core/storage_failure.dart';
 import '../../theme/design_tokens.dart';
 import '../shared/date_math.dart';
-import '../shared/formatters.dart';
+import '../shared/todo_time.dart';
 import 'item_common_fields.dart';
 import 'item_delete.dart';
 import 'item_form_color.dart';
@@ -236,7 +236,7 @@ class _ItemFormState extends State<ItemForm> {
                         onNote: (note) => _note = note,
                         defaultLeadMinutes: defaultLead,
                         fixedReminderTime: allDayReminder
-                            ? 'Alle ${formatMinutes(tuttoIlGiorno)}'
+                            ? 'Alle ${oraBreve(context, tuttoIlGiorno)}'
                             : null,
                         defaultSound: defaultSound,
                       ),

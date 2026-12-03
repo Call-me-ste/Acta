@@ -1,0 +1,117 @@
+package com.callmeste.planner.widget
+
+import android.appwidget.AppWidgetManager
+import android.content.Context
+import android.content.SharedPreferences
+import android.net.Uri
+import android.text.format.DateFormat
+import android.widget.RemoteViews
+import com.callmeste.planner.R
+import es.antonborri.home_widget.HomeWidgetBackgroundIntent
+import java.util.Locale
+
+internal object WidgetMeseAgenda {
+    private const val PADDING = 12
+    private const val GAP = 10
+    private const val WEEKDAY_HEIGHT = 16
+    private const val ROW_HEIGHT = 38
+    private const val AGENDA_CHROME = 50
+
+    fun aggiorna(context: Context, manager: AppWidgetManager, prefs: SharedPreferences, id: Int) {
+        val colori = WidgetKit.colori(context, prefs)
+        val vista = RemoteViews(context.packageName, R.layout.widget_mese_agenda)
+        vista.setInt(R.id.split_radice, "setBackgroundColor", colori.sfondo)
+        val (larghezza, altezza) = WidgetMeseNuovoRenderer.misura(context, id, 328, 154)
+        val interno = larghezza - 2 * PADDING - GAP
+        val griglia = interno * 53 / 100
+        val agenda = interno - griglia
+        val annoMese = WidgetMeseStato.vista(prefs, id)
+        val giorno = WidgetMeseStato.scelto(prefs, id)
+        val disponibili = WidgetPayload.mesiPubblicati(prefs)
+        val mese = WidgetPayload.leggiMese(prefs, annoMese)
+        vista.setImageViewBitmap(
+            R.id.split_settimana,
+            WidgetMeseNuovoRenderer.testataSettimana(
+                context, griglia, WEEKDAY_HEIGHT, griglia / 7, 7, colori.tenue, iniziali = true,
+            ),
+        )
+        vista.removeAllViews(R.id.mese_griglia)
+        WidgetMeseNuovoRenderer.griglia(
+            context, prefs, vista, id, WidgetMeseRenderer.Variante.MESE_4X2,
+            mese, giorno, griglia / 7, ((altezza - 2 * PADDING - WEEKDAY_HEIGHT) / 6).coerceAtLeast(1),
+            colori, disponibili, celleProporzionate = true,
+        )
+        val etichetta = WidgetKit.etichettaGiorno(giorno)
+        val data = etichetta.substringAfter(' ').uppercase(Locale.ITALIAN)
+        WidgetText.scrivi(context, vista, R.id.split_giorno, data, 18f, WidgetText.SEMIBOLD,
+            colori.testo, agenda - 36, 36)
+        vista.setContentDescription(R.id.split_giorno, etichetta)
+        vista.setOnClickPendingIntent(R.id.split_giorno, WidgetKit.apriGiorno(context, giorno))
+        vista.setImageViewBitmap(R.id.split_nuovo, WidgetMeseNuovoRenderer.piu(context, 26, colori))
+        vista.setOnClickPendingIntent(R.id.split_nuovo, WidgetKit.nuovoEvento(context, giorno))
+
+        val dettaglio = WidgetPayload.leggiGiorno(prefs, giorno)
+        val altezzaVoce = if (dettaglio == null) 42 else ROW_HEIGHT
+        val capacita = ((altezza - 2 * PADDING - AGENDA_CHROME) / altezzaVoce).coerceIn(1, 3)
+        val anteprima = mese?.giorni?.firstOrNull { it.data == giorno }
+        val righe = dettaglio?.righe?.filterNot { it.fatto }.orEmpty()
+        val totale = dettaglio?.let { it.eventi + it.todoDaFare } ?: anteprima?.eventi ?: 0
+        val formato = WidgetPayload.leggiTema(prefs)?.formatoOra
+        val ore24 = when (formato) {
+            "ore12" -> false
+            "ore24" -> true
+            else -> DateFormat.is24HourFormat(context)
+        }
+        vista.removeAllViews(R.id.split_agenda)
+        val voci = when {
+            dettaglio != null -> righe.take(capacita).map { riga(context, it, giorno, agenda, colori, ore24) }
+            else -> anteprima?.anteprime.orEmpty().take(capacita).map {
+                WidgetMeseNuovoRenderer.rigaAnteprima(context, it.titolo, it.colore, it.coloreScuro, giorno, agenda, colori)
+            }
+        }
+        voci.forEach { vista.addView(R.id.split_agenda, it) }
+        if (voci.isEmpty()) {
+            val testo = if (mese == null) "Apri Acta" else "Agenda vuota"
+            vista.addView(R.id.split_agenda, WidgetMeseNuovoRenderer.rigaVuoto(context, testo, giorno, agenda, colori))
+        }
+        val mancanti = totale - voci.size
+        val altro = if (mancanti > 0) "+$mancanti" else ""
+        WidgetText.scrivi(context, vista, R.id.split_altro, altro, 10f, WidgetText.MEDIO,
+            colori.tenue, agenda, 14)
+        vista.setContentDescription(R.id.split_altro, if (mancanti > 0) "Mostra altri $mancanti" else null)
+        vista.setOnClickPendingIntent(R.id.split_altro, if (mancanti > 0) WidgetKit.apriGiorno(context, giorno) else null)
+        manager.updateAppWidget(id, vista)
+    }
+
+    private fun riga(
+        context: Context, row: WidgetRow, giorno: String, larghezza: Int,
+        colori: WidgetKit.Colori, ore24: Boolean,
+    ): RemoteViews {
+        val vista = RemoteViews(context.packageName, R.layout.widget_mese_agenda_riga)
+        val tinta = WidgetKit.coloreRiga(row, WidgetKit.isNotte(context), colori.tenue)
+        val ora = formattaOra(row.ora, ore24)
+        val icona = if (row.isTodo) R.drawable.widget_spunta_vuota else R.drawable.widget_agenda_accent
+        vista.setImageViewResource(R.id.split_segno, icona)
+        vista.setInt(R.id.split_segno, "setColorFilter", tinta)
+        WidgetText.scrivi(context, vista, R.id.split_titolo, row.titolo, 15f, WidgetText.SEMIBOLD,
+            colori.testo, larghezza - 17, 20)
+        WidgetKit.setVisibile(vista, R.id.split_orario, ora.isNotEmpty())
+        WidgetText.scrivi(context, vista, R.id.split_orario, ora, 12.5f, WidgetText.SEMIBOLD,
+            colori.tenue, larghezza - 17, 15)
+        val descrizione = listOf(ora, row.titolo).filter { it.isNotBlank() }.joinToString(", ")
+        vista.setContentDescription(R.id.split_voce, if (row.isTodo) "Completa $descrizione" else descrizione)
+        val azione = if (row.isTodo) {
+            HomeWidgetBackgroundIntent.getBroadcast(context,
+                Uri.parse("planner://spunta?tipo=todo&id=${Uri.encode(row.id)}&giorno=$giorno"))
+        } else WidgetKit.apriElemento(context, row.tipo, row.id, giorno)
+        vista.setOnClickPendingIntent(R.id.split_voce, azione)
+        return vista
+    }
+
+    internal fun formattaOra(value: String, ore24: Boolean): String {
+        if (ore24 || value.length != 5 || value[2] != ':') return value
+        val ora = value.substring(0, 2).toIntOrNull()?.takeIf { it in 0..23 } ?: return value
+        val ora12 = (ora % 12).takeIf { it != 0 } ?: 12
+        return "${ora12}${value.substring(2)} ${if (ora < 12) "AM" else "PM"}"
+    }
+}

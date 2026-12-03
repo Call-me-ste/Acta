@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../shared/motion.dart';
 import '../../features/notifications/notification_settings_controller.dart';
 import '../../theme/design_tokens.dart';
-import '../shared/formatters.dart';
+import '../shared/todo_time.dart';
 import '../shared/scelta_sheet.dart';
+import 'time_wheel_sheet.dart';
 
 /// Le **scelte** della sezione notifiche: fogli dal basso con dentro un elenco.
 ///
@@ -169,10 +170,10 @@ Future<int?> chiediOra(
   required String titolo,
   required int attuale,
 }) async {
-  final scelta = await showTimePicker(
-    context: context,
-    helpText: titolo,
-    initialTime: TimeOfDay(hour: attuale ~/ 60, minute: attuale % 60),
+  final scelta = await showActaTimeWheel(
+    context,
+    title: titolo,
+    initial: TimeOfDay(hour: attuale ~/ 60, minute: attuale % 60),
   );
   return scelta == null ? null : scelta.hour * 60 + scelta.minute;
 }
@@ -194,9 +195,13 @@ Future<void> mostraFoglioSilenzio(
       (
         valore: 'da',
         etichetta: 'Da',
-        nota: formatMinutes(notifiche.silenzioDa),
+        nota: oraBreve(context, notifiche.silenzioDa, listen: false),
       ),
-      (valore: 'a', etichetta: 'A', nota: formatMinutes(notifiche.silenzioA)),
+      (
+        valore: 'a',
+        etichetta: 'A',
+        nota: oraBreve(context, notifiche.silenzioA, listen: false),
+      ),
       (
         valore: 'nessuna',
         etichetta: 'Nessuna',

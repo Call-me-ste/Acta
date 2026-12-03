@@ -85,6 +85,8 @@ void main() {
   }
 
   testWidgets('la pagina mostra quando arrivano gli avvisi', (tester) async {
+    tester.platformDispatcher.alwaysUse24HourFormatTestValue = true;
+    addTearDown(tester.platformDispatcher.clearAlwaysUse24HourTestValue);
     notifiche.setAttive(true);
     await apri(tester);
 

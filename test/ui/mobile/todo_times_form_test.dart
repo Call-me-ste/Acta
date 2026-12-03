@@ -50,7 +50,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// Sceglie un'ora dal selettore: si tocca la riga e poi «OK», che conferma
+  /// Sceglie un'ora dal selettore: si tocca la riga e poi «Conferma», che salva
   /// l'ora proposta (le 08:00 per un todo senza orario).
   Future<void> scegliOra(WidgetTester tester, String etichetta) async {
     if (find.text(etichetta).evaluate().isEmpty) {
@@ -59,7 +59,7 @@ void main() {
     }
     await tester.tap(find.text(etichetta));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.textContaining(RegExp(r'^Conferma ')));
     await tester.pumpAndSettle();
   }
 
