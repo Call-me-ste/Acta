@@ -11,9 +11,7 @@ import '../../theme/event_palette.dart';
   for (final categoria in categorie) {
     if (categoria.colorHex.isEmpty) continue;
     if (evento) return (index: null, hex: categoria.colorHex);
-    final index = EventPalette.colors.indexWhere(
-      (hex) => hex.toUpperCase() == categoria.colorHex.toUpperCase(),
-    );
+    final index = EventPalette.indexOf(categoria.colorHex);
     if (index >= 0) return (index: index, hex: null);
   }
   return null;

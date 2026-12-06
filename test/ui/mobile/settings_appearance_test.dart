@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:provider/provider.dart';
 
 import 'package:planner/core/database/database_service.dart';
@@ -15,6 +16,7 @@ import 'package:planner/features/notifications/notification_sink.dart';
 import '../../support/fake_notification_sink.dart';
 import 'package:planner/features/palette/domain/palette.dart';
 import 'package:planner/features/palette/domain/presets.dart';
+import 'package:planner/features/palette/domain/tono.dart';
 import 'package:planner/features/palette/palette_controller.dart';
 import 'package:planner/features/settings/app_settings_controller.dart';
 import 'package:planner/theme/design_tokens.dart';
@@ -25,6 +27,7 @@ import 'package:planner/ui/app_shell.dart';
 import 'package:planner/ui/mobile/color_box.dart';
 import 'package:planner/ui/mobile/settings_page.dart';
 import 'package:planner/ui/mobile/theme_preview.dart';
+import 'package:planner/ui/shared/color_field.dart';
 
 /// L'aspetto: **due scelte** (chiaro/scuro/sistema e il colore) e il foglio che si
 /// apre toccando il colore.
@@ -178,21 +181,27 @@ void main() {
     expect(tinte(), findsNWidgets(presetTutti.length));
     expect(find.byType(ColorBox), findsNWidgets(9));
 
-    // Ogni casella mostra **tutti** i colori degli elementi: erano tre pallini
-    // su otto, ed era la parte «incompleta» della segnalazione. Il conteggio
-    // è per casella: la riga «Tema e colori» dietro il foglio ha la sua
-    // striscia, ma non è una casella di scelta.
-    expect(
-      find.descendant(
-        of: find.byType(ColorBox),
-        matching: find.byType(ColorStrip),
-      ),
-      findsNWidgets(8),
-    );
+    const campioni = {
+      'rosso': 0xFFEF726D,
+      'arancione': 0xFFF89C74,
+      'giallo': 0xFFF6CF71,
+      'verde': 0xFF87C55F,
+      'turchese': 0xFF66C5CC,
+      'blu': 0xFF9EB9F3,
+      'viola': 0xFFDCB0F2,
+      'rosa': 0xFFFF8AD7,
+    };
+    for (final entry in campioni.entries) {
+      final tile = tester.widget<ColorBox>(
+        find.byKey(ValueKey('tinta-colore-${entry.key}')),
+      );
+      expect(tile.colore, Color(entry.value));
+      expect(tile.contenuto, isNull);
+    }
 
     // E in fondo alla prima riga la casella che apre la ruota.
     expect(find.byKey(const ValueKey('altro-colore')), findsOneWidget);
-    expect(find.text('Il mio colore'), findsOneWidget);
+    expect(find.text('Personalizz.'), findsOneWidget);
 
     // Niente codici: si sceglie guardando e leggendo i nomi.
     expect(find.textContaining('#'), findsNothing);
@@ -222,6 +231,10 @@ void main() {
   testWidgets('la ruota scrive sul tema tuo, e il tema tuo resta uno solo',
       (tester) async {
     await pumpApp(tester);
+    final verdePrima = palettes.byId('colore-verde')!.seedHex;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.8;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('aspetto-colore')));
     await tester.pumpAndSettle();
@@ -236,7 +249,9 @@ void main() {
     // Niente campo da scrivere: si sceglie dalla ruota o dai colori pronti che
     // ha dentro.
     expect(find.byType(TextField), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('pronto-#4db6ac')));
+    final verdeAcqua = find.byKey(const ValueKey('pronto-#4db6ac'));
+    await tester.ensureVisible(verdeAcqua);
+    await tester.tap(verdeAcqua);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Usa questo'));
     await tester.pumpAndSettle();
@@ -247,25 +262,46 @@ void main() {
     expect(nuova.name, PaletteController.myColorName);
     expect(nuova.seedHex, '#4db6ac');
     expect(
-      nuova.colors,
+      palettes.byId(nuova.id)!.colors,
       famigliaVicina('#4db6ac'),
       reason: 'il colore scelto porta con sé la sua famiglia curata',
     );
     expect(nuova.simpleColors, isEmpty);
     expect(settings.activePaletteId, nuova.id);
     expect(palettes.custom, hasLength(1), reason: 'un tema tuo, non due');
+    expect(tester.widget<ColorBox>(altro).attiva, isTrue);
+    expect(
+      find.descendant(of: altro, matching: find.byIcon(Icons.palette_outlined)),
+      findsOneWidget,
+    );
+    final etichetta =
+        tester.renderObject<RenderParagraph>(find.text('Personalizz.'));
+    final righe = etichetta
+        .getBoxesForSelection(
+          const TextSelection(baseOffset: 0, extentOffset: 12),
+        )
+        .map((box) => box.top)
+        .toSet();
+    expect(righe, hasLength(1));
 
     // E una **seconda** scelta riscrive quello, senza crearne un altro. Il
     // foglio resta aperto dopo la scelta (non c'è niente da confermare),
     // quindi la ruota si riapre dalla casella già in schermata: toccare la
     // riga delle impostazioni dietro il foglio, oltre a non servire, cade
     // sulla barriera modale e **chiude** il foglio.
+    palettes.setTono(TonoTema.pastello);
+    settings.setActivePalette('colore-blu');
+    await tester.pumpAndSettle();
     final altroDue = find.byKey(const ValueKey('altro-colore'));
     await tester.ensureVisible(altroDue);
     await tester.pumpAndSettle();
     await tester.tap(altroDue);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('pronto-#e57373')));
+    expect(tester.widget<ColorField>(find.byType(ColorField)).initialHex,
+        '#4db6ac');
+    final rosso = find.byKey(const ValueKey('pronto-#e57373'));
+    await tester.ensureVisible(rosso);
+    await tester.tap(rosso);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Usa questo'));
     await tester.pumpAndSettle();
@@ -273,8 +309,9 @@ void main() {
     expect(palettes.custom, hasLength(1));
     expect(attiva().id, PaletteController.myColorId);
     expect(attiva().seedHex, '#e57373');
+    expect(palettes.tono, TonoTema.pastello);
 
     // Il tema pronto è rimasto com'era.
-    expect(palettes.byId('colore-verde')!.seedHex, '#43A047');
+    expect(palettes.byId('colore-verde')!.seedHex, verdePrima);
   });
 }

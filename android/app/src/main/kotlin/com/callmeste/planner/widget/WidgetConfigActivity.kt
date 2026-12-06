@@ -295,6 +295,7 @@ class WidgetConfigActivity : Activity() {
     private fun salva() {
         WidgetKit.scriviTodoMode(prefs, appWidgetId, mode)
         aggiornaWidget()
+        WidgetDayRefresh.scheduleMidnight(this)
         setResult(
             RESULT_OK,
             Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId),

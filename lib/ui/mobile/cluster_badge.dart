@@ -24,6 +24,7 @@ class ClusterBadge extends StatelessWidget {
     super.key,
     required this.nascosti,
     required this.onTap,
+    this.isDone,
   });
 
   /// Gli elementi nascosti del cluster: da loro vengono i due conteggi e i
@@ -31,6 +32,7 @@ class ClusterBadge extends StatelessWidget {
   final List<Object> nascosti;
 
   final VoidCallback onTap;
+  final bool Function(Todo todo)? isDone;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +41,7 @@ class ClusterBadge extends StatelessWidget {
     var eventi = 0;
     EventOccurrence? primoEvento;
     final todos = <Todo>[];
+    var mostraCompletati = false;
     for (final elemento in nascosti) {
       if (elemento case PlacedEvent item) {
         eventi++;
@@ -47,7 +50,11 @@ class ClusterBadge extends StatelessWidget {
         eventi++;
         primoEvento ??= occorrenza;
       } else if (elemento case Todo todo) {
-        todos.add(todo);
+        if (isDone?.call(todo) ?? todo.completed) {
+          mostraCompletati = true;
+        } else {
+          todos.add(todo);
+        }
       }
     }
 
@@ -60,6 +67,7 @@ class ClusterBadge extends StatelessWidget {
     final parti = [
       if (eventi > 0) '+$eventi eventi',
       if (todos.isNotEmpty) '+${todos.length} To do',
+      if (mostraCompletati && todos.isEmpty) 'To do completati',
     ];
 
     return Semantics(
@@ -97,6 +105,9 @@ class ClusterBadge extends StatelessWidget {
               if (eventi > 0 && todos.isNotEmpty)
                 const SizedBox(width: AppSpacing.xs),
               if (todos.isNotEmpty) _pallinoTodo(context, todos),
+              if (eventi == 0 && todos.isEmpty)
+                Icon(Icons.more_horiz,
+                    size: 15, color: theme.colorScheme.onSurfaceVariant),
             ],
           ),
         ),

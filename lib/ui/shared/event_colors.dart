@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../features/categories/category_controller.dart';
+import '../../features/todos/domain/todo.dart';
 import '../../features/events/domain/event_occurrence.dart';
 import '../../features/palette/domain/palette.dart';
 import '../../features/palette/palette_controller.dart';
@@ -37,4 +39,17 @@ Color? todoColor(BuildContext context, int? index) {
     brightness: Theme.of(context).brightness,
     index: index,
   );
+}
+
+/// Prima categoria con colore valido, nell'ordine salvato. Il colore del To do
+/// rimane il ripiego quando nessuna delle categorie fornisce un colore.
+Color? todoCategoryColor(BuildContext context, Todo todo) {
+  if (todo.categoryIds.isNotEmpty) {
+    final categories = context.watch<CategoryController?>();
+    for (final id in todo.categoryIds) {
+      final color = ColorResolver.hexToColor(categories?.byId(id)?.colorHex);
+      if (color != null && color.a > 0) return color;
+    }
+  }
+  return todoColor(context, todo.colorIndex);
 }

@@ -12,12 +12,13 @@ import '../../theme/design_tokens.dart';
 /// piu' (categoria cancellata su un altro dispositivo) e chi disegna non deve
 /// occuparsene.
 class CategoryChips extends StatelessWidget {
-  const CategoryChips({super.key, required this.ids, this.dense = false});
+  const CategoryChips({super.key, required this.ids, this.dense = false, this.plain = false});
 
   final List<String> ids;
 
   /// Piu' piccole: per le righe delle liste, dove il titolo conta di piu'.
   final bool dense;
+  final bool plain;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +30,16 @@ class CategoryChips extends StatelessWidget {
       runSpacing: AppSpacing.xs,
       children: [
         for (final category in categories)
-          CategoryChip(category: category, dense: dense),
+          if (plain)
+            Text(
+              category.name,
+              key: ValueKey('categoria-${category.id}'),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            )
+          else
+            CategoryChip(category: category, dense: dense),
       ],
     );
   }

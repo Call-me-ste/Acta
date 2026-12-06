@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/color_resolver.dart';
 import '../../theme/design_tokens.dart';
 
 /// L'anteprima del tema: una giornata in miniatura — il fondo, una superficie con
@@ -27,23 +28,32 @@ class ThemePreview extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // La barra del titolo, con l'accento.
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.chip),
-              child: ColoredBox(
-                key: const ValueKey('anteprima-accento'),
-                color: scheme.primary,
-                child: const SizedBox(height: 8, width: 56),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s),
-            Text(
-              key: const ValueKey('anteprima-testo'),
-              'Oggi',
-              style: TextStyle(
-                color: scheme.onSurface,
-                fontWeight: FontWeight.w600,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    key: const ValueKey('anteprima-testo'),
+                    'Oggi',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: scheme.onSurface,
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                ),
+                ExcludeSemantics(
+                  child: ClipOval(
+                    child: ColoredBox(
+                      key: const ValueKey('anteprima-accento'),
+                      color: scheme.primaryFixed,
+                      child: SizedBox.square(
+                        dimension: 30,
+                        child: Icon(Icons.add,
+                            size: 18, color: scheme.onPrimaryFixed),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: AppSpacing.s),
             // Una superficie con dentro le due cose che l'app mostra davvero.
@@ -58,15 +68,21 @@ class ThemePreview extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _Riga(
-                        colore: scheme.primary,
-                        onColore: scheme.onPrimary,
-                        testo: 'Evento',
+                        fondo: scheme.surfaceContainer,
+                        indicatore: ColorResolver.elementColor(
+                          brightness: scheme.brightness,
+                          index: 6,
+                        ),
+                        testo: scheme.onSurface,
+                        titolo: 'Evento',
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       _Riga(
-                        colore: scheme.tertiary,
-                        onColore: scheme.onTertiary,
-                        testo: 'To do',
+                        fondo: scheme.surfaceContainerLow,
+                        indicatore: const Color(0xFF87C55F),
+                        testo: scheme.onSurface,
+                        titolo: 'To do',
+                        todo: true,
                       ),
                     ],
                   ),
@@ -80,37 +96,62 @@ class ThemePreview extends StatelessWidget {
   }
 }
 
-/// Una riga della superficie: una pastiglia col colore dell'elemento e il testo
-/// sopra, per vedere a colpo d'occhio se si legge.
 class _Riga extends StatelessWidget {
   const _Riga({
-    required this.colore,
-    required this.onColore,
+    required this.fondo,
+    required this.indicatore,
     required this.testo,
+    required this.titolo,
+    this.todo = false,
   });
 
-  final Color colore;
-  final Color onColore;
-  final String testo;
+  final Color fondo;
+  final Color indicatore;
+  final Color testo;
+  final String titolo;
+  final bool todo;
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.chip),
-      child: ColoredBox(
-        color: colore,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.s,
-            vertical: AppSpacing.xs,
-          ),
-          child: Text(
-            testo,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: onColore),
-          ),
+    final colore = ColorResolver.indicatorOn(indicatore, fondo);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.chip),
+        color: fondo,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s,
+          vertical: AppSpacing.xs,
+        ),
+        child: Row(
+          children: [
+            if (todo)
+              Icon(
+                Icons.radio_button_unchecked,
+                key: const ValueKey('anteprima-colore-categoria'),
+                color: colore,
+                size: 15,
+              )
+            else
+              DecoratedBox(
+                key: const ValueKey('anteprima-colore-evento'),
+                decoration: BoxDecoration(
+                  color: colore,
+                  borderRadius: BorderRadius.circular(AppRadius.bar),
+                ),
+                child: const SizedBox(width: 4, height: 15),
+              ),
+            const SizedBox(width: AppSpacing.s),
+            Flexible(
+              child: Text(
+                titolo,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: ColorResolver.textOn(testo, fondo),
+                    ),
+              ),
+            ),
+          ],
         ),
       ),
     );

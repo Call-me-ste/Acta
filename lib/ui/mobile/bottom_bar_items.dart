@@ -29,11 +29,13 @@ class _Voce extends StatelessWidget {
             SizedBox(
               height: BottomBar.diametroPastiglia - BottomBar.rigonfiamento,
               child: Center(
-                child: Icon(
-                  selezionata ? voce.iconaPiena : voce.icona,
-                  size: AppSpacing.icon + 4,
-                  color:
-                      selezionata ? scheme.onSurface : scheme.onSurfaceVariant,
+                child: _IconaScheda(
+                  icona: selezionata ? voce.iconaPiena : voce.icona,
+                  selezionata: selezionata,
+                  larghezza: 46,
+                  altezza:
+                      BottomBar.diametroPastiglia - BottomBar.rigonfiamento,
+                  dimensioneIcona: AppSpacing.icon + 2,
                 ),
               ),
             ),
@@ -108,9 +110,7 @@ class _EtichettaCentrale extends StatelessWidget {
   }
 }
 
-/// La pastiglia rialzata: dello **stesso colore della barra** (si fonde con essa,
-/// è una collina) e con l'icona più grande. Selezionata, l'icona prende il colore
-/// dell'accento e il cerchio si accende di un anello.
+/// La collina del Calendario con lo stesso indicatore delle altre schede.
 class _Pastiglia extends StatelessWidget {
   const _Pastiglia({
     required this.voce,
@@ -141,16 +141,51 @@ class _Pastiglia extends StatelessWidget {
             // Il colore **della barra**: è quello che fa la collina.
             color: scheme.surfaceContainerLow,
             shape: BoxShape.circle,
-            border: Border.all(
-              color: selezionata ? scheme.onSurface : Colors.transparent,
-              width: 2,
-            ),
           ),
-          child: Icon(
-            selezionata ? voce.iconaPiena : voce.icona,
-            size: AppSpacing.icon + 10,
-            color: selezionata ? scheme.onSurface : scheme.onSurfaceVariant,
+          alignment: Alignment.center,
+          child: _IconaScheda(
+            icona: selezionata ? voce.iconaPiena : voce.icona,
+            selezionata: selezionata,
+            larghezza: BottomBar.diametroPastiglia - 8,
+            altezza: BottomBar.diametroPastiglia - 8,
+            dimensioneIcona: AppSpacing.icon + 10,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _IconaScheda extends StatelessWidget {
+  const _IconaScheda({
+    required this.icona,
+    required this.selezionata,
+    required this.larghezza,
+    required this.altezza,
+    required this.dimensioneIcona,
+  });
+
+  final IconData icona;
+  final bool selezionata;
+  final double larghezza;
+  final double altezza;
+  final double dimensioneIcona;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: selezionata ? scheme.primaryFixed : Colors.transparent,
+        borderRadius: BorderRadius.circular(altezza / 2),
+      ),
+      child: SizedBox(
+        width: larghezza,
+        height: altezza,
+        child: Icon(
+          icona,
+          size: dimensioneIcona,
+          color: selezionata ? scheme.onPrimaryFixed : scheme.onSurfaceVariant,
         ),
       ),
     );

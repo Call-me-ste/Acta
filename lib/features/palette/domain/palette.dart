@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:sqlite3/sqlite3.dart';
 
+import 'tono.dart';
+
 /// Una palette: il seed che genera il tema e i colori degli elementi.
 ///
 /// I colori sono **stringhe hex**, non `Color`: così il modello resta puro Dart
@@ -14,6 +16,7 @@ class Palette {
     required this.seedHex,
     required this.colors,
     this.simpleColors = const {},
+    this.tono = TonoTema.naturale,
     this.isPreset = false,
     this.version = 1,
     this.updatedAt,
@@ -34,6 +37,9 @@ class Palette {
   /// applicano **sopra** lo schema generato, e valgono in chiaro come in scuro —
   /// l'utente li sceglie una volta, non due.
   final Map<String, String> simpleColors;
+
+  /// La preferenza locale usata per generare il tema, esclusa da [toParams].
+  final TonoTema tono;
 
   /// I ruoli del modo semplice: fondo, superfici, testo. Sono gli unici che si
   /// toccano lì; contenitori, stati e contrasti restano quelli che il seed sa
@@ -94,6 +100,7 @@ class Palette {
     String? seedHex,
     List<String>? colors,
     Map<String, String>? simpleColors,
+    TonoTema? tono,
     bool? isPreset,
     int? version,
     DateTime? updatedAt,
@@ -104,6 +111,7 @@ class Palette {
       seedHex: seedHex ?? this.seedHex,
       colors: colors ?? this.colors,
       simpleColors: simpleColors ?? this.simpleColors,
+      tono: tono ?? this.tono,
       isPreset: isPreset ?? this.isPreset,
       version: version ?? this.version,
       updatedAt: updatedAt ?? this.updatedAt,

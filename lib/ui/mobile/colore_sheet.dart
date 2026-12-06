@@ -73,18 +73,14 @@ Future<void> scegliAltroColore(BuildContext context) async {
 
   final hex = await showColorDialog(
     context,
-    // La ruota parte dal colore **che si vede adesso**, tono compreso: così
-    // anteprima e cursore dicono la stessa cosa. Il colore scelto diventa il
-    // tema tuo e il tono torna Naturale: altrimenti il tono si applicherebbe
-    // una seconda volta sopra la scelta appena fatta.
-    initialHex: palettes.resolve(settings.activePaletteId).seedHex,
+    initialHex: palettes.byId(PaletteController.myColorId)?.seedHex ??
+        palettes.resolve(settings.activePaletteId).seedHex,
     title: PaletteController.myColorName,
   );
   if (hex == null) return;
 
   final daScrivere = palettes.conColore(hex);
   await palettes.save(daScrivere);
-  palettes.setTono(TonoTema.naturale);
   if (!context.mounted) return;
   settings.setActivePalette(daScrivere.id);
 }
@@ -97,25 +93,18 @@ Widget _pronto(
   AppSettingsController settings,
   Palette palette,
   String attivaId,
-  TonoTema tono,
 ) {
-  // La casella mostra il tono scelto: se no il foglio direbbe «Pastello» e le
-  // tinte resterebbero quelle di prima.
-  final mostrata = applicaTono(palette, tono);
   return ColorBox(
     key: ValueKey('tinta-${palette.id}'),
-    colore: ColorResolver.hexToColor(mostrata.seedHex) ??
+    colore: ColorResolver.hexToColor(palette.seedHex) ??
         Theme.of(context).colorScheme.primary,
-    contenuto: ColorStrip(palette: mostrata),
     etichetta: palette.name,
     attiva: palette.id == attivaId,
     onTap: () => settings.setActivePalette(palette.id),
   );
 }
 
-/// La casella **«Il mio colore»**: la ruota. Se un colore tuo c'è già, si vede
-/// anche quello — tinta, striscia e stato attivo: prima mancava, ed era la
-/// parte «incompleta» della segnalazione.
+/// La casella della ruota mantiene la tavolozza sopra il colore scelto.
 Widget _mioColore(
   BuildContext context,
   PaletteController palettes,
@@ -124,17 +113,17 @@ Widget _mioColore(
   final theme = Theme.of(context);
   final fallback = theme.colorScheme.surfaceContainerHigh;
   final mio = palettes.byId(PaletteController.myColorId);
-  final mostrato = mio == null ? null : applicaTono(mio, palettes.tono);
-  final seme =
-      mostrato == null ? null : ColorResolver.hexToColor(mostrato.seedHex);
+  final campione = ColorResolver.hexToColor(mio?.seedHex) ?? fallback;
 
   return ColorBox(
     key: const ValueKey('altro-colore'),
-    colore: seme ?? fallback,
-    contenuto: mostrato == null
-        ? Icon(Icons.palette_outlined, color: theme.colorScheme.onSurface)
-        : ColorStrip(palette: mostrato),
-    etichetta: PaletteController.myColorName,
+    colore: campione,
+    contenuto: Center(
+      child:
+          Icon(Icons.palette_outlined, color: ColorResolver.onColor(campione)),
+    ),
+    etichetta: 'Personalizz.',
+    etichettaCompleta: true,
     conBordo: true,
     attiva: mio != null && mio.id == attiva.id,
     onTap: () => scegliAltroColore(context),
@@ -153,6 +142,9 @@ class _FoglioColore extends StatelessWidget {
     final palettes = context.watch<PaletteController>();
     final attiva = palettes.resolve(settings.activePaletteId);
     final theme = Theme.of(context);
+    final schema = AppTheme.schemeFor(attiva, theme.brightness);
+    final base =
+        ColorResolver.hexToColor(attiva.seedHex) ?? schema.primaryFixed;
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -172,9 +164,7 @@ class _FoglioColore extends StatelessWidget {
               child: RepaintBoundary(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(AppRadius.card),
-                  child: ThemePreview(
-                    scheme: AppTheme.schemeFor(attiva, theme.brightness),
-                  ),
+                  child: ThemePreview(scheme: schema),
                 ),
               ),
             ),
@@ -190,7 +180,6 @@ class _FoglioColore extends StatelessWidget {
                       settings,
                       palette,
                       attiva.id,
-                      palettes.tono,
                     ),
                   _mioColore(context, palettes, attiva),
                 ],
@@ -202,6 +191,7 @@ class _FoglioColore extends StatelessWidget {
               titolo: 'Tono',
               child: _Toni(
                 tono: palettes.tono,
+                base: base,
                 onChanged: palettes.setTono,
               ),
             ),
@@ -215,9 +205,11 @@ class _FoglioColore extends StatelessWidget {
 /// I quattro toni, con la descrizione di quello scelto: le parole dicono
 /// l'effetto, non il gergo («Pastello», non «saturazione 55%»).
 class _Toni extends StatelessWidget {
-  const _Toni({required this.tono, required this.onChanged});
+  const _Toni(
+      {required this.tono, required this.base, required this.onChanged});
 
   final TonoTema tono;
+  final Color base;
   final ValueChanged<TonoTema> onChanged;
 
   @override
@@ -234,6 +226,14 @@ class _Toni extends StatelessWidget {
               ChoiceChip(
                 key: ValueKey('tono-${valore.name}'),
                 label: Text(valore.etichetta),
+                avatar: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: ColorResolver.accentFor(base, valore),
+                    border: Border.all(color: theme.colorScheme.outline),
+                  ),
+                  child: const SizedBox.square(dimension: 14),
+                ),
                 selected: valore == tono,
                 onSelected: (_) => onChanged(valore),
               ),

@@ -15,6 +15,8 @@ import 'package:planner/theme/color_resolver.dart';
 import 'package:planner/ui/mobile/agenda_event_box.dart';
 import 'package:planner/ui/mobile/agenda_page.dart';
 import 'package:planner/ui/mobile/item_form.dart';
+import 'package:planner/ui/mobile/todo_compact_row.dart';
+import 'package:planner/ui/shared/todo_check.dart';
 
 /// L'agenda **raggruppata per giorno**: un gruppo per i giorni che hanno
 /// qualcosa, l'ordine giusto dentro il giorno, e i due gesti (tocco apre,
@@ -23,6 +25,7 @@ void main() {
   late DatabaseService db;
   late EventProvider events;
   late TodoProvider todos;
+  late CategoryController categories;
   late AppSettingsController settings;
   late FiltroCondivisoController filtro;
 
@@ -35,6 +38,7 @@ void main() {
     await db.init(dbPath: ':memory:');
     events = EventProvider(db);
     todos = TodoProvider(db);
+    categories = CategoryController(db);
     settings = AppSettingsController(db.settings)..load();
     filtro = FiltroCondivisoController(db.settings)..load();
 
@@ -58,7 +62,13 @@ void main() {
       end: DateTime(2026, 9, 15, 11),
       colorIndex: 3,
     );
-    await todos.addTodo(title: 'Bolletta', dueDate: domani);
+    final category = await categories.create(name: 'Casa', colorHex: '#F89C74');
+    await todos.addTodo(
+      title: 'Bolletta',
+      dueDate: domani,
+      colorIndex: 6,
+      categoryIds: [category.id],
+    );
     // Il 17: un todo da solo, che è un gruppo **senza eventi**.
     await todos.addTodo(title: 'Spesa', dueDate: DateTime(2026, 9, 17));
     // Il 16 non ha niente: non deve fare nessuna intestazione.
@@ -81,7 +91,7 @@ void main() {
           ChangeNotifierProvider<AppSettingsController>.value(value: settings),
           ChangeNotifierProvider<FiltroCondivisoController>.value(
               value: filtro),
-          ChangeNotifierProvider.value(value: CategoryController(db)),
+          ChangeNotifierProvider.value(value: categories),
           ChangeNotifierProvider.value(
             value: PaletteController(db)
               ..load()
@@ -251,34 +261,49 @@ void main() {
     );
   });
 
-  testWidgets('le scritte degli eventi sono tutte dello stesso colore',
+  testWidgets('eventi con superficie comune e accenti distinti',
       (tester) async {
     await apri(tester);
+    final lezione = find.widgetWithText(AgendaEventBox, 'Lezione');
+    final dentista = find.widgetWithText(AgendaEventBox, 'Dentista');
 
-    // Due box con colori **diversi** della famiglia (indice 0 e 3): con la
-    // scelta per box le due scritte uscivano una bianca e una nera.
-    Color sfondo(String titolo) => tester
+    Color sfondo(Finder row) => tester
         .widget<Material>(
-          find.descendant(
-            of: find.widgetWithText(AgendaEventBox, titolo),
-            matching: find.byType(Material),
-          ),
+          find.descendant(of: row, matching: find.byType(Material)),
         )
         .color!;
-    expect(
-      sfondo('Lezione'),
-      isNot(sfondo('Dentista')),
-      reason: 'i due box hanno colori diversi: il test è significativo',
-    );
+    Color barra(Finder row) => (tester
+            .widget<Container>(
+              find.descendant(
+                  of: row,
+                  matching: find.byKey(const ValueKey('agenda-event-accent'))),
+            )
+            .decoration! as BoxDecoration)
+        .color!;
 
-    final scritte = [
-      tester.widget<Text>(find.text('Lezione')).style?.color,
-      tester.widget<Text>(find.text('Dentista')).style?.color,
-    ];
-    expect(scritte, everyElement(isNotNull));
-    expect(scritte.first, scritte.last,
-        reason: 'un solo colore di testo per tema');
-    expect(scritte.first, ColorResolver.agendaTesto(Brightness.light),
-        reason: 'nel tema chiaro il testo degli eventi è nero');
+    expect(sfondo(lezione), sfondo(dentista));
+    expect(barra(lezione), isNot(barra(dentista)));
+    for (final title in ['Lezione', 'Dentista']) {
+      final color = tester.widget<Text>(find.text(title)).style!.color!;
+      expect(ColorResolver.contrastRatio(color, sfondo(lezione)),
+          greaterThanOrEqualTo(4.5));
+    }
+  });
+
+  testWidgets('To do con fondo del tema e cerchio di categoria spuntabile',
+      (tester) async {
+    await apri(tester);
+    final row = find.widgetWithText(TodoCompactRow, 'Bolletta');
+    final check = find.descendant(of: row, matching: find.byType(TodoCheck));
+    final scheme = Theme.of(tester.element(row)).colorScheme;
+    final card = tester.widget<Material>(
+      find.descendant(of: row, matching: find.byType(Material)),
+    );
+    expect(card.color, scheme.surfaceContainerLow);
+    expect(tester.widget<TodoCheck>(check).color, const Color(0xFFF89C74));
+    expect(tester.widget<TodoCheck>(check).done, isFalse);
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TodoCheck>(check).done, isTrue);
   });
 }

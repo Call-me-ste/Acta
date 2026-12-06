@@ -156,12 +156,12 @@ TextStyle stileDelNumero({
 }) {
   TextStyle mira({required bool scelto}) => base.copyWith(
         color: scelto
-            ? scheme.onPrimary
-            : oggi
-                ? scheme.primary
-                : fuori
-                    ? scheme.onSurfaceVariant.withValues(alpha: 0.45)
-                    : scheme.onSurface,
+            ? scheme.onPrimaryFixed
+            : fuori
+                ? scheme.onSurfaceVariant.withValues(alpha: 0.45)
+                : scheme.onSurface,
+        decoration: oggi && !scelto ? TextDecoration.underline : null,
+        decorationColor: scheme.onSurface,
         fontWeight: oggi || scelto ? FontWeight.w600 : FontWeight.w500,
       );
 

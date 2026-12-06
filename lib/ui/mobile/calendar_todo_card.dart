@@ -31,8 +31,7 @@ class CalendarTodoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final tinta =
-        todoColor(context, todo.colorIndex) ?? scheme.surfaceContainerHigh;
+    final tinta = todoCategoryColor(context, todo);
     final orario = todoTimeLabel(
       context,
       startMinutes: todo.startMinutes,
@@ -40,7 +39,7 @@ class CalendarTodoCard extends StatelessWidget {
     );
 
     return Material(
-      color: tinta.withValues(alpha: done ? 0.10 : 0.16),
+      color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(AppRadius.chip),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -66,7 +65,8 @@ class CalendarTodoCard extends StatelessWidget {
               TodoCheck(
                 done: done,
                 size: 22,
-                color: todoColor(context, todo.colorIndex),
+                color: tinta,
+                surface: scheme.surfaceContainerLow,
                 onTap: onToggle,
               ),
               const SizedBox(width: AppSpacing.s),

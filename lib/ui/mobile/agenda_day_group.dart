@@ -6,6 +6,7 @@ import '../../features/events/event_provider.dart';
 import '../../features/todos/domain/todo.dart';
 import '../../features/todos/todo_provider.dart';
 import '../../features/todos/todo_recurrence.dart';
+import '../../theme/color_resolver.dart';
 import '../../theme/design_tokens.dart';
 import '../shared/date_math.dart';
 import '../shared/feedback.dart';
@@ -140,7 +141,11 @@ class AgendaDayGroup extends StatelessWidget {
             '${day.day}',
             maxLines: 1,
             style: theme.textTheme.headlineSmall?.copyWith(
-              color: isOggi ? scheme.primary : scheme.onSurface,
+              color: isOggi
+                  ? ColorResolver.indicatorOn(
+                      scheme.primary, theme.scaffoldBackgroundColor,
+                      ratio: 4.5)
+                  : scheme.onSurface,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -193,6 +198,7 @@ class AgendaDayGroup extends StatelessWidget {
           ),
           child: TodoCompactRow(
             todo: todo,
+            inAgenda: true,
             // Fatto: nella scheda del giorno si vede barrato, come in calendario.
             // L'agenda **non** ha lo scorrimento «fuori dal calendario»: li' il
             // gesto a sinistra cancella, ed e' quello che fa gia'.

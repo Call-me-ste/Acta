@@ -1,7 +1,7 @@
 name: planner
 description: Calendario, todo, eventi, agenda e note con sync su Google Drive.
 publish_to: 'none'
-version: 1.3.0+64
+version: 1.3.0+74
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

@@ -392,12 +392,14 @@ class AgendaWidgetReceiver : BroadcastReceiver() {
             AZIONE_GIORNO -> {
                 val data = intent.getStringExtra(EXTRA_GIORNO) ?: return
                 WidgetDayStato.scrivi(prefs, id, data)
+                WidgetDayRefresh.touched(context, prefs, id)
             }
 
             AZIONE_SETTIMANA -> {
                 val scarto = intent.getIntExtra(EXTRA_SCARTO, 0)
                 val scelto = WidgetDayStato.scelto(prefs, id)
                 WidgetDayStato.scrivi(prefs, id, WidgetPayload.dataDopo(scelto, scarto * 7))
+                WidgetDayRefresh.touched(context, prefs, id)
             }
         }
         AgendaWidgetRenderer.aggiorna(

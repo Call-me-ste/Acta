@@ -22,11 +22,13 @@ object WidgetMeseStato {
     fun chiaveScelto(id: Int) = "widget_mese_scelto_$id"
 
     fun vista(prefs: SharedPreferences, id: Int): String =
-        prefs.getString(chiaveVista(id), null)?.takeIf { FORMA_MESE.matches(it) }
+        prefs.getString(chiaveVista(id), null)
+            ?.takeIf { WidgetDayRefresh.active(prefs, id) && FORMA_MESE.matches(it) }
             ?: WidgetPayload.annoMese(WidgetPayload.dataOggi(prefs))
 
     fun scelto(prefs: SharedPreferences, id: Int): String =
-        prefs.getString(chiaveScelto(id), null)?.takeIf { FORMA_GIORNO.matches(it) }
+        prefs.getString(chiaveScelto(id), null)
+            ?.takeIf { WidgetDayRefresh.active(prefs, id) && FORMA_GIORNO.matches(it) }
             ?: WidgetPayload.dataOggi(prefs)
 
     fun scriviVista(prefs: SharedPreferences, id: Int, annoMese: String) {
@@ -57,6 +59,7 @@ abstract class MeseWidgetBase(
         appWidgetIds: IntArray,
         widgetData: SharedPreferences,
     ) {
+        if (appWidgetIds.isNotEmpty()) WidgetDayRefresh.scheduleMidnight(context)
         for (id in appWidgetIds) aggiorna(context, appWidgetManager, widgetData, id)
     }
 
@@ -79,6 +82,8 @@ abstract class MeseWidgetBase(
         val prefs = HomeWidgetPlugin.getData(context)
         for (id in appWidgetIds) {
             WidgetMeseStato.pulisci(prefs, id)
+            WidgetDayRefresh.clear(prefs, id)
+            WidgetDayRefresh.cancelExpiry(context, id)
             WidgetKit.pulisciOpzioni(prefs, id)
         }
     }
@@ -161,7 +166,10 @@ class WidgetMeseReceiver : BroadcastReceiver() {
         when (intent.action) {
             AZIONE_MESE -> {
                 val mese = intent.getStringExtra(EXTRA_MESE)
-                if (mese != null && pubblicati.contains(mese)) cambiaMese(prefs, id, mese)
+                if (mese != null && pubblicati.contains(mese)) {
+                    cambiaMese(prefs, id, mese)
+                    WidgetDayRefresh.touched(context, prefs, id)
+                }
             }
 
             AZIONE_GIORNO -> {
@@ -169,10 +177,14 @@ class WidgetMeseReceiver : BroadcastReceiver() {
                 if (data != null && pubblicati.contains(WidgetPayload.annoMese(data))) {
                     WidgetMeseStato.scriviVista(prefs, id, WidgetPayload.annoMese(data))
                     WidgetMeseStato.scriviScelto(prefs, id, data)
+                    WidgetDayRefresh.touched(context, prefs, id)
                 }
             }
 
-            AZIONE_TODO -> WidgetKit.invertiTodoAperto(prefs, id)
+            AZIONE_TODO -> {
+                WidgetKit.invertiTodoAperto(prefs, id)
+                if (WidgetDayRefresh.active(prefs, id)) WidgetDayRefresh.touched(context, prefs, id)
+            }
         }
 
         val manager = AppWidgetManager.getInstance(context)
@@ -199,10 +211,11 @@ class WidgetMeseReceiver : BroadcastReceiver() {
     }
 
     private fun cambiaMese(prefs: SharedPreferences, id: Int, mese: String) {
-        WidgetMeseStato.scriviVista(prefs, id, mese)
         val scelto = WidgetMeseStato.scelto(prefs, id)
-        if (WidgetPayload.annoMese(scelto) != mese) {
-            WidgetMeseStato.scriviScelto(prefs, id, WidgetPayload.primoDelMese(mese))
-        }
+        WidgetMeseStato.scriviVista(prefs, id, mese)
+        WidgetMeseStato.scriviScelto(
+            prefs, id,
+            if (WidgetPayload.annoMese(scelto) == mese) scelto else WidgetPayload.primoDelMese(mese),
+        )
     }
 }

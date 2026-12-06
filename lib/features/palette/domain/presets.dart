@@ -23,7 +23,7 @@ const List<Palette> presetColori = [
   Palette(
     id: 'colore-rosso',
     name: 'Rosso',
-    seedHex: '#D32F2F',
+    seedHex: '#EF726D',
     isPreset: true,
     colors: [
       '#7E1B1B',
@@ -39,7 +39,7 @@ const List<Palette> presetColori = [
   Palette(
     id: 'colore-arancione',
     name: 'Arancione',
-    seedHex: '#F57C00',
+    seedHex: '#F89C74',
     isPreset: true,
     colors: [
       '#7E4D1B',
@@ -55,7 +55,7 @@ const List<Palette> presetColori = [
   Palette(
     id: 'colore-giallo',
     name: 'Giallo',
-    seedHex: '#F4EA34',
+    seedHex: '#F6CF71',
     isPreset: true,
     colors: [
       '#7E791B',
@@ -71,7 +71,7 @@ const List<Palette> presetColori = [
   Palette(
     id: 'colore-verde',
     name: 'Verde',
-    seedHex: '#43A047',
+    seedHex: '#87C55F',
     isPreset: true,
     colors: [
       '#1B7E1F',
@@ -87,7 +87,7 @@ const List<Palette> presetColori = [
   Palette(
     id: 'colore-turchese',
     name: 'Turchese',
-    seedHex: '#00ACC1',
+    seedHex: '#66C5CC',
     isPreset: true,
     colors: [
       '#1B737E',
@@ -103,7 +103,7 @@ const List<Palette> presetColori = [
   Palette(
     id: 'colore-blu',
     name: 'Blu',
-    seedHex: '#1A65D5',
+    seedHex: '#9EB9F3',
     isPreset: true,
     colors: [
       '#1B437E',
@@ -119,7 +119,7 @@ const List<Palette> presetColori = [
   Palette(
     id: 'colore-viola',
     name: 'Viola',
-    seedHex: '#7B1FA2',
+    seedHex: '#DCB0F2',
     isPreset: true,
     colors: [
       '#611B7E',
@@ -135,7 +135,7 @@ const List<Palette> presetColori = [
   Palette(
     id: 'colore-rosa',
     name: 'Rosa',
-    seedHex: '#EC3C94',
+    seedHex: '#FF8AD7',
     isPreset: true,
     colors: [
       '#7E1B4D',
@@ -200,9 +200,11 @@ Palette coloreVicino(String hex) {
   var distanzaLuce = 1.0;
 
   for (final palette in presetColori) {
-    final dt = acromatico ? 360.0 : Armonia.distanzaTinta(hex, palette.seedHex);
-    final dl =
-        (lum - (Armonia.luminosita(palette.seedHex) ?? 0.5)).abs();
+    // Il primo campione identifica la famiglia anche quando cambia il colore
+    // principale del preset.
+    final dt =
+        acromatico ? 360.0 : Armonia.distanzaTinta(hex, palette.colors.first);
+    final dl = (lum - (Armonia.luminosita(palette.seedHex) ?? 0.5)).abs();
     if (vicino == null ||
         dt < distanzaTinta ||
         (dt == distanzaTinta && dl < distanzaLuce)) {

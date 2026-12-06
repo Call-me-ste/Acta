@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/color_resolver.dart';
 import '../../theme/design_tokens.dart';
 import 'motion.dart';
 
@@ -17,6 +18,7 @@ class TodoCheck extends StatelessWidget {
     required this.done,
     required this.onTap,
     this.color,
+    this.surface,
     this.size = 28,
   });
 
@@ -26,12 +28,17 @@ class TodoCheck extends StatelessWidget {
   /// Il colore dell'elemento; senza, quello d'accento del tema.
   final Color? color;
 
+  final Color? surface;
   final double size;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final attivo = color ?? scheme.primary;
+    final fondo = surface ?? scheme.surface;
+    final attivo = ColorResolver.indicatorOn(color ?? scheme.primary, fondo);
+    final anello = color == null
+        ? ColorResolver.indicatorOn(scheme.outline, fondo)
+        : attivo;
     final durata = animationsOn(context) ? AppMotion.fast : Duration.zero;
 
     return Semantics(
@@ -41,33 +48,30 @@ class TodoCheck extends StatelessWidget {
       child: InkResponse(
         onTap: onTap,
         radius: size,
-        child: AnimatedContainer(
-          duration: durata,
-          curve: AppMotion.curve,
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: done ? attivo : Colors.transparent,
-            border: Border.all(
-              // Anello col colore dell'elemento anche **da fermo**: senza la
-              // spunta (che e' solo da fatto) e con lo sfondo monocolore della
-              // vista Todo, l'anello è l'unico posto dove il colore scelto si
-              // vede. Dove il colore non c'è, resta l'anello del tema.
-              color: done ? attivo : (color ?? scheme.outline),
-              width: 2,
-            ),
-          ),
-          child: AnimatedScale(
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: AnimatedContainer(
             duration: durata,
-            curve: Curves.easeOutBack,
-            scale: done ? 1 : 0,
-            child: Icon(
-              Icons.check,
-              size: size * 0.6,
-              // Il segno sopra il riempimento: il contrasto lo decide il colore
-              // di partenza, non il bianco a caso.
-              color: scheme.onPrimary,
+            curve: AppMotion.curve,
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: done ? attivo : Colors.transparent,
+              border: Border.all(
+                color: done ? attivo : anello,
+                width: 2,
+              ),
+            ),
+            child: AnimatedScale(
+              duration: durata,
+              curve: Curves.easeOutBack,
+              scale: done ? 1 : 0,
+              child: Icon(
+                Icons.check,
+                size: size * 0.6,
+                color: ColorResolver.onColor(attivo),
+              ),
             ),
           ),
         ),

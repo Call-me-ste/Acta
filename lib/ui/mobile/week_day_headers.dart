@@ -105,9 +105,9 @@ class WeekDayHeaders extends StatelessWidget {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: _isSelected(day)
-                            ? scheme.primary
+                            ? scheme.primaryFixed
                             : _isToday(day)
-                                ? scheme.primary.withValues(alpha: 0.15)
+                                ? scheme.primaryFixed.withValues(alpha: 0.15)
                                 : const Color(0x00000000),
                         shape: BoxShape.circle,
                       ),
@@ -116,10 +116,8 @@ class WeekDayHeaders extends StatelessWidget {
                         curve: AppMotion.curve,
                         style: Theme.of(context).textTheme.labelLarge?.copyWith(
                                   color: _isSelected(day)
-                                      ? scheme.onPrimary
-                                      : _isToday(day)
-                                          ? scheme.primary
-                                          : scheme.onSurface,
+                                      ? scheme.onPrimaryFixed
+                                      : scheme.onSurface,
                                   fontWeight: _isSelected(day) || _isToday(day)
                                       ? FontWeight.w600
                                       : null,

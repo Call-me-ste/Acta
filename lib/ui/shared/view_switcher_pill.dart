@@ -81,7 +81,7 @@ class ViewSwitcherPill<T> extends StatelessWidget {
                           ),
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: scheme.primary,
+                              color: scheme.primaryFixed,
                               borderRadius: radius,
                             ),
                           ),
@@ -130,7 +130,7 @@ class _Segment<T> extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final style = theme.textTheme.labelLarge?.copyWith(
-      color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+      color: selected ? scheme.onPrimaryFixed : scheme.onSurfaceVariant,
     );
 
     // La semantica dice "bottone, selezionato": un lettore di schermo deve

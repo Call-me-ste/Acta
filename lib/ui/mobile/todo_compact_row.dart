@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../features/todos/domain/todo.dart';
 import '../../features/todos/todo_hidden.dart';
 import '../../features/todos/todo_provider.dart';
+import '../../theme/color_resolver.dart';
 import '../../theme/design_tokens.dart';
 import '../shared/event_colors.dart';
 import '../shared/feedback.dart';
@@ -11,21 +12,10 @@ import '../shared/priority_style.dart';
 import '../shared/todo_check.dart';
 import '../shared/todo_time.dart';
 import '../shared/undo.dart';
+import 'agenda_entry_text.dart';
 import 'calendar_todo_card.dart';
 
-/// La riga **compatta** di un todo: quella delle viste dove il todo non e' il
-/// protagonista (la striscia del giorno, la sezione sotto il mese).
-///
-/// Dice le stesse cose della scheda — barretta della priorita', cerchio di
-/// spunta, priorita' scritta — in meno spazio. Una sola implementazione perche'
-/// se le due forme dicessero cose diverse, la stessa priorita' si leggerebbe in
-/// due modi.
-///
-/// **Fatto** si vede come nella scheda: titolo barrato, testo attenuato e cerchio
-/// pieno. Un todo fatto resta in calendario finche' non lo si toglie di
-/// proposito: e' [dalCalendario] a dare lo scorrimento a destra che mette il
-/// segno «via dal calendario», con l'annulla (nella scheda Todo e in agenda la
-/// riga non ha quel gesto: li' il todo resta).
+/// Riga del To do con spunta, categoria e indicatore di priorità.
 class TodoCompactRow extends StatelessWidget {
   const TodoCompactRow({
     super.key,
@@ -35,6 +25,7 @@ class TodoCompactRow extends StatelessWidget {
     this.dalCalendario = false,
     this.compatta = false,
     this.card = false,
+    this.inAgenda = false,
     this.onOpen,
   });
 
@@ -54,19 +45,13 @@ class TodoCompactRow extends StatelessWidget {
   /// il dettaglio.
   final bool card;
 
+  /// In agenda il titolo occupa tutte le righe necessarie.
+  final bool inAgenda;
+
   /// Apre il dettaglio; serve solo nella variante [card].
   final VoidCallback? onOpen;
 
-  /// Vero per la **cella della griglia** delle ore: la scritta occupa tutto lo
-  /// spazio come in un evento (micro w500, ellissi, orario sotto quando la
-  /// casella e' alta) e il **pallino non c'e'**: in una cella cosi' stretta
-  /// mangiava il titolo («non si legge nulla», segnalato). Il colore resta quello
-  /// del todo e la barretta della priorita' pure — si spunta nella striscia,
-  /// nella sezione, nella scheda o aprendo il todo.
-  ///
-  /// Non si decide **misurando**: la riga vive anche dentro un `IntrinsicHeight`
-  /// (il gruppo del giorno in agenda), e un `LayoutBuilder` li' dentro non sa
-  /// dire le misure intrinseche.
+  /// Cella della griglia oraria. La spunta si gestisce nella scheda.
   final bool compatta;
 
   @override
@@ -118,13 +103,12 @@ class TodoCompactRow extends StatelessWidget {
       endMinutes: todo.endMinutes,
     );
     final attenuato = scheme.onSurfaceVariant;
-    final tinta =
-        todoColor(context, todo.colorIndex) ?? scheme.surfaceContainerHigh;
+    final tinta = todoCategoryColor(context, todo);
 
     final titolo = Text(
       todo.title,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+      maxLines: inAgenda ? null : 1,
+      overflow: inAgenda ? TextOverflow.visible : TextOverflow.ellipsis,
       style: theme.textTheme.bodyMedium?.copyWith(
         decoration: done ? TextDecoration.lineThrough : null,
         color: done ? attenuato : null,
@@ -134,25 +118,18 @@ class TodoCompactRow extends StatelessWidget {
         ? null
         : Text(
             orario,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            maxLines: inAgenda ? null : 1,
+            overflow: inAgenda ? TextOverflow.visible : TextOverflow.ellipsis,
             style: theme.textTheme.labelMedium?.copyWith(color: attenuato),
           );
 
     return Material(
-      // La **casella**: la stessa altezza e lo stesso raggio di quella di un
-      // evento (una riga di testo piu' 8 di respiro), con la tinta **tenue** del
-      // colore del todo. Quello che la distingue da un evento non e' la forma ma
-      // il contenuto: la barretta della priorita' e il cerchio di spunta, che un
-      // evento non ha. Fatta, si sbiadisce invece di sparire.
-      color: tinta.withValues(alpha: done ? 0.10 : 0.20),
+      color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(AppRadius.chip),
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        // Nella variante compatta il respiro e' meta': la colonna della griglia e'
-        // stretta e quei pixel servono al titolo.
-        padding: EdgeInsets.symmetric(
-          horizontal: compatta ? AppSpacing.s : AppSpacing.m,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.m,
           vertical: AppSpacing.xs,
         ),
         child: Row(
@@ -165,21 +142,35 @@ class TodoCompactRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppRadius.bar),
               ),
             ),
-            SizedBox(width: compatta ? 4 : AppSpacing.s),
+            const SizedBox(width: AppSpacing.s),
             TodoCheck(
               done: done,
-              size: compatta ? 16 : 22,
-              color: todoColor(context, todo.colorIndex),
+              size: 22,
+              color: tinta,
+              surface: scheme.surfaceContainerLow,
               onTap: onToggle,
             ),
-            SizedBox(width: compatta ? 4 : AppSpacing.s),
-            Expanded(child: titolo),
-            if (!compatta && quando != null) ...[
-              const SizedBox(width: AppSpacing.s),
-              quando,
+            const SizedBox(width: AppSpacing.s),
+            if (inAgenda)
+              Expanded(
+                child: AgendaEntryText(
+                  title: titolo,
+                  details: [
+                    if (quando != null) quando,
+                    if (todo.priority > 0)
+                      PriorityChip(priority: todo.priority, compact: true),
+                  ],
+                ),
+              )
+            else ...[
+              Expanded(child: titolo),
+              if (quando != null) ...[
+                const SizedBox(width: AppSpacing.s),
+                Flexible(child: quando),
+              ],
+              if (todo.priority > 0)
+                PriorityChip(priority: todo.priority, compact: true),
             ],
-            if (!compatta && todo.priority > 0)
-              PriorityChip(priority: todo.priority, compact: true),
           ],
         ),
       ),
@@ -193,8 +184,7 @@ class TodoCompactRow extends StatelessWidget {
   Widget _casella(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final tinta =
-        todoColor(context, todo.colorIndex) ?? scheme.surfaceContainerHigh;
+    final tinta = todoCategoryColor(context, todo);
     final orario = todoTimeLabel(
       context,
       startMinutes: todo.startMinutes,
@@ -202,9 +192,7 @@ class TodoCompactRow extends StatelessWidget {
     );
 
     return Material(
-      // Lo stesso colore di prima: la tinta **tenue** del todo, piu' scura se
-      // fatto — solo il pallino e' sparito, non il colore.
-      color: tinta.withValues(alpha: done ? 0.10 : 0.20),
+      color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(AppRadius.chip),
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -225,6 +213,15 @@ class TodoCompactRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.xs),
+            if (tinta != null) ...[
+              Icon(
+                done ? Icons.check_circle : Icons.circle_outlined,
+                size: 9,
+                color: ColorResolver.indicatorOn(
+                    tinta, scheme.surfaceContainerLow),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

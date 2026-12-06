@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -6,8 +7,6 @@ import 'package:planner/core/database/database_service.dart';
 import 'package:planner/features/events/domain/event.dart';
 import 'package:planner/features/events/domain/event_occurrence.dart';
 import 'package:planner/features/events/event_provider.dart';
-import 'package:planner/features/palette/palette_controller.dart';
-import 'package:planner/features/settings/app_settings_controller.dart';
 import 'package:planner/features/todos/domain/todo.dart';
 import 'package:planner/features/todos/todo_provider.dart';
 import 'package:planner/theme/color_resolver.dart';
@@ -83,29 +82,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('il box è pieno col colore dell\'evento', (tester) async {
+  testWidgets('la superficie segue il tema, la barra identifica l’evento',
+      (tester) async {
     await apri(tester, timed: [occorrenza(titolo: 'Lezione', colorIndex: 3)]);
 
-    final scatola = tester.widget<Material>(
-      find.descendant(
-        of: find.byType(AgendaEventBox),
-        matching: find.byType(Material),
-      ),
+    final event = find.byType(AgendaEventBox);
+    final scheme = Theme.of(tester.element(event)).colorScheme;
+    final card = tester.widget<Material>(
+      find.descendant(of: event, matching: find.byType(Material)),
     );
-
-    // Il colore atteso si calcola con la stessa regola dell'app (l'indice nella
-    // palette attiva, tema chiaro): non si guarda a occhio e non si copia.
-    final palette = PaletteController(db)
-      ..load()
-      ..allineaPresets();
-    final impostazioni = AppSettingsController(db.settings)..load();
-    final atteso = ColorResolver.elementColor(
-      palette: palette.resolve(impostazioni.activePaletteId),
-      brightness: Brightness.light,
-      index: 3,
+    final bar = tester.widget<Container>(
+      find.byKey(const ValueKey('agenda-event-accent')),
     );
-
-    expect(scatola.color, atteso);
+    final accent = (bar.decoration! as BoxDecoration).color!;
+    expect(card.color, scheme.surfaceContainer);
+    expect(accent,
+        ColorResolver.indicatorOn(const Color(0xFF87C55F), card.color!));
   });
 
   testWidgets('titolo a sinistra, orario a destra', (tester) async {
@@ -119,6 +111,53 @@ void main() {
     expect(titolo.right, lessThanOrEqualTo(orario.left));
     // Sulla stessa riga, non uno sotto l'altro.
     expect(titolo.center.dy, closeTo(orario.center.dy, 1));
+  });
+
+  testWidgets('titoli completi e dettagli leggibili su una agenda stretta',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 1000);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.7;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    const evento = 'Riunione con il gruppo per preparare il prossimo incontro';
+    const todo = 'Ritirare i documenti e portarli in ufficio prima di pranzo';
+
+    await apri(
+      tester,
+      timed: [occorrenza(titolo: evento)],
+      todos: [
+        Todo(
+            id: 'agenda-lungo',
+            title: todo,
+            dueDate: giorno,
+            startMinutes: 750,
+            priority: 3),
+      ],
+    );
+
+    for (final titolo in [evento, todo]) {
+      final finder = find.text(titolo);
+      final text = tester.widget<Text>(finder);
+      final paragraph = tester.renderObject<RenderParagraph>(finder);
+      final boxes = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: 0, extentOffset: titolo.length),
+      );
+      expect(text.maxLines, isNull);
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(boxes.map((box) => box.top).toSet().length, greaterThan(1));
+      expect(
+          paragraph.getBoxesForSelection(
+            TextSelection(
+                baseOffset: titolo.length - 1, extentOffset: titolo.length),
+          ),
+          isNotEmpty);
+    }
+    expect(tester.getTopLeft(find.text('09:00 - 11:00')).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(find.text(evento)).dy));
+    expect(find.textContaining('dalle '), findsOneWidget);
+    expect(find.text('Urgente'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('i tutto-il-giorno stanno in cima, e senza orario',

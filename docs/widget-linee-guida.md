@@ -58,8 +58,10 @@ parente povero**.
 ## 3. Giorno di oggi e giorno scelto
 
 - Comportamento dell'app: **un solo cerchio pieno**, quello del giorno scelto.
-  Il widget parte con oggi selezionato; appena tocchi un altro giorno il
-  cerchio si sposta e basta.
+  Il widget parte con oggi selezionato. La selezione manuale scade dopo dieci
+  minuti dall’ultimo tocco di navigazione o al cambio della data locale.
+  L’app pianifica il ridisegno anche da chiusa. Android può ritardarne la
+  consegna. A ogni ridisegno il widget scarta la selezione già scaduta.
 - Oggi, quando **non** è selezionato, non ha un cerchio: al massimo il numero
   nel colore d'accento. Mai due cerchi (era il bug del 4x2 e del 4x4).
 - Tap su un giorno: aggiorna la selezione e la parte bassa **senza aprire

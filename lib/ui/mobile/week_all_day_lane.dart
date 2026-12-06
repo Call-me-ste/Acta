@@ -94,6 +94,7 @@ class WeekAllDayLane extends StatelessWidget {
         ClusterBadge(
           key: const ValueKey('bollino-fascia'),
           nascosti: singolo.nascosti,
+          isDone: (todo) => isDone?.call(todo, day) ?? todo.completed,
           onTap: () => _apriCluster(context, day),
         ),
     ];

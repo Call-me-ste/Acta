@@ -49,12 +49,33 @@ void main() {
 
     expect(find.text('Tono'), findsOneWidget);
     expect(find.text('Naturale'), findsOneWidget);
-    expect(find.text('Tinte morbide e chiare'), findsNothing);
+    expect(find.text(TonoTema.pastello.descrizione), findsNothing);
 
+    Color campione(String chiave) =>
+        tester.widget<ColoredBox>(find.byKey(ValueKey(chiave))).color;
+    Color categoria() => tester
+        .widget<Icon>(find.byKey(const ValueKey('anteprima-colore-categoria')))
+        .color!;
+    Color evento() => (tester
+            .widget<DecoratedBox>(
+                find.byKey(const ValueKey('anteprima-colore-evento')))
+            .decoration as BoxDecoration)
+        .color!;
+
+    final fondo = campione('anteprima-fondo');
+    final superfici = campione('anteprima-superfici');
+    final accento = campione('anteprima-accento');
+    final coloreCategoria = categoria();
+    final coloreEvento = evento();
     await tester.tap(find.byKey(const ValueKey('tono-pastello')));
     await tester.pumpAndSettle();
 
+    expect(campione('anteprima-fondo'), fondo);
+    expect(campione('anteprima-superfici'), superfici);
+    expect(campione('anteprima-accento'), isNot(accento));
+    expect(categoria(), coloreCategoria);
+    expect(evento(), coloreEvento);
     expect(palettes.tono, TonoTema.pastello);
-    expect(find.text('Tinte morbide e chiare'), findsOneWidget);
+    expect(find.text(TonoTema.pastello.descrizione), findsOneWidget);
   });
 }

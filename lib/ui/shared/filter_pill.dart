@@ -53,12 +53,13 @@ class FilterPill extends StatelessWidget {
               color: attiva ? colore : scheme.onSurfaceVariant,
             ),
             const SizedBox(width: AppSpacing.s),
-            Text(
-              testo,
-              maxLines: 1,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: colore,
-                  ),
+            Flexible(
+              child: Text(
+                testo,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: colore,
+                    ),
+              ),
             ),
             Icon(
               Icons.expand_more,

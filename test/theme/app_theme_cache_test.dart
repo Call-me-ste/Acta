@@ -95,7 +95,7 @@ void main() {
       isTrue,
     );
     expect(
-      AppTheme.tema(solo, Brightness.light).colorScheme.primary,
+      AppTheme.tema(solo, Brightness.light).colorScheme.primaryFixed,
       const Color(0xFF3F51B5),
     );
   });

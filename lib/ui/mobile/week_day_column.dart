@@ -160,6 +160,7 @@ class WeekDayColumn extends StatelessWidget {
                       ...cluster.visibili.skip(1),
                       ...cluster.nascosti,
                     ],
+                    isDone: (todo) => isDone?.call(todo, day) ?? todo.completed,
                     onTap: () => _apriCluster(context, cluster),
                   ),
                 ),

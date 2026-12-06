@@ -21,20 +21,17 @@ class ItemSearchButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final database = context.read<DatabaseService?>();
     if (database == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.s),
-      child: IconButton.filledTonal(
-        tooltip: 'Cerca in Acta',
-        icon: const Icon(Icons.search),
-        onPressed: () {
-          Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => ChangeNotifierProvider(
-              create: (_) => ItemSearchController(database),
-              child: _ItemSearchPage(onOpenDay: onOpenDay),
-            ),
-          ));
-        },
-      ),
+    return IconButton.filledTonal(
+      tooltip: 'Cerca in Acta',
+      icon: const Icon(Icons.search),
+      onPressed: () {
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => ChangeNotifierProvider(
+            create: (_) => ItemSearchController(database),
+            child: _ItemSearchPage(onOpenDay: onOpenDay),
+          ),
+        ));
+      },
     );
   }
 }

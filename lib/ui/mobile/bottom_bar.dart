@@ -12,8 +12,7 @@ part 'bottom_bar_items.dart';
 /// Perché il Calendario al centro e con la pastiglia: è la schermata che si guarda
 /// di più, e la pastiglia rialzata la indica senza rubare una voce alle altre
 /// quattro. Il cerchio è **del colore della barra**, quindi si fonde con essa
-/// (una collina, non un pulsante appoggiato sopra); quello che dice «sei qui» è
-/// l'icona, che cambia colore e si accende di un anello.
+/// e usa lo stesso riempimento di accento quando è selezionato.
 ///
 /// È un widget nostro e non un `NavigationBar` di Material perché la collina esce
 /// dal bordo superiore della barra: con il widget di sistema quel disegno si

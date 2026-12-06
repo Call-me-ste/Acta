@@ -250,6 +250,21 @@ void main() {
     await todos.toggleTodo(todos.todos.single.id);
     await pumpCalendario(tester);
 
+    expect(pallini(tester), 0);
+    expect(find.text('To do del giorno (0)'), findsOneWidget);
+    for (final vista in ['Settimana', 'Giorno', 'Mese']) {
+      await tester.tap(find.text(vista));
+      await tester.pumpAndSettle();
+      expect(find.text('To do del giorno (0)'), findsOneWidget);
+    }
+    settings.setTodoInCalendario(TodoInCalendario.pieni);
+    await tester.tap(find.text('Giorno'));
+    await tester.pumpAndSettle();
+    expect(find.text('To do del giorno (0)'), findsOneWidget);
+    settings.setTodoInCalendario(TodoInCalendario.compatta);
+    await tester.tap(find.text('Mese'));
+    await tester.pumpAndSettle();
+
     // La striscia è chiusa di default: si apre col tocco sull'intestazione.
     await tester.tap(find.textContaining('To do del giorno'));
     await tester.pumpAndSettle();
@@ -261,6 +276,41 @@ void main() {
       tester.widget<Text>(find.text('Bolletta')).style?.decoration,
       TextDecoration.lineThrough,
     );
+  });
+
+  testWidgets('spunta reversibile nel Mese e nel dettaglio di un ricorrente',
+      (tester) async {
+    final primoGiorno = giorno.subtract(const Duration(days: 1));
+    await todos.addTodo(
+      title: 'Medicine',
+      dueDate: primoGiorno,
+      recurrenceRule: 'FREQ=DAILY',
+    );
+    final id = todos.todos.single.id;
+    await todos.completeOccurrence(id, primoGiorno);
+    await pumpCalendario(tester);
+    await tester.tap(find.textContaining('To do del giorno'));
+    await tester.pumpAndSettle();
+
+    final spunta = find.byType(TodoCheck);
+    for (final done in [true, false]) {
+      await tester.tap(spunta);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TodoCheck>(spunta).done, done);
+      expect(db.occurrences.isDone(id, giorno), done);
+    }
+
+    await tester.tap(find.text('Medicine'));
+    await tester.pumpAndSettle();
+    final pulsante = find.byKey(const ValueKey('dettaglio-spunta'));
+    for (final done in [true, false]) {
+      await tester.tap(pulsante);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip(done ? 'Riapri' : 'Segna fatto'), findsOneWidget);
+      expect(db.occurrences.isDone(id, giorno), done);
+      expect(db.occurrences.isDone(id, primoGiorno), isTrue);
+    }
+    expect(db.occurrences.currentVersion(id, giorno), 4);
   });
 
   testWidgets('scorrere a destra la toglie dal calendario, l\'annulla rimette',
@@ -540,6 +590,22 @@ void main() {
       isFalse,
       reason: 'due riquadri, una corsia ciascuno: niente compenetrazione',
     );
+    await todos.toggleTodo(
+        todos.todos.firstWhere((todo) => todo.title == 'Studio').id);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: bollino, matching: find.text('+1')),
+        findsOneWidget);
+
+    await todos
+        .toggleTodo(todos.todos.firstWhere((todo) => todo.title == 'Tema').id);
+    await tester.pumpAndSettle();
+    expect(
+        find.descendant(of: bollino, matching: find.byIcon(Icons.more_horiz)),
+        findsOneWidget);
+    await tester.tap(bollino);
+    await tester.pumpAndSettle();
+    expect(find.text('Studio'), findsOneWidget);
+    expect(find.text('Tema'), findsOneWidget);
   });
 
   testWidgets('in «giorno» due todo sovrapposti si dividono in corsie',
@@ -645,14 +711,14 @@ void main() {
       reason: 'la scritta occupa tutta la cella',
     );
 
-    // I colori restano come sono: tinta neutra del todo (non scelta)…
+    // La griglia usa la stessa superficie delle altre righe To do.
     final ctx = tester.element(riga);
     final materiale = tester.widget<Material>(
       find.descendant(of: riga, matching: find.byType(Material)),
     );
     expect(
       materiale.color,
-      Theme.of(ctx).colorScheme.surfaceContainerHigh.withValues(alpha: 0.20),
+      Theme.of(ctx).colorScheme.surfaceContainerLow,
     );
     // …e barretta della priorità invariata.
     final contenitori = tester.widgetList<Container>(

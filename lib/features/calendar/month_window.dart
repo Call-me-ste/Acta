@@ -3,6 +3,7 @@ import '../events/event_provider.dart';
 import '../filters/filtro_condiviso.dart';
 import '../todos/domain/todo.dart';
 import '../todos/todo_provider.dart';
+import '../todos/todo_recurrence.dart';
 import '../todos/todo_windows.dart';
 
 /// Quello che la griglia del mese deve sapere, calcolato **una volta sola**.
@@ -107,7 +108,8 @@ class MonthWindow {
 
     final counts = <DateTime, int>{};
     for (final entry in calcolate.todo.entries) {
-      if (entry.value.isNotEmpty) counts[entry.key] = entry.value.length;
+      final open = todos.countOpenOn(entry.value, entry.key);
+      if (open > 0) counts[entry.key] = open;
     }
 
     return MonthWindow(

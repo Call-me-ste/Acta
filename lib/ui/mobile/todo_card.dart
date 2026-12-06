@@ -9,12 +9,8 @@ import '../shared/todo_check.dart';
 import '../shared/todo_time.dart';
 import 'category_chips.dart';
 
-/// La scheda di un todo: colore scelto, priorita' sul bordo, cerchio di spunta.
-///
-/// La priorita' si legge **senza aprire** il todo: barretta colorata sul bordo
-/// sinistro piu' la pastiglia con icona e parola. Il colore dello sfondo e'
-/// invece quello scelto per il todo: sono due informazioni diverse e si vedono
-/// insieme.
+/// La scheda di un To do. Il cerchio indica la categoria e il bordo indica
+/// la priorità.
 class TodoCard extends StatelessWidget {
   const TodoCard({
     super.key,
@@ -46,7 +42,7 @@ class TodoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final tinta = todoColor(context, todo.colorIndex);
+    final tinta = todoCategoryColor(context, todo);
     final priorita = priorityColor(context, todo.priority);
     final scadenza = dueOverride ?? todo.dueDate;
     final inRitardo = !done && scadenza != null && isOverdue(scadenza);
@@ -85,7 +81,12 @@ class TodoCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TodoCheck(done: done, onTap: onToggle, color: tinta),
+              TodoCheck(
+                done: done,
+                onTap: onToggle,
+                color: tinta,
+                surface: scheme.surfaceContainerLow,
+              ),
               const SizedBox(width: AppSpacing.m),
               Expanded(
                 child: Column(
@@ -164,8 +165,8 @@ class TodoCard extends StatelessWidget {
                     if (todo.categoryIds.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: AppSpacing.xs),
-                        child:
-                            CategoryChips(ids: todo.categoryIds, dense: true),
+                        child: CategoryChips(
+                            ids: todo.categoryIds, dense: true, plain: true),
                       ),
                   ],
                 ),

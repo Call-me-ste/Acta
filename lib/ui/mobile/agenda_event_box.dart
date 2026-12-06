@@ -5,21 +5,10 @@ import '../../theme/color_resolver.dart';
 import '../../theme/design_tokens.dart';
 import '../shared/event_colors.dart';
 import '../shared/formatters.dart';
+import 'agenda_entry_text.dart';
 
-/// Il box di un evento in agenda: **pieno col colore dell'evento**, titolo a
-/// sinistra e orario a destra.
-///
-/// È il contrario del box del calendario (tinta tenue, barra colorata): qui
-/// l'elenco è il protagonista della schermata, ed è il colore a dire a colpo
-/// d'occhio a che cosa appartiene la riga. Il testo è **uno solo per tema**
-/// (nero nel chiaro, bianco nel scuro): l'alternanza per box fra scritte bianche
-/// e nere fila dopo fila era la segnalazione. Il fondo resta la tinta
-/// dell'evento e si muove solo la luminosità quando serve a farlo leggere
-/// ([ColorResolver.agendaFondo]); le to-do qui non cambiano: la regola vale
-/// per gli eventi.
-///
-/// L'orario non c'è per gli eventi di **giornata intera**: hanno le 00:00 e le
-/// 23:59 come orari veri, e scriverli sarebbe rumore.
+/// Evento in agenda. La barretta indica il colore dell'evento, mentre
+/// sfondo, titolo e orario seguono il tema.
 class AgendaEventBox extends StatelessWidget {
   const AgendaEventBox({
     super.key,
@@ -36,15 +25,18 @@ class AgendaEventBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colore = ColorResolver.agendaFondo(
+    final scheme = theme.colorScheme;
+    final fondo = scheme.surfaceContainer;
+    final barra = ColorResolver.indicatorOn(
       occurrenceColor(context, occurrence),
-      theme.brightness,
+      fondo,
     );
-    final testo = ColorResolver.agendaTesto(theme.brightness);
+    final titolo = ColorResolver.textOn(scheme.onSurface, fondo);
+    final orario = ColorResolver.textOn(scheme.onSurfaceVariant, fondo);
     final raggio = BorderRadius.circular(AppRadius.chip);
 
     return Material(
-      color: colore,
+      color: fondo,
       borderRadius: raggio,
       child: InkWell(
         onTap: onTap,
@@ -57,28 +49,35 @@ class AgendaEventBox extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // Il titolo prende quello che avanza e **cede** per primo: con il
-              // testo ingrandito (sul telefono è a ~1,3) è quello che si può
-              // tagliare, l'orario no.
-              Expanded(
-                child: Text(
-                  occurrence.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: testo,
-                    fontWeight: FontWeight.w600,
-                  ),
+              Container(
+                key: const ValueKey('agenda-event-accent'),
+                width: 4,
+                height: 22,
+                decoration: BoxDecoration(
+                  color: barra,
+                  borderRadius: BorderRadius.circular(AppRadius.bar),
                 ),
               ),
-              if (!occurrence.event.allDay) ...[
-                const SizedBox(width: AppSpacing.s),
-                Text(
-                  formatTimeRange(occurrence.start, occurrence.end),
-                  maxLines: 1,
-                  style: theme.textTheme.labelMedium?.copyWith(color: testo),
+              const SizedBox(width: AppSpacing.s),
+              Expanded(
+                child: AgendaEntryText(
+                  title: Text(
+                    occurrence.title,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: titolo,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  details: [
+                    if (!occurrence.event.allDay)
+                      Text(
+                        formatTimeRange(occurrence.start, occurrence.end),
+                        style: theme.textTheme.labelMedium
+                            ?.copyWith(color: orario),
+                      ),
+                  ],
                 ),
-              ],
+              ),
             ],
           ),
         ),

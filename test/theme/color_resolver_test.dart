@@ -54,70 +54,28 @@ void main() {
       );
     });
 
-    test('il colore scelto è il colore del tema, non una sua riduzione', () {
-      for (final palette in [...presetColori, _libera('#ff2d2d')]) {
+    test('il campione e il testo di accento hanno ruoli distinti', () {
+      for (final palette in [
+        ...presetColori,
+        _libera('#ff2d2d'),
+        _libera('#ffffff'),
+        _libera('#000000')
+      ]) {
         final scelto = ColorResolver.hexToColor(palette.seedHex)!;
         for (final brightness in Brightness.values) {
-          final scheme = ColorResolver.schemeFor(
-            palette: palette,
-            brightness: brightness,
-          );
-          final chiaro = brightness == Brightness.light;
-          // In chiaro **esattamente** il colore scelto: `fromSeed` lo rideduceva,
-          // e un rosso acceso diventava quasi un rosa (la segnalazione). In scuro
-          // la stessa tinta schiarita quanto basta a leggerla sul fondo nero.
+          final scheme =
+              ColorResolver.schemeFor(palette: palette, brightness: brightness);
+          expect(scheme.primaryFixed, scelto);
+          expect(ColorResolver.contrastRatio(scheme.onPrimaryFixed, scelto),
+              greaterThanOrEqualTo(4.5));
           expect(
-            scheme.primary,
-            chiaro ? scelto : ColorResolver.darkVariant(scelto),
-            reason: 'primary deve essere il colore scelto — ${palette.id} '
-                '${brightness.name}',
-          );
-          if (!chiaro) {
-            expect(
-              HSLColor.fromColor(scheme.primary).hue,
-              closeTo(HSLColor.fromColor(scelto).hue, 2.0),
-              reason: 'in scuro si schiarisce, non si cambia tinta',
-            );
-          }
-          // E il testo sopra il colore scelto resta leggibile: si sceglie fra
-          // bianco e nero, quindi il rapporto peggiore e' 4.58:1.
+              ColorResolver.contrastRatio(
+                  scheme.primary, scheme.surfaceContainerHighest),
+              greaterThanOrEqualTo(4.5));
           expect(
-            ColorResolver.contrastRatio(scheme.onPrimary, scheme.primary),
-            greaterThanOrEqualTo(4.5),
-            reason: 'onPrimary su primary — ${palette.id} ${brightness.name}',
-          );
-          // Il colore scelto si legge anche **sul fondo** dove il colore lo
-          // decide l'app: in scuro si schiarisce apposta (lo usano titoli, icone,
-          // il cerchio del giorno scelto: col colore vero stava a **2,4:1**).
-          //
-          // In chiaro no: il colore scelto **vince** com'e' — e' la richiesta —
-          // quindi un rosso acceso usato come testo sul fondo bianco puo' stare
-          // sotto AA (misurato: #ff2d2d 3,8:1). Il testo **sopra** il colore resta
-          // leggibile in tutti e due i casi (si sceglie fra bianco e nero).
-          if (!chiaro) {
-            expect(
-              ColorResolver.contrastRatio(scheme.primary, scheme.surface),
-              greaterThanOrEqualTo(4.5),
-              reason: 'primary sul fondo — ${palette.id} ${brightness.name}',
-            );
-          }
-          // I ruoli attorno al colore scelto vengono da lui: il contenitore e'
-          // la sua tinta, non quella ridisegnata da Material. Due gradi di
-          // tolleranza: il giro HSL -> RGB a 8 bit -> HSL sposta la tinta di
-          // poco, e su un colore tenue la quantizzazione pesa di piu'.
-          expect(
-            HSLColor.fromColor(scheme.primaryContainer).hue,
-            closeTo(HSLColor.fromColor(scelto).hue, 2.0),
-            reason: 'il contenitore è della stessa tinta — ${palette.id}',
-          );
-          expect(
-            ColorResolver.contrastRatio(
-              scheme.onPrimaryContainer,
-              scheme.primaryContainer,
-            ),
-            greaterThanOrEqualTo(4.5),
-            reason: 'onPrimaryContainer su primaryContainer — ${palette.id}',
-          );
+              ColorResolver.contrastRatio(
+                  scheme.onPrimaryContainer, scheme.primaryContainer),
+              greaterThanOrEqualTo(4.5));
         }
       }
     });
@@ -223,60 +181,38 @@ void main() {
     });
   });
 
-  group('agenda: il testo degli eventi', () {
-    test('è uno solo per tema: nero nel chiaro, bianco nel scuro', () {
-      expect(ColorResolver.agendaTesto(Brightness.light), Colors.black);
-      expect(ColorResolver.agendaTesto(Brightness.dark), Colors.white);
-    });
-
-    test('ogni colore di ogni famiglia regge quel testo, chiaro e scuro', () {
-      final famiglie = <List<String>>[
-        for (final palette in presetColori) palette.colors,
-        famigliaNeutro,
-      ];
-      final offenders = <String>[];
-      for (final colori in famiglie) {
-        for (final hex in colori) {
-          final base = ColorResolver.hexToColor(hex)!;
-          for (final brightness in Brightness.values) {
-            final fondo = ColorResolver.agendaFondo(base, brightness);
-            final ratio = ColorResolver.contrastRatio(
-              fondo,
-              ColorResolver.agendaTesto(brightness),
+  test('testo e indicatori leggibili su tutte le superfici dell’agenda', () {
+    for (final palette in presetColori) {
+      for (final brightness in Brightness.values) {
+        final scheme = ColorResolver.schemeFor(
+          palette: palette,
+          brightness: brightness,
+        );
+        for (final surface in [
+          scheme.surfaceContainer,
+          scheme.surfaceContainerLow
+        ]) {
+          for (final text in [scheme.onSurface, scheme.onSurfaceVariant]) {
+            expect(
+              ColorResolver.contrastRatio(
+                  ColorResolver.textOn(text, surface), surface),
+              greaterThanOrEqualTo(4.5),
             );
-            if (ratio < 4.5) {
-              offenders
-                  .add('$hex ${brightness.name} -> ${ratio.toStringAsFixed(2)}');
-            }
+          }
+          for (final color in [
+            scheme.primary,
+            Colors.white,
+            Colors.black,
+            const Color(0xFFF6CF71)
+          ]) {
+            final indicator = ColorResolver.indicatorOn(color, surface);
+            expect(ColorResolver.contrastRatio(indicator, surface),
+                greaterThanOrEqualTo(3));
           }
         }
       }
-      expect(offenders, isEmpty,
-          reason: 'fondi che non reggono il testo uniforme: $offenders');
-    });
-
-    test('un fondo già leggibile torna identico', () {
-      // Nel chiaro il rosa chiaro basta al nero; nel scuro il blu scuro al bianco.
-      expect(
-        ColorResolver.agendaFondo(const Color(0xFFF1D0DF), Brightness.light),
-        const Color(0xFFF1D0DF),
-      );
-      expect(
-        ColorResolver.agendaFondo(const Color(0xFF1B437E), Brightness.dark),
-        const Color(0xFF1B437E),
-      );
-    });
-
-    test('quando si muove, si muove solo la luminosità', () {
-      final base = ColorResolver.hexToColor('#1B437E')!;
-      final fondo = ColorResolver.agendaFondo(base, Brightness.light);
-      expect(fondo, isNot(base), reason: 'il blu scuro nel chiaro si schiarisce');
-      expect(
-        HSLColor.fromColor(fondo).hue,
-        closeTo(HSLColor.fromColor(base).hue, 2.0),
-        reason: 'si schiarisce, non si cambia tinta',
-      );
-    });
+    }
+    expect(ColorResolver.indicatorOn(Colors.white, Colors.black), Colors.white);
   });
 
   group('hex', () {

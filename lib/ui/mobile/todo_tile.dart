@@ -125,7 +125,7 @@ class TodoTile extends StatelessWidget {
           onTap: () => showItemDetail(
             context,
             todo: todo,
-            day: todo.dueDate ?? DateTime.now(),
+            day: next ?? todo.dueDate,
           ),
           recurrence: rule == null
               ? null

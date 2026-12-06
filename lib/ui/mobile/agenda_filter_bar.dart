@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../features/calendar/giorno_richiesto.dart';
 import '../../features/filters/filtro_condiviso.dart';
 import '../../features/filters/filtro_condiviso_controller.dart';
+import '../../features/settings/app_settings_controller.dart';
 import '../../theme/design_tokens.dart';
 import '../shared/filter_pill.dart';
 import 'agenda_filter_sheets.dart';
+import 'item_search_page.dart';
 
 /// La barra dei filtri dell'agenda: **cosa mostrare**, **fin dove** e **quali
 /// categorie**.
@@ -23,12 +26,15 @@ class AgendaFilterBar extends StatelessWidget {
     final controller = context.watch<FiltroCondivisoController>();
     final filtro = controller.filtro;
     final scelte = filtro.categorieScelte.length;
+    final richiesta = giornoRichiestoDi(context);
+    final settings = context.read<AppSettingsController>();
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
       child: Wrap(
         spacing: AppSpacing.s,
         runSpacing: AppSpacing.xs,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           FilterPill(
             key: const ValueKey('filtro-cosa'),
@@ -72,6 +78,14 @@ class AgendaFilterBar extends StatelessWidget {
             icona: Icons.label_outline,
             attiva: scelte > 0,
             onTap: () => showCategorieSheet(context),
+          ),
+          ItemSearchButton(
+            onOpenDay: richiesta == null
+                ? null
+                : (day) {
+                    richiesta.chiedi(day);
+                    settings.setCalendarView(CalendarView.giorno);
+                  },
           ),
         ],
       ),

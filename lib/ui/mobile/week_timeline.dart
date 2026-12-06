@@ -173,7 +173,7 @@ class _NowBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.primary;
+    final color = Theme.of(context).colorScheme.primaryFixed;
     return Container(height: 2, color: color);
   }
 }

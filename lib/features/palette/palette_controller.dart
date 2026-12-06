@@ -24,6 +24,7 @@ class PaletteController extends ChangeNotifier {
   static const String _toneKey = 'toneTema';
 
   List<Palette> _palettes = [];
+  final _paletteVisibili = <String, Palette>{};
   TonoTema _tono = TonoTema.naturale;
 
   /// Il tono scelto per **questo device**: non viaggia nel sync, come il tema
@@ -45,7 +46,11 @@ class PaletteController extends ChangeNotifier {
   /// La palette attiva. Non fallisce **mai**: un id sconosciuto (palette
   /// cancellata su un altro device, database nuovo, backup vecchio) ricade sul
   /// preset di default invece di lasciare l'app senza tema.
-  Palette resolve(String? id) => applicaTono(_base(id), _tono);
+  Palette resolve(String? id) {
+    final base = _base(id);
+    return _paletteVisibili.putIfAbsent(
+        base.id, () => base.copyWith(tono: _tono));
+  }
 
   Palette _base(String? id) {
     return byId(id ?? '') ??
@@ -56,6 +61,7 @@ class PaletteController extends ChangeNotifier {
   void setTono(TonoTema tono) {
     if (tono == _tono) return;
     _tono = tono;
+    _paletteVisibili.clear();
     _db.settings.set(_toneKey, tono.name);
     notifyListeners();
   }
@@ -63,6 +69,7 @@ class PaletteController extends ChangeNotifier {
   void load() {
     _tono = TonoTema.daNome(_db.settings.get(_toneKey));
     _palettes = _db.palettes.all().map(Palette.fromRow).toList();
+    _paletteVisibili.clear();
     notifyListeners();
   }
 

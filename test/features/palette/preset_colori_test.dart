@@ -51,10 +51,8 @@ void main() {
             brightness: brightness,
           );
           expect(
-            scheme.primary,
-            brightness == Brightness.light
-                ? scelto
-                : ColorResolver.darkVariant(scelto),
+            scheme.primaryFixed,
+            scelto,
             reason: '${palette.name} ${brightness.name}',
           );
         }

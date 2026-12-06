@@ -218,7 +218,7 @@ class _MonthGridState extends State<MonthGrid>
                 geometria: geometria,
                 giorni: _conEvidenza(geometria, stili, scheme, _evidenza.value),
                 nomi: _nomi!,
-                coloreCerchio: scheme.primary,
+                coloreCerchio: scheme.primaryFixed,
                 coloreBadge: scheme.tertiary,
                 latoNumero: misure.latoNumero,
                 premuto: premuto,

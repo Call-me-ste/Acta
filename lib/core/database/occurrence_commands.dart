@@ -38,6 +38,30 @@ extension ConfermeDiOccorrenza on DatabaseService {
     required DateTime day,
     required String operationId,
   }) {
+    _writeOccurrence(
+        itemId: itemId, day: day, operationId: operationId, done: true);
+  }
+
+  bool toggleOccurrenceDone({
+    required String itemId,
+    required DateTime day,
+    required String operationId,
+  }) {
+    var done = false;
+    runInTransaction(() {
+      done = !occurrences.isDone(itemId, day);
+      _writeOccurrence(
+          itemId: itemId, day: day, operationId: operationId, done: done);
+    });
+    return done;
+  }
+
+  void _writeOccurrence({
+    required String itemId,
+    required DateTime day,
+    required String operationId,
+    required bool done,
+  }) {
     final key = OccurrenceStore.keyFor(itemId, day);
     final now = DateTime.now();
     final version = occurrences.currentVersion(itemId, day) + 1;
@@ -45,7 +69,7 @@ extension ConfermeDiOccorrenza on DatabaseService {
       'id': key,
       'item_id': itemId,
       'occurrence_date': OccurrenceStore.dayMillis(day),
-      'state': 'done',
+      'state': done ? 'done' : 'open',
       'version': version,
       'updated_at': now.millisecondsSinceEpoch,
     };

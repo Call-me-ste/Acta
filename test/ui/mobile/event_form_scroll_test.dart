@@ -24,6 +24,57 @@ void main() {
 
   tearDown(() => db.close());
 
+  testWidgets(
+      'a scala 100% il modulo scorre anche con pochissimo spazio sopra la tastiera',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 540);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 32);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<EventProvider>.value(value: events),
+        ...themeProviders(db),
+      ],
+      child: MaterialApp(
+          home: Builder(
+              builder: (context) => Scaffold(
+                    body: TextButton(
+                      onPressed: () => showItemForm(context,
+                          type: ItemType.evento, day: DateTime(2026, 9, 14)),
+                      child: const Text('apri'),
+                    ),
+                  ))),
+    ));
+    await tester.tap(find.text('apri'));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 430);
+    await tester.pumpAndSettle();
+
+    final title = find.byType(TextField).first;
+    await Scrollable.ensureVisible(tester.element(title), alignment: .5);
+    await tester.pumpAndSettle();
+    expect(title.hitTestable(), findsOneWidget);
+    await tester.enterText(title, 'Prova Samsung');
+    final editable = find.byType(EditableText).first;
+    final active = tester.state<EditableTextState>(editable);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+    await tester.pumpAndSettle();
+    expect(tester.state<EditableTextState>(editable), same(active));
+    expect(active.widget.focusNode.hasFocus, isTrue);
+
+    final todo = find.text('To do');
+    await Scrollable.ensureVisible(tester.element(todo), alignment: .5);
+    await tester.pumpAndSettle();
+    expect(todo.hitTestable(), findsOneWidget);
+    await tester.tap(todo);
+    await tester.pumpAndSettle();
+    expect(find.text('Prova Samsung'), findsOneWidget);
+    expect(find.text('Rimuovi scadenza'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('il form evento si scorre con la tastiera aperta',
       (tester) async {
     // Viewport da telefono con i campi del nuovo evento.

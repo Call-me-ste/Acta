@@ -29,6 +29,7 @@ class EventiWidgetProvider : HomeWidgetProvider() {
         appWidgetIds: IntArray,
         widgetData: SharedPreferences,
     ) {
+        if (appWidgetIds.isNotEmpty()) WidgetDayRefresh.scheduleMidnight(context)
         for (id in appWidgetIds) aggiorna(context, appWidgetManager, widgetData, id)
     }
 

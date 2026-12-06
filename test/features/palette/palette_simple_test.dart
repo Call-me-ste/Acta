@@ -109,7 +109,7 @@ void main() {
       expect(scheme.onSurface, ColorResolver.hexToColor('#1b1a17'));
       // E l'accento resta **il colore scelto**, anche con dei ruoli impostati:
       // un accento separato non esiste piu'.
-      expect(scheme.primary, ColorResolver.hexToColor('#3f51b5'));
+      expect(scheme.primaryFixed, ColorResolver.hexToColor('#3f51b5'));
       expect(scheme.onPrimary, ColorResolver.onColor(scheme.primary));
     });
 

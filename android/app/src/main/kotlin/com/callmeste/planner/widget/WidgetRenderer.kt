@@ -21,7 +21,7 @@ object WidgetDayStato {
     fun chiave(id: Int) = "widget_giorno_scelto_$id"
 
     fun scelto(prefs: SharedPreferences, id: Int): String =
-        prefs.getString(chiave(id), null)?.takeIf { FORMA.matches(it) }
+        prefs.getString(chiave(id), null)?.takeIf { WidgetDayRefresh.active(prefs, id) && FORMA.matches(it) }
             ?: WidgetPayload.dataOggi(prefs)
 
     fun scrivi(prefs: SharedPreferences, id: Int, data: String) {
@@ -351,6 +351,7 @@ class WidgetGiornoReceiver : android.content.BroadcastReceiver() {
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID || data == null) return
         val prefs = es.antonborri.home_widget.HomeWidgetPlugin.getData(context)
         WidgetDayStato.scrivi(prefs, id, data)
+        WidgetDayRefresh.touched(context, prefs, id)
         val contenuto = intent.getStringExtra(EXTRA_CONTENUTO)
             ?.let { runCatching { Contenuto.valueOf(it) }.getOrNull() }
             ?: Contenuto.MISTO

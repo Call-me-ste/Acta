@@ -26,6 +26,7 @@ abstract class PlannerWidget(
         appWidgetIds: IntArray,
         widgetData: SharedPreferences,
     ) {
+        if (appWidgetIds.isNotEmpty()) WidgetDayRefresh.scheduleMidnight(context)
         for (id in appWidgetIds) {
             appWidgetManager.updateAppWidget(
                 id,
@@ -56,6 +57,8 @@ abstract class PlannerWidget(
         val prefs = HomeWidgetPlugin.getData(context)
         for (id in appWidgetIds) {
             WidgetDayStato.pulisci(prefs, id)
+            WidgetDayRefresh.clear(prefs, id)
+            WidgetDayRefresh.cancelExpiry(context, id)
             WidgetKit.pulisciOpzioni(prefs, id)
         }
     }
@@ -96,6 +99,7 @@ class OggiWidgetProvider : HomeWidgetProvider() {
         appWidgetIds: IntArray,
         widgetData: SharedPreferences,
     ) {
+        if (appWidgetIds.isNotEmpty()) WidgetDayRefresh.scheduleMidnight(context)
         for (id in appWidgetIds) {
             AgendaWidgetRenderer.aggiorna(context, appWidgetManager, widgetData, id)
         }
@@ -120,6 +124,8 @@ class OggiWidgetProvider : HomeWidgetProvider() {
         val prefs = HomeWidgetPlugin.getData(context)
         for (id in appWidgetIds) {
             WidgetDayStato.pulisci(prefs, id)
+            WidgetDayRefresh.clear(prefs, id)
+            WidgetDayRefresh.cancelExpiry(context, id)
             WidgetKit.pulisciOpzioni(prefs, id)
         }
     }

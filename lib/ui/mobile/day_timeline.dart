@@ -197,6 +197,7 @@ class DayTimeline extends StatelessWidget {
                     ),
                     child: ClusterBadge(
                       nascosti: cluster.nascosti,
+                      isDone: isDone,
                       onTap: () => _apriTodo(context, cluster),
                     ),
                   ),
@@ -282,7 +283,7 @@ class _NowLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.primary;
+    final color = Theme.of(context).colorScheme.primaryFixed;
     return Row(
       children: [
         Container(

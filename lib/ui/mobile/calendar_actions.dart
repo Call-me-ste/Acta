@@ -4,25 +4,16 @@ import '../../features/calendar/calendar_focus.dart';
 import '../../features/settings/app_settings_controller.dart';
 import '../../theme/design_tokens.dart';
 import 'back_to_today_button.dart';
-import 'item_search_page.dart';
 
-/// Ricerca e aggiunta in basso a destra. «Torna a oggi» compare accanto al «＋».
-///
-/// Stanno in un file loro per il tetto delle 300 righe di `calendar_page.dart`, e
-/// perché sono una cosa sola: l'angolo dei comandi.
-///
-/// Forma e colori: il «＋» è un FAB **tondo**, come la pillola che sceglie la
-/// vista. La parola «Nuovo» se n'è andata: era larga e copriva l'ultima riga
-/// del calendario. Il nome resta nel tooltip e nella semantica, per chi usa il
-/// lettore di schermo.
+/// Le scorciatoie di creazione e il ritorno alla data di oggi.
 class CalendarActions extends StatelessWidget {
   const CalendarActions({
     super.key,
     required this.mostrato,
     required this.today,
     required this.onToday,
-    required this.onNew,
-    required this.onOpenDay,
+    required this.onNewEvent,
+    required this.onNewTodo,
   });
 
   /// Le azioni **cosi' come le vuole il calendario**: la regola di quando
@@ -34,8 +25,8 @@ class CalendarActions extends StatelessWidget {
     required DateTime focusedDay,
     required DateTime now,
     required ValueChanged<DateTime> onToday,
-    required VoidCallback onNew,
-    required ValueChanged<DateTime> onOpenDay,
+    required VoidCallback onNewEvent,
+    required VoidCallback onNewTodo,
   }) =>
       CalendarActions(
         mostrato: shouldOfferToday(
@@ -46,8 +37,8 @@ class CalendarActions extends StatelessWidget {
         ),
         today: now,
         onToday: () => onToday(now),
-        onNew: onNew,
-        onOpenDay: onOpenDay,
+        onNewEvent: onNewEvent,
+        onNewTodo: onNewTodo,
       );
 
   /// Se il ritorno a oggi va mostrato: guardando oggi non occupa spazio.
@@ -57,13 +48,11 @@ class CalendarActions extends StatelessWidget {
   final DateTime today;
 
   final VoidCallback onToday;
-  final VoidCallback onNew;
-  final ValueChanged<DateTime> onOpenDay;
+  final VoidCallback onNewEvent;
+  final VoidCallback onNewTodo;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -75,12 +64,15 @@ class CalendarActions extends StatelessWidget {
         Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ItemSearchButton(onOpenDay: onOpenDay),
+            IconButton.filledTonal(
+              onPressed: onNewTodo,
+              tooltip: 'Nuovo To do',
+              icon: const Icon(Icons.add_task),
+            ),
+            const SizedBox(height: AppSpacing.s),
             FloatingActionButton(
-              onPressed: onNew,
-              tooltip: 'Nuovo',
-              backgroundColor: scheme.primary,
-              foregroundColor: scheme.onPrimary,
+              onPressed: onNewEvent,
+              tooltip: 'Nuovo evento',
               child: const Icon(Icons.add),
             ),
           ],

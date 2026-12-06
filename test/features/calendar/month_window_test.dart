@@ -70,7 +70,7 @@ void main() {
     expect(m.occurrencesOfSelectedDay, hasLength(1));
   });
 
-  test('i conteggi dei todo: i fatti restano, il segno li toglie', () async {
+  test('il badge del mese conta le occorrenze ancora aperte', () async {
     await todos.addTodo(title: 'Spesa', dueDate: DateTime(2026, 9, 14));
     await todos.addTodo(title: 'Farmacia', dueDate: DateTime(2026, 9, 14));
     await todos.addTodo(title: 'Bollo', dueDate: DateTime(2026, 9, 20));
@@ -85,26 +85,21 @@ void main() {
     expect(m.todoCounts[DateTime(2026, 9, 14)], 3);
     expect(m.todoCounts[DateTime(2026, 9, 20)], 2); // bollo + ricorrente
 
-    // Confermata l'occorrenza del 14 per il ricorrente: **resta nel conteggio**,
-    // perche' resta nella striscia (si vede che e' fatta: barrata).
-    final ricorrente = todos.todos.firstWhere(
-      (todo) => todo.recurrenceRule.isNotEmpty,
-    );
-    // `toggleForDay` scrive e aggiorna la cache in modo sincrono (la scrittura
-    // su SQLite lo è): non c'è niente da aspettare.
-    todos.toggleForDay(ricorrente, DateTime(2026, 9, 14));
-    m = finestra(DateTime(2026, 9, 14));
-    expect(
-      m.todoCounts[DateTime(2026, 9, 14)],
-      3,
-      reason: 'una occorrenza fatta si vede (barrata) e si conta',
-    );
+    final giorno = DateTime(2026, 9, 14);
+    final ricorrente =
+        todos.todos.firstWhere((todo) => todo.recurrenceRule.isNotEmpty);
+    await todos.completeOccurrence(ricorrente.id, giorno);
+    await todos.toggleTodo(
+        todos.todos.firstWhere((todo) => todo.title == 'Farmacia').id);
+    m = finestra(giorno);
+    expect(m.todoCounts[giorno], 1);
+    expect(m.todoCounts[DateTime(2026, 9, 20)], 2);
+    expect(m.todosOfSelectedDay, hasLength(3));
 
-    // A togliere un todo dal calendario e' **il segno**, non la spunta.
     final spesa = todos.todos.firstWhere((todo) => todo.title == 'Spesa');
     await todos.hideFromCalendar(spesa);
-    m = finestra(DateTime(2026, 9, 14));
-    expect(m.todoCounts[DateTime(2026, 9, 14)], 2);
+    m = finestra(giorno);
+    expect(m.todoCounts[giorno], isNull);
     expect(
       [for (final todo in m.todosOfSelectedDay) todo.title],
       isNot(contains('Spesa')),

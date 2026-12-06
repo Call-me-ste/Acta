@@ -6,6 +6,7 @@ import 'package:planner/core/database/database_service.dart';
 import 'package:planner/features/palette/palette_controller.dart';
 import 'package:planner/features/settings/app_settings_controller.dart';
 import 'package:planner/features/todos/domain/todo.dart';
+import 'package:planner/theme/color_resolver.dart';
 import 'package:planner/ui/mobile/todo_card.dart';
 import 'package:planner/ui/shared/priority_style.dart';
 import 'package:planner/ui/shared/todo_check.dart';
@@ -179,8 +180,8 @@ void main() {
         .decoration! as BoxDecoration;
     expect(
       (anello.border! as Border).top.color,
-      cerchioColore,
-      reason: "da fermo l'anello porta il colore scelto",
+      ColorResolver.indicatorOn(cerchioColore!, sfondoColorato!),
+      reason: "l'anello mantiene visibile il colore scelto",
     );
   });
 

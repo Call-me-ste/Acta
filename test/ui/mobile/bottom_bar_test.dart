@@ -7,13 +7,22 @@ import 'package:planner/features/categories/category_controller.dart';
 import 'package:planner/features/events/event_provider.dart';
 import 'package:planner/features/notes/note_provider.dart';
 import 'package:planner/features/notes/note_selection.dart';
+import 'package:planner/features/notifications/notification_settings_controller.dart';
+import 'package:planner/features/palette/domain/presets.dart';
+import 'package:planner/features/palette/domain/tono.dart';
 import 'package:planner/features/palette/palette_controller.dart';
 import 'package:planner/features/settings/app_settings_controller.dart';
 import 'package:planner/features/todos/todo_filter_controller.dart';
 import 'package:planner/features/todos/todo_provider.dart';
 import 'package:planner/features/todos/todo_selection.dart';
+import 'package:planner/theme/app_theme.dart';
+import 'package:planner/theme/color_resolver.dart';
 import 'package:planner/ui/mobile/bottom_bar.dart';
 import 'package:planner/ui/mobile/calendar_page.dart';
+import 'package:planner/ui/mobile/calendar_view_switcher.dart';
+import 'package:planner/ui/mobile/month_grid_painter.dart';
+import 'package:planner/ui/mobile/week_day_headers.dart';
+import 'package:planner/ui/shared/empty_state.dart';
 import 'package:planner/ui/mobile/mobile_shell.dart';
 import 'package:planner/ui/mobile/notes_page.dart';
 
@@ -34,7 +43,7 @@ void main() {
 
   tearDown(() => db.close());
 
-  Widget harness() => MultiProvider(
+  Widget harness([ThemeData? theme]) => MultiProvider(
         providers: [
           Provider<DatabaseService>.value(value: db),
           ChangeNotifierProvider(create: (_) => EventProvider(db)),
@@ -43,6 +52,9 @@ void main() {
           ChangeNotifierProvider(create: (_) => SelezioneDelleNote()),
           ChangeNotifierProvider(create: (_) => SelezioneDeiTodo()),
           ChangeNotifierProvider(create: (_) => CategoryController(db)),
+          ChangeNotifierProvider(
+            create: (_) => NotificationSettingsController(db.settings)..load(),
+          ),
           ChangeNotifierProvider(
             create: (_) => TodoFilterController(db.settings)..load(),
           ),
@@ -55,15 +67,15 @@ void main() {
               ..allineaPresets(),
           ),
         ],
-        child: const MaterialApp(home: MobileShell()),
+        child: MaterialApp(theme: theme, home: const MobileShell()),
       );
 
-  Future<void> apri(WidgetTester tester) async {
+  Future<void> apri(WidgetTester tester, [ThemeData? theme]) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(harness());
+    await tester.pumpWidget(harness(theme));
     await tester.pumpAndSettle();
   }
 
@@ -139,6 +151,88 @@ void main() {
       semantics.dispose();
     }
   });
+
+  for (final (brightness, tono) in [
+    (Brightness.light, TonoTema.naturale),
+    (Brightness.dark, TonoTema.pastello),
+  ]) {
+    testWidgets('la home e tutte le schede usano il rosa in ${brightness.name}',
+        (tester) async {
+      final rosa = presetColori.last.copyWith(tono: tono);
+      final theme = AppTheme.tema(rosa, brightness);
+      final campione = ColorResolver.accentFor(const Color(0xFFFF8AD7), tono);
+      final scritta = ColorResolver.onColor(campione);
+      await apri(tester, theme);
+
+      Iterable<BoxDecoration> fondi(Finder scope) => tester
+          .widgetList<DecoratedBox>(
+            find.descendant(of: scope, matching: find.byType(DecoratedBox)),
+          )
+          .map((box) => box.decoration)
+          .whereType<BoxDecoration>();
+
+      void verificaRiempimento(Finder scope) {
+        final riempimento =
+            fondi(scope).singleWhere((box) => box.color == campione);
+        expect(riempimento.border, isNull);
+      }
+
+      void verificaScheda(Finder scope) {
+        verificaRiempimento(scope);
+        final icona = tester.widget<Icon>(
+          find.descendant(of: scope, matching: find.byType(Icon)),
+        );
+        expect(icona.color, scritta);
+      }
+
+      final barra = find.byKey(const ValueKey('barra-pastiglia'));
+      verificaScheda(barra);
+      verificaRiempimento(find.byType(CalendarViewSwitcher));
+
+      final fab = find.byType(FloatingActionButton);
+      final forma =
+          Theme.of(tester.element(fab)).floatingActionButtonTheme.shape;
+      expect((forma! as OutlinedBorder).side, BorderSide.none);
+
+      final mese = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((widget) => widget.painter)
+          .whereType<GrigliaDelMese>()
+          .firstWhere((painter) =>
+              painter.giorni.any((giorno) => giorno.evidenza == 1));
+      expect(mese.coloreCerchio, campione);
+      final selezionato =
+          mese.giorni.firstWhere((giorno) => giorno.evidenza == 1);
+      expect(selezionato.numero.text?.style?.color, scritta);
+
+      await tester.tap(find.text('Settimana'));
+      await tester.pumpAndSettle();
+      final cerchi = tester.widgetList<AnimatedContainer>(
+        find.descendant(
+            of: find.byType(WeekDayHeaders),
+            matching: find.byType(AnimatedContainer)),
+      );
+      expect(
+        cerchi.map((cerchio) => (cerchio.decoration as BoxDecoration?)?.color),
+        contains(campione),
+      );
+      for (final (nome, vuoto) in [
+        ('To do', true),
+        ('Agenda', true),
+        ('Note', true),
+        ('Impostazioni', false),
+      ]) {
+        final scheda = find.byKey(ValueKey('barra-$nome'));
+        await tester.tap(scheda);
+        await tester.pumpAndSettle();
+        verificaScheda(scheda);
+        if (vuoto) verificaRiempimento(find.byType(EmptyState));
+      }
+      await tester.tap(barra);
+      await tester.pumpAndSettle();
+      verificaScheda(barra);
+    });
+  }
 
   testWidgets('la pastiglia esce sopra il bordo della barra', (tester) async {
     await apri(tester);

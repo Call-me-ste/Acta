@@ -70,12 +70,9 @@ WidgetGiorno conLaSpunta(
   );
 }
 
-/// Spunta — o toglie la spunta — a un todo partendo dal widget, e ridisegna.
-///
-/// La regola è **quella dell'app**, non una copia: `toggleForDay` (un ricorrente
-/// segna l'occorrenza di quel giorno, uno singolo cambia stato), quindi il tocco
-/// sul widget fa esattamente quello che farebbe un tocco nell'app — compreso il
-/// limite: **un'occorrenza ricorrente non si toglie** (l'app non lo sa fare).
+/// Spunta un'occorrenza dal widget o cambia lo stato di un To do singolo.
+/// Un secondo tocco su una riga ricorrente ancora visibile nel launcher
+/// lascia l'occorrenza completata.
 ///
 /// Torna `true` se il todo esiste ed è stato scritto.
 Future<bool> spuntaDalWidget({
@@ -89,7 +86,11 @@ Future<bool> spuntaDalWidget({
   if (indice < 0) return false;
 
   final elemento = todo.todos[indice];
-  todo.toggleForDay(elemento, giorno);
+  if (elemento.recurrenceRule.isEmpty) {
+    await todo.toggleForDay(elemento, giorno);
+  } else if (!todo.isDoneOn(elemento, giorno)) {
+    await todo.completeOccurrence(id, giorno);
+  }
 
   // Il todo si rilegge **dopo** la scrittura: per uno singolo `toggleForDay` ha
   // sostituito la riga nella lista, e l'oggetto di prima racconta ancora lo stato

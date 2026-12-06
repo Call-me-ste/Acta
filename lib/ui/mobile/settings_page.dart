@@ -7,7 +7,6 @@ import '../../features/settings/app_settings_controller.dart';
 import '../../theme/design_tokens.dart';
 import '../../theme/color_resolver.dart';
 import 'backup_page.dart';
-import 'color_box.dart';
 import 'colore_sheet.dart';
 import 'demo_section.dart';
 import 'import_events_page.dart';
@@ -157,8 +156,6 @@ class _ColoreRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.s),
           child: Row(
             children: [
-              // Il colore attivo, **con** i colori degli elementi: e' quello che
-              // dice a colpo d'occhio che tema si sta guardando.
               Container(
                 key: const ValueKey('anteprima-colore'),
                 width: 34,
@@ -167,8 +164,6 @@ class _ColoreRow extends StatelessWidget {
                   color: colore,
                   borderRadius: BorderRadius.circular(AppRadius.chip),
                 ),
-                alignment: Alignment.center,
-                child: ColorStrip(palette: attiva),
               ),
               const SizedBox(width: AppSpacing.m),
               Expanded(

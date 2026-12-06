@@ -89,7 +89,7 @@ class WeekGridPanel extends StatelessWidget {
                             child: ColoredBox(
                               color: Theme.of(context)
                                   .colorScheme
-                                  .primary
+                                  .primaryFixed
                                   .withValues(alpha: 0.06),
                             ),
                           ),

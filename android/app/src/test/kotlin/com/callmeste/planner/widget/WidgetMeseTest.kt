@@ -2,7 +2,10 @@ package com.callmeste.planner.widget
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
+import java.util.Calendar
+import java.util.TimeZone
 
 /**
  * Le cose dei widget che si possono provare senza telefono: date, etichette e
@@ -11,6 +14,26 @@ import org.junit.Test
  * silenziosamente sbagliato (un mese «2026-00», un countdown di un giorno).
  */
 class WidgetMeseTest {
+
+    @Test
+    fun `la selezione scade dieci minuti dopo l ultimo tocco o quando cambia giorno`() {
+        val today = "2026-12-06"
+        assertTrue(WidgetDayRefresh.active(today, today, 1_000L, 600_999L))
+        assertFalse(WidgetDayRefresh.active(today, today, 1_000L, 601_000L))
+        assertTrue(WidgetDayRefresh.active(today, today, 3_000L, 601_000L))
+        assertFalse(WidgetDayRefresh.active(today, "2026-12-07", 1_000L, 2_000L))
+        assertFalse(WidgetDayRefresh.active(today, today, 1_000L, 500L))
+        assertFalse(WidgetDayRefresh.active(null, today, -1L, 2_000L))
+    }
+
+    @Test
+    fun `la prossima mezzanotte segue il fuso anche nel giorno di ora legale`() {
+        val now = Calendar.getInstance(TimeZone.getTimeZone("Europe/Rome")).apply {
+            clear()
+            set(2026, Calendar.MARCH, 29, 0, 0)
+        }
+        assertEquals(23 * 60 * 60 * 1_000L, WidgetDayRefresh.nextMidnight(now) - now.timeInMillis)
+    }
 
     @Test
     fun `l'agenda mostra mezzanotte e mezzogiorno senza perdere i minuti`() {

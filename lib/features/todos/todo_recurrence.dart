@@ -70,6 +70,10 @@ extension TodoRecurrence on TodoProvider {
       ? todo.completed
       : isOccurrenceDone(todo.id, day);
 
+  /// Conta le attività ancora aperte in una data del calendario.
+  int countOpenOn(Iterable<Todo> items, DateTime day) =>
+      items.where((todo) => !isDoneOn(todo, day)).length;
+
   /// Spunta o toglie la spunta a un todo singolo.
   ///
   /// Sta qui dal 18/09 col resto della ricorrenza: la usava solo questo percorso e
@@ -89,11 +93,16 @@ extension TodoRecurrence on TodoProvider {
   ///
   /// Sta qui e non nel provider dal 18/09: e' logica di ricorrenza, e il file del
   /// provider ha un tetto di righe che va rispettato.
-  void toggleForDay(Todo todo, DateTime day) {
+  Future<void> toggleForDay(Todo todo, DateTime day) async {
     if (todo.recurrenceRule.isNotEmpty) {
-      completeOccurrence(todo.id, day);
+      final done = database.toggleOccurrenceDone(
+        itemId: todo.id,
+        day: day,
+        operationId: const Uuid().v4(),
+      );
+      _updateDoneCache(todo.id, day, done);
     } else {
-      toggleTodo(todo.id);
+      await toggleTodo(todo.id);
     }
   }
 
@@ -108,11 +117,16 @@ extension TodoRecurrence on TodoProvider {
       day: day,
       operationId: const Uuid().v4(),
     );
-    // La cache si aggiorna in loco: la conferma appena scritta e' gia' qui.
-    (doneDays ??= {})[todoId] = {
-      ...(doneDays?[todoId] ?? const <int>{}),
-      OccurrenceStore.dayMillis(day),
-    };
+    _updateDoneCache(todoId, day, true);
+  }
+
+  void _updateDoneCache(String todoId, DateTime day, bool done) {
+    final millis = OccurrenceStore.dayMillis(day);
+    if (done) {
+      doneDays?.putIfAbsent(todoId, () => <int>{}).add(millis);
+    } else {
+      doneDays?[todoId]?.remove(millis);
+    }
     // Le finestre invece no: quello che e' fatto cambia cosa si vede nelle griglie.
     dopoScritturaEsterna();
   }

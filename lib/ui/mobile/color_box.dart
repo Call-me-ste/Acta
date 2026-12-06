@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../features/palette/domain/palette.dart';
-import '../../theme/color_resolver.dart';
 import '../../theme/design_tokens.dart';
 
 /// La **casella** con cui si sceglie un colore: la tinta, un contenuto dentro e il
@@ -16,15 +14,16 @@ class ColorBox extends StatelessWidget {
   const ColorBox({
     super.key,
     required this.colore,
-    required this.contenuto,
+    this.contenuto,
     required this.etichetta,
     required this.onTap,
     this.attiva = false,
     this.conBordo = false,
+    this.etichettaCompleta = false,
   });
 
   final Color colore;
-  final Widget contenuto;
+  final Widget? contenuto;
   final String etichetta;
   final VoidCallback onTap;
 
@@ -33,6 +32,7 @@ class ColorBox extends StatelessWidget {
 
   /// Vero per la casella che apre la ruota.
   final bool conBordo;
+  final bool etichettaCompleta;
 
   /// La misura della casella: 56 px — un bersaglio comodo anche col testo
   /// ingrandito, e sette per riga su un telefono normale.
@@ -42,6 +42,19 @@ class ColorBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final stile = theme.textTheme.labelSmall;
+    var larghezza = lato;
+    if (etichettaCompleta) {
+      final misura = TextPainter(
+        text: TextSpan(text: etichetta, style: stile),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      larghezza = (misura.width.ceilToDouble() + AppSpacing.s)
+          .clamp(lato, double.infinity);
+      misura.dispose();
+    }
     final bordo = attiva
         ? Border.all(color: scheme.onSurface, width: 3)
         : conBordo
@@ -56,7 +69,7 @@ class ColorBox extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.chip),
         child: SizedBox(
-          width: lato,
+          width: larghezza,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -75,45 +88,17 @@ class ColorBox extends StatelessWidget {
               const SizedBox(height: AppSpacing.xs),
               Text(
                 etichetta,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                maxLines: etichettaCompleta ? null : 1,
+                overflow: etichettaCompleta
+                    ? TextOverflow.visible
+                    : TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.labelSmall,
+                style: stile,
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-/// La **striscia** con tutti i colori degli elementi di una palette: dice che
-/// una tinta non e' solo il colore del tema — porta con se' i colori di eventi
-/// e todo. Erano tre pallini su otto (era la parte «incompleta»): adesso si
-/// vedono tutti.
-class ColorStrip extends StatelessWidget {
-  const ColorStrip({super.key, required this.palette});
-
-  final Palette palette;
-
-  @override
-  Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    return Row(
-      children: [
-        for (var indice = 0; indice < palette.colors.length; indice++)
-          Expanded(
-            child: Container(
-              height: 8,
-              color: ColorResolver.elementColor(
-                palette: palette,
-                brightness: brightness,
-                index: indice,
-              ),
-            ),
-          ),
-      ],
     );
   }
 }

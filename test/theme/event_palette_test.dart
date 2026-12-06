@@ -37,6 +37,13 @@ void main() {
     }
   });
 
+  test('le vecchie tinte delle categorie mantengono il proprio indice', () {
+    expect(EventPalette.indexOf('#1e88e5'), 6);
+    expect(EventPalette.indexOf('#5688bd'), 6);
+    expect(EventPalette.indexOf(EventPalette.at(6)), 6);
+    expect(EventPalette.indexOf('#000000'), -1);
+  });
+
   test('ogni tinta standard regge il testo scelto per contrasto', () {
     for (var i = 0; i < EventPalette.length; i++) {
       for (final brightness in Brightness.values) {

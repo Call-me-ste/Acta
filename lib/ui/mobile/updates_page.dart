@@ -164,9 +164,9 @@ class _ReleaseNotes extends StatelessWidget {
   final List<String> notes;
 
   static const installed = [
-    'Scegli l’orario scorrendo ore e minuti, con più spazio e i due punti al centro.',
-    'Scegli 12 o 24 ore in Impostazioni → Aspetto → Formato orario.',
-    'Aggiungi alla Home Mese e agenda, con gli impegni del giorno e il pulsante per creare un evento.',
+    'I widget tornano a oggi dopo dieci minuti di inattività e al cambio di giorno.',
+    'Puoi togliere la spunta a una singola occorrenza di un To do ricorrente dal Calendario o dal dettaglio.',
+    'Il modulo di creazione scorre anche quando la tastiera lascia poco spazio.',
   ];
 
   @override

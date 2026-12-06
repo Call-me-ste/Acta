@@ -115,6 +115,13 @@ class _ItemDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final provider = todo == null ? null : context.watch<TodoProvider>();
+    final currentTodo =
+        provider?.todos.where((item) => item.id == todo!.id).firstOrNull ??
+            todo;
+    final occurrence = day ?? currentTodo?.dueDate ?? DateTime.now();
+    final done =
+        currentTodo != null && provider!.isDoneOn(currentTodo, occurrence);
     final categorie = context.watch<CategoryController>();
     final ids = event?.categoryIds ?? todo?.categoryIds ?? const <String>[];
     final categoria = categorie.byIds(ids).firstOrNull;
@@ -160,16 +167,12 @@ class _ItemDetail extends StatelessWidget {
                 const Spacer(),
                 if (todo != null)
                   Icon(
-                    todo!.completed
-                        ? Icons.check_circle
-                        : Icons.radio_button_unchecked,
+                    done ? Icons.check_circle : Icons.radio_button_unchecked,
                     size: AppSpacing.iconSmall,
-                    color: todo!.completed
-                        ? scheme.primary
-                        : scheme.onSurfaceVariant,
+                    color: done ? scheme.primary : scheme.onSurfaceVariant,
                   ),
                 ItemDateActions(
-                    parent: parent, event: event, todo: todo, day: day),
+                    parent: parent, event: event, todo: currentTodo, day: day),
               ],
             ),
             const SizedBox(height: AppSpacing.s),
@@ -177,8 +180,7 @@ class _ItemDetail extends StatelessWidget {
               _title,
               style: theme.textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w600,
-                decoration:
-                    todo?.completed == true ? TextDecoration.lineThrough : null,
+                decoration: done ? TextDecoration.lineThrough : null,
               ),
             ),
             const SizedBox(height: AppSpacing.m),
@@ -220,17 +222,11 @@ class _ItemDetail extends StatelessWidget {
                 if (todo != null)
                   IconButton.filledTonal(
                     key: const ValueKey('dettaglio-spunta'),
-                    tooltip: todo!.completed ? 'Riapri' : 'Segna fatto',
-                    onPressed: () {
-                      final provider = context.read<TodoProvider>();
-                      provider.toggleForDay(
-                        todo!,
-                        todo!.dueDate ?? day ?? DateTime.now(),
-                      );
-                      Navigator.pop(parent);
-                    },
+                    tooltip: done ? 'Riapri' : 'Segna fatto',
+                    onPressed: () =>
+                        provider!.toggleForDay(currentTodo!, occurrence),
                     icon: Icon(
-                      todo!.completed ? Icons.undo : Icons.check,
+                      done ? Icons.undo : Icons.check,
                     ),
                   ),
                 const SizedBox(width: AppSpacing.s),
@@ -239,7 +235,7 @@ class _ItemDetail extends StatelessWidget {
                     key: const ValueKey('dettaglio-modifica'),
                     onPressed: () {
                       Navigator.pop(context);
-                      _apriForm(parent);
+                      _apriForm(parent, currentTodo);
                     },
                     icon: const Icon(Icons.edit_outlined),
                     label: const Text('Modifica'),
@@ -268,7 +264,7 @@ class _ItemDetail extends StatelessWidget {
     );
   }
 
-  void _apriForm(BuildContext context) {
+  void _apriForm(BuildContext context, Todo? currentTodo) {
     if (event != null) {
       showItemForm(
         context,
@@ -280,8 +276,8 @@ class _ItemDetail extends StatelessWidget {
       showItemForm(
         context,
         type: ItemType.todo,
-        day: todo!.dueDate ?? day ?? DateTime.now(),
-        todo: todo,
+        day: currentTodo?.dueDate ?? day ?? DateTime.now(),
+        todo: currentTodo,
       );
     }
   }

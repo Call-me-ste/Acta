@@ -66,7 +66,7 @@ class GrigliaDelMese extends CustomPainter {
   /// I nomi dei giorni per colonna (`dom lun mar…`), gia' misurati.
   final List<TextPainter> nomi;
 
-  /// Il pieno del giorno scelto (`colorScheme.primary`).
+  /// Campione del giorno selezionato.
   final Color coloreCerchio;
 
   /// Il fondo del badge dei todo (`colorScheme.tertiary`).
@@ -153,12 +153,7 @@ class GrigliaDelMese extends CustomPainter {
       canvas.drawCircle(
         box.center,
         latoNumero / 2,
-        vernice
-          ..color = Color.lerp(
-            const Color(0x00000000),
-            coloreCerchio,
-            giorno.evidenza,
-          )!,
+        vernice..color = coloreCerchio.withValues(alpha: giorno.evidenza),
       );
     }
 

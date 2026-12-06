@@ -21,7 +21,8 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     // Centra quando lo spazio basta, scorre quando non basta (in mese, la
     // lista ha a volte 99 px): un solo pixel di troppo non deve traboccare.
     return LayoutBuilder(
@@ -44,23 +45,23 @@ class EmptyState extends StatelessWidget {
                   width: 72,
                   height: 72,
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                    color: scheme.primaryFixed,
                     borderRadius: BorderRadius.circular(24),
                   ),
                   alignment: Alignment.center,
                   child: Icon(
                     icon,
                     size: 34,
-                    color: Theme.of(context).colorScheme.primary,
+                    color: scheme.onPrimaryFixed,
                   ),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   message,
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: color,
-                      ),
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
                 if (action != null) ...[
                   const SizedBox(height: 16),

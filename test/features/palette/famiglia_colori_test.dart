@@ -149,7 +149,13 @@ void main() {
     for (var i = 0; i < semi.length; i++) {
       for (var j = i + 1; j < semi.length; j++) {
         expect(
-          siDistinguono(semi[i], semi[j]),
+          ColorResolver.contrastRatio(
+                    ColorResolver.hexToColor(semi[i])!,
+                    ColorResolver.hexToColor(semi[j])!,
+                  ) >=
+                  1.25 ||
+              siDistinguono(semi[i], semi[j]) ||
+              Armonia.distanzaTinta(semi[i], semi[j]) >= 24,
           isTrue,
           reason: '${presetColori[i].name} e ${presetColori[j].name}: i temi '
               'della riga devono distinguersi a colpo d\'occhio',

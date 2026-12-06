@@ -16,6 +16,7 @@ import 'item_common_fields.dart';
 import 'item_delete.dart';
 import 'item_form_color.dart';
 import 'item_form_header.dart';
+import 'item_form_viewport.dart';
 import 'item_picking.dart';
 import 'item_details_fields.dart';
 import 'item_save.dart';
@@ -55,6 +56,8 @@ class ItemForm extends StatefulWidget {
 }
 
 class _ItemFormState extends State<ItemForm> {
+  // Conserva il campo attivo quando la tastiera cambia la disposizione.
+  final _fieldsKey = GlobalKey();
   late final TextEditingController _title;
   late ItemType _type;
 
@@ -158,129 +161,128 @@ class _ItemFormState extends State<ItemForm> {
           bottom: MediaQuery.of(context).viewInsets.bottom +
               MediaQuery.paddingOf(context).bottom,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.l),
-              child: ItemFormHeader(
-                editing: editing,
-                type: _type,
-                onType: (type) => setState(() => _type = type),
-                onClose: _saving ? null : () => Navigator.pop(context),
-                onSave: _saving ? null : _save,
-              ),
-            ),
-            if (_error case final errore?)
+        child: ItemFormViewport(
+          header: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.l),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(errore,
-                      style: TextStyle(color: theme.colorScheme.error)),
+                child: ItemFormHeader(
+                  editing: editing,
+                  type: _type,
+                  onType: (type) => setState(() => _type = type),
+                  onClose: _saving ? null : () => Navigator.pop(context),
+                  onSave: _saving ? null : _save,
                 ),
               ),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.l,
-                  AppSpacing.m,
-                  AppSpacing.l,
-                  AppSpacing.s,
+              if (_error case final errore?)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.l),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(errore,
+                        style: TextStyle(color: theme.colorScheme.error)),
+                  ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ItemCommonFields(
-                      title: _title,
-                      colorIndex: _colorIndex ?? 0,
-                      colorHex: _colorHex,
-                      noneSelected:
-                          _type == ItemType.todo && _colorIndex == null,
-                      rule: _rule,
-                      anchor: _type == ItemType.evento
-                          ? _day
-                          : _todo.dueDate ?? DateTime.now(),
-                      categoryIds: _categoryIds,
-                      onCategories: _cambiaCategorie,
-                      autofocus: !editing && widget.initialTitle == null,
-                      onIndex: (index) => setState(() {
-                        _colorIndex = index;
-                        _colorHex = null;
-                        _coloreSceltoAMano = true;
-                      }),
-                      onCustom: _type == ItemType.evento
-                          ? (hex) => setState(() {
-                                _colorHex = hex;
-                                _coloreSceltoAMano = true;
-                              })
-                          : null,
-                      onNone: _type == ItemType.todo
-                          ? () => setState(() {
-                                _colorIndex = null;
-                                _coloreSceltoAMano = true;
-                              })
-                          : null,
-                      onRule: (rule) => setState(() => _rule = rule),
-                      details: ItemDetailsFields(
-                        leads: _leads,
-                        sound: _sound,
-                        onLeads: (leads) => setState(() => _leads = leads),
-                        onSound: (sound) => setState(() => _sound = sound),
-                        place: _location,
-                        note: _note,
-                        usedPlaces: _usedPlaces,
-                        onPlace: (place) => _location = place,
-                        onNote: (note) => _note = note,
-                        defaultLeadMinutes: defaultLead,
-                        fixedReminderTime: allDayReminder
-                            ? 'Alle ${oraBreve(context, tuttoIlGiorno)}'
-                            : null,
-                        defaultSound: defaultSound,
-                      ),
-                      child: ItemTypeSection(
-                        type: _type,
-                        day: _day,
-                        endDay: _endDay,
-                        allDay: _allDay,
-                        start: _start,
-                        end: _end,
-                        onPickDay: () => _pickDay(isStart: true),
-                        onPickEndDay: () => _pickDay(isStart: false),
-                        onToggleAllDay: (value) =>
-                            setState(() => _allDay = value),
-                        onPickStart: () => _pickTime(isStart: true),
-                        onPickEnd: () => _pickTime(isStart: false),
-                        todo: _todo,
-                        onTodo: (parte) => setState(() => _todo = parte),
+            ],
+          ),
+          body: Padding(
+            key: _fieldsKey,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.l,
+              AppSpacing.m,
+              AppSpacing.l,
+              AppSpacing.s,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ItemCommonFields(
+                  title: _title,
+                  colorIndex: _colorIndex ?? 0,
+                  colorHex: _colorHex,
+                  noneSelected: _type == ItemType.todo && _colorIndex == null,
+                  rule: _rule,
+                  anchor: _type == ItemType.evento
+                      ? _day
+                      : _todo.dueDate ?? DateTime.now(),
+                  categoryIds: _categoryIds,
+                  onCategories: _cambiaCategorie,
+                  autofocus: !editing && widget.initialTitle == null,
+                  onIndex: (index) => setState(() {
+                    _colorIndex = index;
+                    _colorHex = null;
+                    _coloreSceltoAMano = true;
+                  }),
+                  onCustom: _type == ItemType.evento
+                      ? (hex) => setState(() {
+                            _colorHex = hex;
+                            _coloreSceltoAMano = true;
+                          })
+                      : null,
+                  onNone: _type == ItemType.todo
+                      ? () => setState(() {
+                            _colorIndex = null;
+                            _coloreSceltoAMano = true;
+                          })
+                      : null,
+                  onRule: (rule) => setState(() => _rule = rule),
+                  details: ItemDetailsFields(
+                    leads: _leads,
+                    sound: _sound,
+                    onLeads: (leads) => setState(() => _leads = leads),
+                    onSound: (sound) => setState(() => _sound = sound),
+                    place: _location,
+                    note: _note,
+                    usedPlaces: _usedPlaces,
+                    onPlace: (place) => _location = place,
+                    onNote: (note) => _note = note,
+                    defaultLeadMinutes: defaultLead,
+                    fixedReminderTime: allDayReminder
+                        ? 'Alle ${oraBreve(context, tuttoIlGiorno)}'
+                        : null,
+                    defaultSound: defaultSound,
+                  ),
+                  child: ItemTypeSection(
+                    type: _type,
+                    day: _day,
+                    endDay: _endDay,
+                    allDay: _allDay,
+                    start: _start,
+                    end: _end,
+                    onPickDay: () => _pickDay(isStart: true),
+                    onPickEndDay: () => _pickDay(isStart: false),
+                    onToggleAllDay: (value) => setState(() => _allDay = value),
+                    onPickStart: () => _pickTime(isStart: true),
+                    onPickEnd: () => _pickTime(isStart: false),
+                    todo: _todo,
+                    onTodo: (parte) => setState(() => _todo = parte),
+                  ),
+                ),
+                if (editing && widget.noteProvider != null)
+                  NoteLinksIndicator(
+                    noteProvider: widget.noteProvider!,
+                    entityType: widget.event != null ? 'event' : 'todo',
+                    entityId: widget.event?.id ?? widget.todo!.id,
+                  ),
+                if (editing)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: _delete,
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Elimina'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: theme.colorScheme.error,
+                        minimumSize: const Size(0, AppSpacing.touchTarget),
                       ),
                     ),
-                    if (editing && widget.noteProvider != null)
-                      NoteLinksIndicator(
-                        noteProvider: widget.noteProvider!,
-                        entityType: widget.event != null ? 'event' : 'todo',
-                        entityId: widget.event?.id ?? widget.todo!.id,
-                      ),
-                    if (editing)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: _delete,
-                          icon: const Icon(Icons.delete_outline),
-                          label: const Text('Elimina'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: theme.colorScheme.error,
-                            minimumSize: const Size(0, AppSpacing.touchTarget),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+                  ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

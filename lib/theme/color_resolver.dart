@@ -1,87 +1,82 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../features/palette/domain/palette.dart';
+import '../../features/palette/domain/tono.dart';
 import 'event_palette.dart';
 
-/// Da una palette ai colori veri.
-///
-/// Due cose distinte, e vanno tenute distinte:
-/// * il **tema** nasce dal seed (`ColorScheme.fromSeed`) e produce due schemi
-///   separati, chiaro e scuro — non si inverte il chiaro per fare lo scuro;
-/// * il **colore di un elemento** è una tinta piena, che in scuro va schiarita,
-///   altrimenti un pastello su fondo nero non si vede.
-///
-/// Tutto qui dentro è puro calcolo: nessun widget, quindi è verificabile con un
-/// test che misura il contrasto invece di guardarlo a occhio.
+/// Risolve l'accento e i colori degli elementi su una base neutra.
 class ColorResolver {
   const ColorResolver._();
 
-  /// Il colore delle superfici e dei controlli, chiaro o scuro.
-  ///
-  /// Il colore **scelto** (il seed) e' anche il colore del tema: `fromSeed` lo
-  /// rideduce con la sua mappatura dei toni — un rosso acceso diventa quasi un
-  /// rosa, ed e' la segnalazione — quindi dopo la generazione `primary` si
-  /// riporta al colore scelto, con i ruoli che ci stanno attorno ricavati da lui.
-  /// Il resto dello schema (superfici, contorni, stati) resta quello che il seed
-  /// sa fare: e' la parte che a mano verrebbe PEGGIO.
+  static final _chiaro = _base(Brightness.light);
+  static final _scuro = _base(Brightness.dark);
+
+  static ColorScheme _base(Brightness brightness) {
+    final chiaro = brightness == Brightness.light;
+    return ColorScheme.fromSeed(
+      seedColor: const Color(0xFF666666),
+      dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
+      brightness: brightness,
+    ).copyWith(
+      surface: Color(chiaro ? 0xFFF6F6F6 : 0xFF161616),
+      surfaceContainerLowest: Color(chiaro ? 0xFFFFFFFF : 0xFF101010),
+      surfaceContainerLow: Color(chiaro ? 0xFFFCFCFC : 0xFF1E1E1E),
+      surfaceContainer: Color(chiaro ? 0xFFF0F0F0 : 0xFF252525),
+      surfaceContainerHigh: Color(chiaro ? 0xFFE9E9E9 : 0xFF2C2C2C),
+      surfaceContainerHighest: Color(chiaro ? 0xFFE3E3E3 : 0xFF353535),
+      outlineVariant: Color(chiaro ? 0xFFCCCCCC : 0xFF484848),
+      surfaceTint: Colors.transparent,
+    );
+  }
+
   static ColorScheme schemeFor({
     required Palette palette,
     required Brightness brightness,
   }) {
+    final chiaro = brightness == Brightness.light;
+    final scheme = _conColoriSemplici(chiaro ? _chiaro : _scuro, palette);
     final scelto = hexToColor(palette.seedHex) ?? _fallback;
-    final scheme = ColorScheme.fromSeed(
-      seedColor: scelto,
-      brightness: brightness,
+    final campione = accentFor(scelto, palette.tono);
+    // Primary si usa anche come testo o icona sulle superfici. Il campione
+    // del tono resta disponibile per riempimenti, con un proprio on-color.
+    final primario = indicatorOn(
+      campione,
+      scheme.surfaceContainerHighest,
+      ratio: 4.5,
     );
-    return _coloreScelto(_conColoriSemplici(scheme, palette), scelto);
-  }
-
-  /// Il colore scelto **com'e'**, applicato sopra lo schema generato.
-  ///
-  /// In chiaro `primary` e' esattamente il colore scelto (era la segnalazione:
-  /// `fromSeed` lo rideduceva, un rosso acceso diventava quasi un rosa). In scuro
-  /// si **schiarisce** quanto basta a leggerlo sul fondo nero — la stessa regola
-  /// dei colori degli elementi ([darkVariant]), perche' senza di essa il titolo di
-  /// una sezione in un tema scuro sta a **2,4:1** sul fondo (misurato): sotto la
-  /// soglia AA. La tinta resta quella scelta: si schiarisce, non si desatura.
-  ///
-  /// Il testo sopra il colore si sceglie fra bianco e nero ([onColor], minimo
-  /// 4.58:1), e il contenitore e' la stessa tinta resa tenue — luminosita' al lato
-  /// chiaro in chiaro e al lato scuro in scuro, con la saturazione abbassata
-  /// perche' un contenitore pieno di colore diventa una macchia. Stessa tinta,
-  /// quindi il contenitore resta "suo".
-  static ColorScheme _coloreScelto(ColorScheme scheme, Color scelto) {
-    final chiaro = scheme.brightness == Brightness.light;
-    final principale = chiaro ? scelto : darkVariant(scelto);
-    final hsl = HSLColor.fromColor(principale);
+    final contenitore = scheme.surfaceContainerHigh;
 
     return scheme.copyWith(
-      primary: principale,
-      onPrimary: onColor(principale),
-      primaryContainer: hsl
-          .withSaturation(math.min(hsl.saturation, 0.55))
-          .withLightness(chiaro ? 0.88 : 0.26)
-          .toColor(),
-      onPrimaryContainer: hsl.withLightness(chiaro ? 0.18 : 0.92).toColor(),
+      primary: primario,
+      onPrimary: onColor(primario),
+      primaryFixed: campione,
+      onPrimaryFixed: onColor(campione),
+      primaryContainer: contenitore,
+      onPrimaryContainer: textOn(primario, contenitore),
     );
   }
 
-  /// I quattro colori del modo semplice, applicati **sopra** lo schema generato.
-  ///
-  /// Perche' sopra e non al posto suo: il seed sa fare le cose difficili — i
-  /// contenitori, gli stati, il contrasto del testo sui pulsanti — e rifarle a
-  /// mano sarebbe il modo piu' rapido per avere testo illeggibile su un pulsante.
-  /// Qui si toccano solo i quattro ruoli che l'utente ha scelto: fondo, superfici,
-  /// testo, accento.
-  ///
-  /// Valgono in chiaro **e** in scuro: sono quattro, non otto. Se un giorno
-  /// serviranno separati, si raddoppiano le chiavi.
-  ///
-  /// Il ruolo `primary` non vince sul seed: il colore scelto **e'** il colore del
-  /// tema (vedi [_coloreScelto]), quindi qui si toccano solo fondo, superfici e
-  /// testo.
+  /// Il campione dell'accento è identico in chiaro e scuro. I preset fissano il
+  /// campione Naturale, le altre varianti conservano la tinta.
+  static Color accentFor(Color base, TonoTema tono) {
+    final opaque = base.withValues(alpha: 1);
+    if (tono == TonoTema.naturale) return opaque;
+    final hsl = HSLColor.fromColor(opaque);
+    final s = hsl.saturation;
+    final l = hsl.lightness;
+    final (saturazione, luce) = switch (tono) {
+      TonoTema.naturale => (s, l),
+      TonoTema.pastello => (s * .82, l + (1 - l) * .38),
+      TonoTema.vivace => (
+          s < .03 ? s : s + (1 - s) * .55,
+          l + (.54 - l) * .55,
+        ),
+      TonoTema.sobrio => (s * .76, l + (.43 - l) * .66),
+    };
+    return hsl.withSaturation(saturazione).withLightness(luce).toColor();
+  }
+
+  /// Conserva gli override espliciti dei temi personalizzati storici.
   static ColorScheme _conColoriSemplici(ColorScheme scheme, Palette palette) {
     Color? del(String ruolo) => hexToColor(palette.simpleColors[ruolo]);
 
@@ -133,43 +128,31 @@ class ColorResolver {
         : Colors.black;
   }
 
-  /// Il testo degli eventi in Agenda: **uno solo per tema** — nero nel chiaro,
-  /// bianco nel scuro. Prima si sceglieva per box ([onColor]) e fila dopo fila
-  /// le scitte alternavano bianco e nero: era la segnalazione.
-  static Color agendaTesto(Brightness brightness) =>
-      brightness == Brightness.light ? Colors.black : Colors.white;
+  /// Colore di un indicatore sulla superficie effettiva. Mantiene il
+  /// campione se è leggibile, altrimenti lo avvicina al polo di contrasto.
+  static Color indicatorOn(Color color, Color surface, {double ratio = 3}) {
+    final visible = Color.alphaBlend(color, surface);
+    if (contrastRatio(visible, surface) >= ratio) return visible;
 
-  /// Il fondo del box evento in Agenda: la **tinta resta quella dell'evento** e
-  /// si muove solo la luminosità, se serve, per far leggere il testo uniforme
-  /// (≥4.5:1, con margine sull'arrotondamento a 8 bit). Nel chiaro si schiarisce,
-  /// nel scuro si scurisce: la luminanza cresce con la luminosità HSL, quindi il
-  /// confine è unico e la ricerca binaria ci arriva in 24 passi — ben oltre
-  /// l'errore di un byte. Un fondo già leggibile torna indietro identico.
-  static Color agendaFondo(Color base, Brightness brightness) {
-    final testo = agendaTesto(brightness);
-    const soglia = 4.6; // AA è 4.5: il margine copre l'arrotondamento dei byte
-    if (contrastRatio(base, testo) >= soglia) return base;
-
-    final hsl = HSLColor.fromColor(base);
-    final chiaro = brightness == Brightness.light;
-    // Invariante: un lato fallisce e l'altro passa. Gli estremi si conoscono:
-    // bianco con nero e nero con bianco superano sempre AA.
-    var sotto = chiaro ? hsl.lightness : 0.0;
-    var sopra = chiaro ? 1.0 : hsl.lightness;
-    for (var i = 0; i < 24; i++) {
-      final mezzo = (sotto + sopra) / 2;
-      final candidato = hsl.withLightness(mezzo).toColor();
-      final passa = contrastRatio(candidato, testo) >= soglia;
-      // passa → il lato buono stringe: nel chiaro è in alto, nello scuro in
-      // basso. Non passa → il lato cattivo avanza.
-      if (passa == chiaro) {
-        sopra = mezzo;
+    final target = onColor(surface);
+    var low = 0.0;
+    var high = 1.0;
+    for (var i = 0; i < 10; i++) {
+      final middle = (low + high) / 2;
+      if (contrastRatio(Color.lerp(visible, target, middle)!, surface) >=
+          ratio) {
+        high = middle;
       } else {
-        sotto = mezzo;
+        low = middle;
       }
     }
-    return hsl.withLightness(chiaro ? sopra : sotto).toColor();
+    return Color.lerp(visible, target, high)!;
   }
+
+  /// Colore di testo del tema, con un ripiego se una superficie personalizzata
+  /// rende insufficiente il contrasto.
+  static Color textOn(Color text, Color surface) =>
+      contrastRatio(text, surface) >= 4.5 ? text : onColor(surface);
 
   /// Rapporto di contrasto WCAG 2.1 (1:1 … 21:1).
   static double contrastRatio(Color a, Color b) {

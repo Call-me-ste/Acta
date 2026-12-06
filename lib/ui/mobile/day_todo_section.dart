@@ -53,8 +53,13 @@ class _DayTodoSectionState extends State<DayTodoSection> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final visible = widget.todos.take(widget.maxVisible).toList();
-    final hidden = widget.todos.length - visible.length;
+    final provider = context.read<TodoProvider>();
+    final open = provider.countOpenOn(widget.todos, widget.day);
+    final visible = widget.todos.take(widget.maxVisible);
+    final hidden = widget.todos.length > widget.maxVisible;
+    final hiddenOpen = _open && hidden
+        ? provider.countOpenOn(widget.todos.skip(widget.maxVisible), widget.day)
+        : 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -85,7 +90,7 @@ class _DayTodoSectionState extends State<DayTodoSection> {
                   const SizedBox(width: AppSpacing.s),
                   Expanded(
                     child: Text(
-                      'To do del giorno (${widget.todos.length})',
+                      'To do del giorno ($open)',
                       style: theme.textTheme.labelLarge,
                     ),
                   ),
@@ -121,10 +126,7 @@ class _DayTodoSectionState extends State<DayTodoSection> {
                           card: true,
                           // Fatto **in questo giorno**: per un ricorrente e'
                           // l'occorrenza, per uno singolo e' il todo.
-                          done: context.read<TodoProvider>().isDoneOn(
-                                todo,
-                                widget.day,
-                              ),
+                          done: provider.isDoneOn(todo, widget.day),
                           // Nella striscia del calendario lo scorrimento a destra
                           // toglie il todo dalle griglie.
                           dalCalendario: true,
@@ -135,20 +137,20 @@ class _DayTodoSectionState extends State<DayTodoSection> {
                           ),
                           onToggle: () {
                             tickFeedback();
-                            context
-                                .read<TodoProvider>()
-                                .toggleForDay(todo, widget.day);
+                            provider.toggleForDay(todo, widget.day);
                           },
                         ),
                       ),
-                    if (hidden > 0)
+                    if (hidden)
                       Padding(
                         padding: const EdgeInsets.only(
                           left: AppSpacing.m,
                           bottom: AppSpacing.s,
                         ),
                         child: Text(
-                          'e altri $hidden To do',
+                          hiddenOpen > 0
+                              ? 'e altri $hiddenOpen To do da fare'
+                              : 'Altri To do completati',
                           style: theme.textTheme.labelSmall,
                         ),
                       ),

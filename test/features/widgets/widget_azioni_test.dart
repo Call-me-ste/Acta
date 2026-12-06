@@ -131,7 +131,7 @@ void main() {
     expect(db.getTodos().single['completed'], 0,
         reason: 'la serie resta intatta');
 
-    // Toccare di nuovo non toglie: è il limite dell'app, replicato identico.
+    // Un secondo tocco nel launcher lascia l'occorrenza completata.
     await spuntaDalWidget(db: db, bridge: ponte, id: 'r1', giorno: giorno);
     expect(db.occurrences.isDone('r1', giorno), isTrue);
   });

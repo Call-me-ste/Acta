@@ -181,7 +181,7 @@ class _TodoRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('To do del giorno (${todos.length})',
+          Text('To do del giorno (${provider.countOpenOn(todos, day)})',
               style: theme.textTheme.labelSmall),
           const SizedBox(height: AppSpacing.xs),
           for (final todo in todos)

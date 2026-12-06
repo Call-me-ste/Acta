@@ -122,13 +122,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Il cluster ha tre elementi: prima casella, poi «+1» evento e pallino
-    // «+1» todo nel secondo riquadro (i due tipi si contano a parte).
     expect(find.byType(ClusterBadge), findsOneWidget);
+    expect(find.text('+1'), findsOneWidget,
+        reason: 'rimane il conto degli eventi');
     expect(
-      find.text('+1'),
-      findsNWidgets(2),
-      reason: 'un evento nascosto e un todo nascosto, ognuno col suo conto',
+      find.descendant(
+          of: find.byType(ClusterBadge), matching: find.byType(CircleAvatar)),
+      findsNothing,
+      reason: 'il To do completato è accessibile dal foglio del cluster',
     );
     await tester.tap(find.byType(ClusterBadge));
     await tester.pumpAndSettle();

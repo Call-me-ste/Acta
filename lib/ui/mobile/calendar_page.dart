@@ -184,9 +184,10 @@ class _CalendarPageState extends State<CalendarPage> {
         focusedDay: _focusedDay,
         now: DateTime.now(),
         onToday: _selectDay,
-        onOpenDay: _apriGiorno,
-        onNew: () =>
+        onNewEvent: () =>
             showItemForm(context, type: ItemType.evento, day: _selectedDay),
+        onNewTodo: () =>
+            showItemForm(context, type: ItemType.todo, day: _selectedDay),
       ),
     );
   }

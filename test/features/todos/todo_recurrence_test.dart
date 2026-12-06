@@ -73,6 +73,22 @@ void main() {
     expect(db.outbox.pending().last['entity_type'], 'occurrence_override');
   });
 
+  test('completare con cache fredda conserva le conferme precedenti', () async {
+    final prima = DateTime(2026, 9, 14);
+    final seconda = DateTime(2026, 9, 15);
+    await provider.addTodo(
+        title: 'Acqua', dueDate: prima, recurrenceRule: 'FREQ=DAILY');
+    final todo = provider.todos.single;
+    await provider.completeOccurrence(todo.id, prima);
+
+    final riletto = TodoProvider(db);
+    addTearDown(riletto.dispose);
+    await riletto.completeOccurrence(todo.id, seconda);
+
+    expect(riletto.isDoneOn(todo, prima), isTrue);
+    expect(riletto.isDoneOn(todo, seconda), isTrue);
+  });
+
   test('rifare la stessa occorrenza avanza il clock senza duplicare', () async {
     await provider.addTodo(
       title: 'Acqua',

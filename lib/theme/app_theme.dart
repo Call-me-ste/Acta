@@ -4,12 +4,7 @@ import '../features/palette/domain/palette.dart';
 import 'color_resolver.dart';
 import 'design_tokens.dart';
 
-/// Il tema nasce dalla **palette attiva**: un seed per il colore delle superfici,
-/// una lista di colori per gli elementi.
-///
-/// Chiaro e scuro sono due schemi generati separatamente (`ColorScheme.fromSeed`
-/// con `brightness`): invertire il chiaro per fare lo scuro è il modo più rapido
-/// per ottenere testo illeggibile e superfici sbagliate.
+/// Superfici e geometrie condivise, con un accento scelto dalla palette.
 ///
 /// Le **forme** stanno qui e non nei singoli widget: un raggio deciso per widget
 /// è il motivo per cui due schermate della stessa app sembrano di due app
@@ -22,13 +17,7 @@ class AppTheme {
 
   static ThemeData dark(Palette palette) => tema(palette, Brightness.dark);
 
-  /// Lo schema di una palette, **memorizzato**.
-  ///
-  /// Perche': `ColorScheme.fromSeed` costa **2,15 ms** (misurato sul telefono il
-  /// 2026-09-18, `docs/fluidita.md`) e i punti che disegnano un'anteprima lo
-  /// chiedono a ogni build. Senza memoria, aprire il foglio dei colori e toccare
-  /// sei tinte sono dodici generazioni di schema: ~26 ms di lavoro che si puo'
-  /// semplicemente non rifare.
+  /// Lo schema di una palette, memorizzato per tema e tono.
   static ColorScheme schemeFor(Palette palette, Brightness brightness) {
     final chiave = _chiave(palette, brightness);
     final memorizzato = _schemi[chiave];
@@ -42,12 +31,7 @@ class AppTheme {
     return nuovo;
   }
 
-  /// Il tema, memorizzato per (contenuto della palette, chiaro/scuro).
-  ///
-  /// Non velocizza il **cambio** tema — la palette e' nuova e va costruita (2 x
-  /// 2,2 ms misurati: il resto del fotogramma pesante e' l'albero che si
-  /// ridisegna) — ma toglie la ricostruzione da ogni **altra** ricostruzione, e la
-  /// shell ne fa due a ogni build.
+  /// Evita di ricreare ThemeData quando la shell si ricostruisce.
   static ThemeData tema(Palette palette, Brightness brightness) {
     final chiave = _chiave(palette, brightness);
     final memorizzato = _temi[chiave];
@@ -70,6 +54,7 @@ class AppTheme {
   static Object _chiave(Palette palette, Brightness brightness) => (
         brightness,
         palette.seedHex,
+        palette.tono,
         [
           for (final ruolo in Palette.simpleRoles)
             '$ruolo=${palette.simpleColors[ruolo] ?? ''}',
@@ -97,14 +82,13 @@ class AppTheme {
       // Un carattere incorporato: su un telefono col font di sistema serif
       // l'app cambierebbe faccia. Inter è la base tipografica di tutta la UI.
       fontFamily: 'Inter',
-      // Niente tinta sulle superfici: il colore arriva dal seed e basta, così le
-      // superfici restano pulite invece di tingersi di viola a ogni elevazione.
+      // Conserva la stessa superficie anche sui materiali in rilievo.
       cardTheme: CardThemeData(
         elevation: 0,
         color: scheme.surfaceContainerLow,
         surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
-        shape: large,
+        shape: large.copyWith(side: BorderSide(color: scheme.outlineVariant)),
         clipBehavior: Clip.antiAlias,
       ),
       // I chip sono pillole: palette, colori liberi, preset di ricorrenza,
@@ -214,14 +198,25 @@ class AppTheme {
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? scheme.onPrimary
-              : scheme.outline,
+          (states) => states.contains(WidgetState.disabled)
+              ? null
+              : states.contains(WidgetState.selected)
+                  ? scheme.onPrimaryFixed
+                  : scheme.outline,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? scheme.primary
-              : scheme.surfaceContainerHighest,
+          (states) => states.contains(WidgetState.disabled)
+              ? null
+              : states.contains(WidgetState.selected)
+                  ? scheme.primaryFixed
+                  : scheme.surfaceContainerHighest,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? null
+              : states.contains(WidgetState.selected)
+                  ? scheme.primary
+                  : scheme.outline,
         ),
       ),
       dividerTheme: DividerThemeData(
@@ -239,7 +234,9 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: scheme.primaryFixed,
+        foregroundColor: scheme.onPrimaryFixed,
         shape: AppRadius.pill,
         elevation: 2,
         highlightElevation: 3,
