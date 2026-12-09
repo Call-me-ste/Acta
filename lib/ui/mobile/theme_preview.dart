@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../features/palette/domain/palette.dart';
 import '../../theme/color_resolver.dart';
 import '../../theme/design_tokens.dart';
 
@@ -14,9 +15,10 @@ import '../../theme/design_tokens.dart';
 /// I pezzi colorati sono `ColoredBox` con una chiave: così una prova può **leggere**
 /// il colore invece di guardarlo.
 class ThemePreview extends StatelessWidget {
-  const ThemePreview({super.key, required this.scheme});
+  const ThemePreview({super.key, required this.scheme, this.palette});
 
   final ColorScheme scheme;
+  final Palette? palette;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +72,7 @@ class ThemePreview extends StatelessWidget {
                       _Riga(
                         fondo: scheme.surfaceContainer,
                         indicatore: ColorResolver.elementColor(
+                          palette: palette,
                           brightness: scheme.brightness,
                           index: 6,
                         ),
@@ -79,7 +82,8 @@ class ThemePreview extends StatelessWidget {
                       const SizedBox(height: AppSpacing.xs),
                       _Riga(
                         fondo: scheme.surfaceContainerLow,
-                        indicatore: const Color(0xFF87C55F),
+                        indicatore: ColorResolver.styledElement(
+                            const Color(0xFF87C55F), palette),
                         testo: scheme.onSurface,
                         titolo: 'To do',
                         todo: true,

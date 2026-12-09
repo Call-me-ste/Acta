@@ -11,6 +11,7 @@ import 'package:planner/features/notifications/notification_actions.dart';
 import 'package:planner/features/notifications/notification_settings_controller.dart';
 import 'package:planner/features/notifications/reminder_maintenance_policy.dart';
 import 'package:planner/features/notifications/reminder_platform.dart';
+import 'package:planner/features/settings/app_settings_controller.dart';
 
 import '../../support/fake_notification_sink.dart';
 
@@ -490,6 +491,35 @@ void main() {
       hasLength(7),
       reason: 'un secondo giro non ne aggiunge altri',
     );
+  });
+
+  test('il riepilogo include gli eventi solo con la preferenza attiva',
+      () async {
+    notifiche.setRiepilogo(true);
+    final settings = AppSettingsController(db.settings)..load();
+    addTearDown(settings.dispose);
+    evento('passato', inizio: adesso.subtract(const Duration(days: 8)));
+    evento('futuro', inizio: adesso.add(const Duration(hours: 3)));
+    Iterable<ScheduledReminder> riepiloghi() =>
+        sink.avvisi.values.where((r) => r.kind == ReminderKind.riepilogo);
+
+    await scheduler.riconcilia();
+    expect(riepiloghi(), isEmpty);
+    expect(sink.avvisi.values.single.itemId, 'futuro');
+
+    settings.setOverdueWindowDays(7);
+    settings.setConfirmOverdueEvents(true);
+    await scheduler.riconcilia();
+    expect(riepiloghi(), isEmpty);
+
+    settings.setOverdueWindowDays(15);
+    await scheduler.riconcilia();
+    expect(riepiloghi(), hasLength(7));
+
+    settings.setConfirmOverdueEvents(false);
+    await scheduler.riconcilia();
+    expect(riepiloghi(), isEmpty);
+    expect(sink.avvisi.values.single.itemId, 'futuro');
   });
 
   test('due modifiche di fila fanno un giro solo', () async {

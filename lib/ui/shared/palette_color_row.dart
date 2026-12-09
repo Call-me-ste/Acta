@@ -4,6 +4,7 @@ import '../../theme/color_resolver.dart';
 import '../../theme/design_tokens.dart';
 import '../../theme/event_palette.dart';
 import 'color_field.dart';
+import 'event_colors.dart';
 
 /// La riga dei colori di una palette, con le due eccezioni che servono davvero:
 ///
@@ -41,6 +42,7 @@ class PaletteColorRow extends StatelessWidget {
     final theme = Theme.of(context);
     final brightness = theme.brightness;
     final custom = customHex != null;
+    final palette = elementPalette(context);
 
     return Wrap(
       spacing: AppSpacing.m,
@@ -51,6 +53,7 @@ class PaletteColorRow extends StatelessWidget {
           _Swatch(
             key: ValueKey('event-color-$i'),
             color: ColorResolver.elementColor(
+              palette: palette,
               brightness: brightness,
               index: i,
             ),
@@ -62,6 +65,7 @@ class PaletteColorRow extends StatelessWidget {
             key: const ValueKey('event-color-custom'),
             color: custom
                 ? ColorResolver.elementColor(
+                    palette: palette,
                     brightness: brightness,
                     customHex: customHex,
                   )

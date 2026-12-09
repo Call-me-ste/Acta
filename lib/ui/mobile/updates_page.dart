@@ -164,6 +164,9 @@ class _ReleaseNotes extends StatelessWidget {
   final List<String> notes;
 
   static const installed = [
+    'Nel nuovo evento, Salva rimane sotto la barra di stato anche con la tastiera aperta.',
+    'In Tema e colori puoi estendere il tono a categorie, eventi e To do. Il campione Lavoro mostra subito l’effetto.',
+    'La conferma degli impegni passati riguarda di default le To do. Puoi attivarla anche per gli eventi nelle impostazioni.',
     'Eventi e To do avvisano all’ora prevista. Una To do con la sola scadenza usa quell’ora e puoi aggiungere anticipi mantenendo l’ora esatta.',
     'Il Mese apre più rapidamente dopo un aggiornamento dei dati e scorre meglio nei giorni con molti impegni.',
     'Nella vista Mese le anteprime restano visibili quando selezioni un altro giorno.',

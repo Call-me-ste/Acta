@@ -3,9 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../shared/motion.dart';
 import '../../features/notes/note_provider.dart';
-import '../../theme/color_resolver.dart';
 import '../../theme/design_tokens.dart';
 import '../../theme/event_palette.dart';
+import '../shared/event_colors.dart';
 import 'note_folder_actions.dart';
 
 /// Il foglio con **tutte** le cartelle: selezione, conteggio, pin, creazione.
@@ -35,6 +35,7 @@ class _CartelleSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = elementPalette(context);
     final provider = context.watch<NoteProvider>();
     final folders = provider.folders;
     final counts = <String?, int>{};
@@ -128,7 +129,8 @@ class _CartelleSheet extends StatelessWidget {
                     width: 12,
                     height: 12,
                     decoration: BoxDecoration(
-                      color: ColorResolver.hexToColor(
+                      color: storedElementColorFor(
+                        palette,
                         EventPalette.at(folder.colorIndex),
                       ),
                       shape: BoxShape.circle,

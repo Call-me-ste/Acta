@@ -12,10 +12,13 @@ import '../shared/feedback.dart';
 import '../shared/formatters.dart';
 
 List<OverdueItem> scadutiDaConfermare(BuildContext context) {
-  final giorni = context.read<AppSettingsController>().overdueWindowDays;
+  final settings = context.read<AppSettingsController>();
+  final giorni = settings.overdueWindowDays;
   final oggi = DateTime.now();
   return sortedOverdue(
-    context.read<EventProvider>().overdue(giorni, until: oggi),
+    settings.confirmOverdueEvents
+        ? context.read<EventProvider>().overdue(giorni, until: oggi)
+        : const [],
     context.read<TodoProvider>().overdue(giorni, until: oggi),
   );
 }

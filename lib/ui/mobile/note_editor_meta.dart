@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../features/notes/domain/note_folder.dart';
-import '../../theme/color_resolver.dart';
 import '../../theme/design_tokens.dart';
 import '../../theme/event_palette.dart';
+import '../shared/event_colors.dart';
 
 /// La riga di metadati dell'editor: cartella e ultimo aggiornamento.
 ///
@@ -54,7 +54,8 @@ class NoteEditorMeta extends StatelessWidget {
               size: 16,
               color: folder == null
                   ? scheme.onSurfaceVariant
-                  : ColorResolver.hexToColor(
+                  : storedElementColor(
+                      context,
                       EventPalette.at(folder.colorIndex),
                     ),
             ),

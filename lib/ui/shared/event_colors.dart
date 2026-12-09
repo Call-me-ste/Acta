@@ -15,12 +15,24 @@ import '../../theme/color_resolver.dart';
 /// delle palette, chiedono il colore e basta. Cambiare palette si vede subito
 /// ovunque perché tutti passano da qui.
 Palette activePalette(BuildContext context) {
-  final id = context.select<AppSettingsController, String>(
-    (settings) => settings.activePaletteId,
+  return elementPalette(context)!;
+}
+
+Palette? elementPalette(BuildContext context) {
+  final id = context.select<AppSettingsController?, String?>(
+    (settings) => settings?.activePaletteId,
   );
-  return context.select<PaletteController, Palette>(
-    (palettes) => palettes.resolve(id),
+  return context.select<PaletteController?, Palette?>(
+    (palettes) => palettes?.resolve(id),
   );
+}
+
+Color? storedElementColor(BuildContext context, String? hex) =>
+    storedElementColorFor(elementPalette(context), hex);
+
+Color? storedElementColorFor(Palette? palette, String? hex) {
+  final colore = ColorResolver.hexToColor(hex);
+  return colore == null ? null : ColorResolver.styledElement(colore, palette);
 }
 
 /// Il colore di un'occorrenza: l'hex scelto a mano vince sull'indice nella
@@ -59,8 +71,10 @@ Color? todoColor(BuildContext context, int? index) {
 Color? todoCategoryColor(BuildContext context, Todo todo) {
   if (todo.categoryIds.isNotEmpty) {
     final categories = context.watch<CategoryController?>();
+    final palette = elementPalette(context);
     for (final id in todo.categoryIds) {
-      final color = ColorResolver.hexToColor(categories?.byId(id)?.colorHex);
+      final color =
+          storedElementColorFor(palette, categories?.byId(id)?.colorHex);
       if (color != null && color.a > 0) return color;
     }
   }

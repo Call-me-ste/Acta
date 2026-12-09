@@ -6,6 +6,7 @@ import 'package:planner/core/database/database_service.dart';
 import 'package:planner/features/events/event_provider.dart';
 import 'package:planner/features/notifications/notification_scheduler.dart';
 import 'package:planner/features/notifications/notification_settings_controller.dart';
+import 'package:planner/features/settings/app_settings_controller.dart';
 import 'package:planner/features/todos/todo_provider.dart';
 import 'package:planner/ui/shared/reminder_guard.dart';
 
@@ -21,6 +22,7 @@ import '../../support/fake_notification_sink.dart';
 void main() {
   late DatabaseService db;
   late NotificationSettingsController notifiche;
+  late AppSettingsController impostazioni;
   late FakeNotificationSink sink;
   late EventProvider eventi;
   late TodoProvider todo;
@@ -30,6 +32,7 @@ void main() {
     db = DatabaseService();
     await db.init(dbPath: ':memory:');
     notifiche = NotificationSettingsController(db.settings)..load();
+    impostazioni = AppSettingsController(db.settings)..load();
     notifiche.setAttive(true);
     sink = FakeNotificationSink();
     eventi = EventProvider(db);
@@ -48,6 +51,7 @@ void main() {
 
   tearDown(() {
     pianificatore.dispose();
+    impostazioni.dispose();
     db.close();
   });
 
@@ -60,6 +64,7 @@ void main() {
           ChangeNotifierProvider<NotificationSettingsController>.value(
             value: notifiche,
           ),
+          ChangeNotifierProvider.value(value: impostazioni),
           Provider<NotificationScheduler>.value(value: pianificatore),
         ],
         child: const MaterialApp(home: ReminderGuard(child: SizedBox())),
@@ -134,6 +139,28 @@ void main() {
     final giri = sink.preparazioni;
     await tester.pump(const Duration(milliseconds: 100));
     expect(sink.preparazioni, giri);
+  });
+
+  testWidgets('cambiare le conferme aggiorna il riepilogo già in coda',
+      (tester) async {
+    notifiche.setRiepilogo(true);
+    await eventi.addEvent(
+      title: 'Riunione',
+      start: DateTime(2026, 9, 23, 18),
+      end: DateTime(2026, 9, 23, 19),
+    );
+    await monta(tester);
+    expect(sink.avvisi, isEmpty);
+
+    impostazioni.setConfirmOverdueEvents(true);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
+    expect(sink.avvisi, hasLength(7));
+
+    impostazioni.setConfirmOverdueEvents(false);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
+    expect(sink.avvisi, isEmpty);
   });
 
   testWidgets('tornando in primo piano si ricalcola', (tester) async {

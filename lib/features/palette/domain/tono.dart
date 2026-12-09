@@ -19,3 +19,14 @@ enum TonoTema {
     return naturale;
   }
 }
+
+/// Come il tema si riflette nei colori di categorie e impegni.
+enum AmbitoColori {
+  soloTema,
+  tonoEsteso;
+
+  static AmbitoColori daNome(String? raw) =>
+      raw == tonoEsteso.name || raw == 'tintaETonoEstesi'
+          ? tonoEsteso
+          : soloTema;
+}

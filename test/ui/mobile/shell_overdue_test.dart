@@ -84,6 +84,38 @@ void main() {
     expect(find.text('Scaduti da confermare'), findsNothing);
   });
 
+  testWidgets('un evento passato da solo non chiede conferma di default',
+      (tester) async {
+    final inizio = DateTime.now().subtract(const Duration(days: 2));
+    await EventProvider(db).addEvent(
+      title: 'Riunione conclusa',
+      start: inizio,
+      end: inizio.add(const Duration(hours: 1)),
+    );
+    await pumpApp(tester, TodoProvider(db));
+    expect(find.textContaining('Da confermare:'), findsNothing);
+  });
+
+  testWidgets('la preferenza riporta eventi e To do nel foglio delle conferme',
+      (tester) async {
+    final inizio = DateTime.now().subtract(const Duration(days: 2));
+    await EventProvider(db).addEvent(
+      title: 'Riunione conclusa',
+      start: inizio,
+      end: inizio.add(const Duration(hours: 1)),
+    );
+    final todos = TodoProvider(db);
+    await todos.addTodo(title: 'Bolletta', dueDate: inizio);
+    db.settings.set(OverdueConfirmationSettings.eventsKey, '1');
+
+    await pumpApp(tester, todos);
+    expect(find.text('Da confermare: 1 evento · 1 To do'), findsOneWidget);
+    await tester.tap(find.text('Vedi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Riunione conclusa'), findsOneWidget);
+    expect(find.text('Bolletta'), findsOneWidget);
+  });
+
   testWidgets('il riepilogo degli scaduti lascia liberi i comandi',
       (tester) async {
     final todos = TodoProvider(db);

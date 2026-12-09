@@ -82,7 +82,8 @@ class AnteprimeMese extends ChangeNotifier {
         occurrenceColorFor(palette, theme.brightness, evento);
     Color coloreTodo(Todo attivita) {
       for (final id in attivita.categoryIds) {
-        final colore = ColorResolver.hexToColor(categorie?.byId(id)?.colorHex);
+        final colore =
+            storedElementColorFor(palette, categorie?.byId(id)?.colorHex);
         if (colore != null && colore.a > 0) return colore;
       }
       final indice = attivita.colorIndex;

@@ -7,6 +7,7 @@ import '../palette/domain/presets.dart';
 import 'priority_colors.dart';
 
 part 'drive_reminder_settings.dart';
+part 'overdue_confirmation_settings.dart';
 
 /// La vista scelta per il calendario.
 enum CalendarView { mese, settimana, giorno }
@@ -38,7 +39,6 @@ class AppSettingsController extends ChangeNotifier {
   static const String _backupFolderKey = 'backupFolder';
   static const String _backupRetentionKey = 'backupRetention';
   static const String _lastBackupKey = 'lastBackupAt';
-  static const String _overdueWindowKey = 'overdueWindowDays';
   static const String _firstRunKey = 'firstRunDone';
   static const String _priorityColorsKey = 'priorityColors';
   static const String _advancedModeKey = 'advancedMode';
@@ -67,6 +67,7 @@ class AppSettingsController extends ChangeNotifier {
   int _backupRetention = defaultBackupRetention;
   DateTime? _lastBackupAt;
   int _overdueWindowDays = defaultOverdueWindowDays;
+  bool _confirmOverdueEvents = false;
   bool _firstRunDone = false;
   DateTime? _driveReminderAt;
 
@@ -93,7 +94,6 @@ class AppSettingsController extends ChangeNotifier {
   String? get backupFolder => _backupFolder;
   int get backupRetention => _backupRetention;
   DateTime? get lastBackupAt => _lastBackupAt;
-  int get overdueWindowDays => _overdueWindowDays;
   bool get firstRunDone => _firstRunDone;
   bool get advancedMode => _advancedMode;
   String? get buildKind => _buildKind;
@@ -139,12 +139,7 @@ class AppSettingsController extends ChangeNotifier {
       50,
     );
     _lastBackupAt = _millisOrNull(values[_lastBackupKey]);
-    _overdueWindowDays = _clampInt(
-      values[_overdueWindowKey],
-      defaultOverdueWindowDays,
-      1,
-      365,
-    );
+    _loadOverdueConfirmations(values);
     _firstRunDone = values[_firstRunKey] == '1';
     _advancedMode = values[_advancedModeKey] == '1';
     _loadDriveReminder(values);
@@ -228,11 +223,6 @@ class AppSettingsController extends ChangeNotifier {
   void markBackupDone(DateTime when) {
     _lastBackupAt = when;
     _write(_lastBackupKey, '${when.millisecondsSinceEpoch}');
-  }
-
-  void setOverdueWindowDays(int value) {
-    _overdueWindowDays = value.clamp(1, 365);
-    _write(_overdueWindowKey, '$_overdueWindowDays');
   }
 
   void markFirstRunDone() {

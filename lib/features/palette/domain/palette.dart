@@ -17,6 +17,7 @@ class Palette {
     required this.colors,
     this.simpleColors = const {},
     this.tono = TonoTema.naturale,
+    this.ambito = AmbitoColori.soloTema,
     this.isPreset = false,
     this.version = 1,
     this.updatedAt,
@@ -40,6 +41,7 @@ class Palette {
 
   /// La preferenza locale usata per generare il tema, esclusa da [toParams].
   final TonoTema tono;
+  final AmbitoColori ambito;
 
   /// I ruoli del modo semplice: fondo, superfici, testo. Sono gli unici che si
   /// toccano lì; contenitori, stati e contrasti restano quelli che il seed sa
@@ -101,6 +103,7 @@ class Palette {
     List<String>? colors,
     Map<String, String>? simpleColors,
     TonoTema? tono,
+    AmbitoColori? ambito,
     bool? isPreset,
     int? version,
     DateTime? updatedAt,
@@ -112,6 +115,7 @@ class Palette {
       colors: colors ?? this.colors,
       simpleColors: simpleColors ?? this.simpleColors,
       tono: tono ?? this.tono,
+      ambito: ambito ?? this.ambito,
       isPreset: isPreset ?? this.isPreset,
       version: version ?? this.version,
       updatedAt: updatedAt ?? this.updatedAt,

@@ -66,9 +66,11 @@ String coloreTodoDelWidget(
   }
 
   final hex = priorita[elemento.priority.clamp(0, priorita.length - 1)];
-  final base = ColorResolver.hexToColor(hex) ?? ripiego;
+  final base = ColorResolver.hexToColor(hex);
+  final colore =
+      base == null ? ripiego : ColorResolver.styledElement(base, palette);
   return ColorResolver.colorToHex(
-    intensita == Brightness.dark ? ColorResolver.darkVariant(base) : base,
+    intensita == Brightness.dark ? ColorResolver.darkVariant(colore) : colore,
   );
 }
 

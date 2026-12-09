@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../shared/motion.dart';
 import '../../features/notes/domain/note_folder.dart';
-import '../../theme/color_resolver.dart';
 import '../../theme/event_palette.dart';
+import '../shared/event_colors.dart';
 
 class NoteFolderDraft {
   const NoteFolderDraft({required this.name, required this.colorIndex});
@@ -46,7 +46,7 @@ Future<NoteFolderDraft?> showNoteFolderDialog(
                 children: [
                   for (var i = 0; i < EventPalette.length; i++)
                     _Pallino(
-                      colore: ColorResolver.hexToColor(EventPalette.at(i)) ??
+                      colore: storedElementColor(ctx, EventPalette.at(i)) ??
                           Colors.grey,
                       scelto: colore == i,
                       onTap: () => setState(() => colore = i),

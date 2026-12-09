@@ -6,6 +6,7 @@ import '../../features/events/event_provider.dart';
 import '../../features/notifications/notification_actions.dart';
 import '../../features/notifications/notification_scheduler.dart';
 import '../../features/notifications/notification_settings_controller.dart';
+import '../../features/settings/app_settings_controller.dart';
 import '../../features/todos/todo_provider.dart';
 
 /// I momenti in cui gli avvisi vanno **ricalcolati**: quando l'app si apre e
@@ -35,6 +36,8 @@ class _ReminderGuardState extends State<ReminderGuard>
   EventProvider? _eventi;
   TodoProvider? _todo;
   NotificationSettingsController? _notifiche;
+  AppSettingsController? _settings;
+  (bool, int)? _conferme;
   bool _agganciato = false;
   DatabaseService? _db;
   String? _ultimaSpuntaDaNotifica;
@@ -66,6 +69,20 @@ class _ReminderGuardState extends State<ReminderGuard>
     _todo = context.read<TodoProvider>()..addListener(_qualcosaECambiato);
     _notifiche = context.read<NotificationSettingsController>()
       ..addListener(_qualcosaECambiato);
+    final settings = _settings = context.read<AppSettingsController?>();
+    if (settings != null) {
+      _conferme = (settings.confirmOverdueEvents, settings.overdueWindowDays);
+      settings.addListener(_preferenzeConfermeCambiate);
+    }
+  }
+
+  void _preferenzeConfermeCambiate() {
+    final settings = _settings!;
+    final conferme =
+        (settings.confirmOverdueEvents, settings.overdueWindowDays);
+    if (conferme == _conferme) return;
+    _conferme = conferme;
+    _qualcosaECambiato();
   }
 
   /// Una scrittura qualsiasi: si chiede un giro, **fra poco** (il debounce è del
@@ -99,6 +116,7 @@ class _ReminderGuardState extends State<ReminderGuard>
     _eventi?.removeListener(_qualcosaECambiato);
     _todo?.removeListener(_qualcosaECambiato);
     _notifiche?.removeListener(_qualcosaECambiato);
+    _settings?.removeListener(_preferenzeConfermeCambiate);
     super.dispose();
   }
 

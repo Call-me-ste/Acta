@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../shared/event_colors.dart';
+
 import '../shared/motion.dart';
 import '../../theme/color_resolver.dart';
 import '../../theme/design_tokens.dart';
@@ -130,6 +132,7 @@ class ColorDot extends StatelessWidget {
     final colore = none
         ? Colors.transparent
         : ColorResolver.elementColor(
+            palette: elementPalette(context),
             brightness: Theme.of(context).brightness,
             index: index,
             customHex: hex,

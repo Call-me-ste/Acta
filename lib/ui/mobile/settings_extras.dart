@@ -116,6 +116,15 @@ class AvanzateSection extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => _scegliFinestra(context, settings),
         ),
+        SwitchListTile(
+          key: const ValueKey('impostazioni-conferma-eventi'),
+          contentPadding: EdgeInsets.zero,
+          value: settings.confirmOverdueEvents,
+          onChanged: settings.setConfirmOverdueEvents,
+          title: const Text('Chiedi conferma anche per gli eventi'),
+          subtitle:
+              const Text('Nell’avviso all’apertura e nel riepilogo serale'),
+        ),
       ],
     );
   }

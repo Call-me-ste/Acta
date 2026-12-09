@@ -160,9 +160,7 @@ void main() {
     );
   });
 
-  /// Il **foglio dei colori**: le tre righe (anteprima, colore principale con i
-  /// quattordici nomi e la casella della ruota, altri temi) e nessun codice. E' la
-  /// schermata che l'utente ha chiesto di semplificare, quindi vale un golden suo.
+  /// Il foglio mostra l'anteprima, il colore principale, il tono e il suo ambito.
   testWidgets('foglio dei colori (chiaro)', (tester) async {
     await pump(
       tester,
@@ -178,12 +176,12 @@ void main() {
       ),
       paletteId: 'colore-blu',
       dark: false,
-      // Il foglio è alto (tre righe): uno schermo più alto del telefono, così si
-      // vede tutto quello che c'è dentro e il golden dice la verità.
+      // Una viewport alta cattura il foglio intero.
       physicalSize: const Size(1080, 4200),
     );
     await tester.tap(find.text('Colori'));
     await tester.pumpAndSettle();
+    expect(find.text('Applica il tono alle categorie'), findsOneWidget);
     await expectLater(
       find.byType(RigaDelFoglio).first,
       matchesGoldenFile('goldens/foglio_colori_chiaro.png'),

@@ -6,17 +6,11 @@ import 'package:planner/core/database/database_service.dart';
 import 'package:planner/features/events/event_provider.dart';
 import 'package:planner/features/todos/todo_provider.dart';
 import 'package:planner/theme/design_tokens.dart';
-import 'package:planner/ui/mobile/item_form.dart';
 import 'package:planner/ui/mobile/item_sheet.dart';
 import 'package:planner/ui/shared/top_inset.dart';
 
 import '../../support/theme_providers.dart';
 
-/// Il contenuto non deve finire sotto le **notifiche del telefono**.
-///
-/// La regola e' una sola (`topInset`) e la applicano i fogli: le pagine con la
-/// `AppBar` ricevono gia' quello spazio dalla barra, i fogli no — ed e' li' che
-/// il titolo "Nuovo" finiva appiccicato all'orologio (visto sul telefono).
 void main() {
   late DatabaseService db;
 
@@ -45,11 +39,13 @@ void main() {
     expect(valore, 37 + AppSpacing.l);
   });
 
-  testWidgets('il foglio del form lascia la barra di stato piu\' il respiro',
+  testWidgets('Salva resta sotto la barra di stato nel nuovo evento',
       (tester) async {
     const barraDiStato = 40.0;
     tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(360, 710);
     tester.view.padding = const FakeViewPadding(top: barraDiStato);
+    tester.view.viewPadding = const FakeViewPadding(top: barraDiStato);
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
@@ -62,14 +58,16 @@ void main() {
         ],
         child: MaterialApp(
           home: Scaffold(
-            body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () => showItemForm(
-                  context,
-                  type: ItemType.todo,
-                  day: DateTime(2026, 9, 14),
+            body: SafeArea(
+              child: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => showItemForm(
+                    context,
+                    type: ItemType.evento,
+                    day: DateTime(2026, 9, 14),
+                  ),
+                  child: const Text('apri'),
                 ),
-                child: const Text('apri'),
               ),
             ),
           ),
@@ -80,19 +78,34 @@ void main() {
     await tester.tap(find.text('apri'));
     await tester.pumpAndSettle();
 
-    // Il foglio avvolge il form in un Padding: e' quello che tiene le scritte
-    // fuori dalla zona delle notifiche.
-    //
-    // Lo spazio della barra di stato si legge **da chi apre il foglio**: dentro,
-    // il framework toglie quel padding dall'albero e vale zero. E' il motivo per
-    // cui il titolo "Nuovo" finiva sotto l'orologio (visto sul telefono).
-    final contenitore = tester.widget<Padding>(
-      find
-          .ancestor(of: find.byType(ItemForm), matching: find.byType(Padding))
-          .first,
-    );
-    final sopra = (contenitore.padding as EdgeInsets).top;
+    final salva = find.widgetWithText(FilledButton, 'Salva');
+    expect(tester.getTopLeft(salva).dy,
+        greaterThanOrEqualTo(barraDiStato + AppSpacing.l));
+    expect(salva.hitTestable(), findsOneWidget);
 
-    expect(sopra, barraDiStato + AppSpacing.l);
+    // Il foglio è già aperto quando cambiano l'area sicura e la tastiera.
+    const barraAlta = 88.0;
+    const tastiera = 350.0;
+    tester.view.padding = const FakeViewPadding(top: barraAlta);
+    tester.view.viewPadding = const FakeViewPadding(top: barraAlta);
+    tester.view.viewInsets = const FakeViewPadding(bottom: tastiera);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(salva).dy,
+        greaterThanOrEqualTo(barraAlta + AppSpacing.l));
+    expect(salva.hitTestable(), findsOneWidget);
+
+    // Con testo al 200% e tastiera alta anche la testata può scorrere.
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(salva);
+    await tester.pumpAndSettle();
+
+    final rettangolo = tester.getRect(salva);
+    expect(rettangolo.top, greaterThanOrEqualTo(barraAlta + AppSpacing.l));
+    expect(rettangolo.bottom,
+        lessThan(tester.view.physicalSize.height - tastiera));
+    expect(salva.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

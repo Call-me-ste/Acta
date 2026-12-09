@@ -15,6 +15,7 @@ import '../../theme/color_resolver.dart';
 import '../../theme/design_tokens.dart';
 import '../shared/priority_style.dart';
 import '../shared/acta_time_format.dart';
+import '../shared/event_colors.dart';
 import '../shared/todo_time.dart';
 import 'item_delete.dart';
 import 'item_date_actions.dart';
@@ -135,13 +136,15 @@ class _ItemDetail extends StatelessWidget {
     final categoria = categorie.byIds(ids).firstOrNull;
     final colore = _isEvent
         ? ColorResolver.elementColor(
+            palette: elementPalette(context),
             brightness: theme.brightness,
             index: event!.colorIndex,
             customHex: event!.colorHex,
           )
         : (categoria == null
             ? scheme.primary
-            : (ColorResolver.hexToColor(categoria.colorHex) ?? scheme.primary));
+            : (storedElementColor(context, categoria.colorHex) ??
+                scheme.primary));
 
     return SafeArea(
       child: SingleChildScrollView(

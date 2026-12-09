@@ -5,6 +5,7 @@ import '../../features/categories/category_controller.dart';
 import '../../features/categories/domain/category.dart';
 import '../../theme/color_resolver.dart';
 import '../../theme/design_tokens.dart';
+import '../shared/event_colors.dart';
 
 /// Le categorie di un elemento, come pastiglie colorate con l'emoji.
 ///
@@ -12,7 +13,8 @@ import '../../theme/design_tokens.dart';
 /// piu' (categoria cancellata su un altro dispositivo) e chi disegna non deve
 /// occuparsene.
 class CategoryChips extends StatelessWidget {
-  const CategoryChips({super.key, required this.ids, this.dense = false, this.plain = false});
+  const CategoryChips(
+      {super.key, required this.ids, this.dense = false, this.plain = false});
 
   final List<String> ids;
 
@@ -35,8 +37,8 @@ class CategoryChips extends StatelessWidget {
               category.name,
               key: ValueKey('categoria-${category.id}'),
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
             )
           else
             CategoryChip(category: category, dense: dense),
@@ -60,7 +62,7 @@ class CategoryDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = ColorResolver.hexToColor(category.colorHex) ??
+    final color = storedElementColor(context, category.colorHex) ??
         theme.colorScheme.secondaryContainer;
     final dentro = category.emoji.isNotEmpty
         ? category.emoji
@@ -102,7 +104,7 @@ class CategoryChip extends StatelessWidget {
     final theme = Theme.of(context);
     // Il colore scelto tinge la pastiglia; senza colore resta del tema, cosi'
     // una categoria senza colore non e' un buco bianco.
-    final color = ColorResolver.hexToColor(category.colorHex) ??
+    final color = storedElementColor(context, category.colorHex) ??
         theme.colorScheme.secondaryContainer;
     final scritte = ColorResolver.onColor(color);
     final label = [

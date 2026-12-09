@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../theme/design_tokens.dart';
 import 'motion.dart';
-import 'top_inset.dart';
 
 /// Apre un form in un foglio alto quanto serve e **che si scorre**.
 ///
@@ -34,17 +33,14 @@ Future<T?> showFormSheet<T>(
   Duration? durataApertura,
   bool isDismissible = true,
 }) {
-  // La barra di stato si legge **da fuori**: dentro un foglio il framework
-  // toglie quel padding dall'albero (il foglio puo' partire dal bordo dello
-  // schermo), quindi li' `MediaQuery.padding.top` vale zero. Senza questa
-  // lettura, il titolo "Nuovo" del form finiva nella zona delle notifiche.
-  final sopra = topInset(context);
-
   return showActaSheet<T>(
     context: context,
     isScrollControlled: true,
     isDismissible: isDismissible,
     enableDrag: false,
+    // Il Navigator conosce l'area sicura anche quando la pagina di partenza
+    // l'ha già consumata. I vincoli si aggiornano se cambiano gli inset.
+    useSafeArea: true,
     showDragHandle: false,
     // La transizione del foglio segue la regola delle altre animazioni: un po'
     // piu' lenta di quella di serie (250 ms), per lo stesso motivo — il
@@ -54,16 +50,9 @@ Future<T?> showFormSheet<T>(
       duration: durataApertura ?? AppMotion.slow,
       reverseDuration: AppMotion.fast,
     ),
-    builder: (sheetContext) => ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(sheetContext).height,
-      ),
-      // Lo sfondo del foglio arriva fino in cima (dietro le notifiche), le
-      // scritte no: cominciano sotto la barra di stato, con un piccolo respiro.
-      child: Padding(
-        padding: EdgeInsets.only(top: sopra),
-        child: builder(sheetContext),
-      ),
+    builder: (sheetContext) => Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.l),
+      child: builder(sheetContext),
     ),
   );
 }

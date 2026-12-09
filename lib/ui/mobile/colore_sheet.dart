@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../shared/motion.dart';
+import '../../features/categories/domain/category.dart';
 import '../../features/palette/domain/palette.dart';
 import '../../features/palette/domain/presets.dart';
 import '../../features/palette/domain/tono.dart';
@@ -13,28 +14,14 @@ import '../../theme/design_tokens.dart';
 import '../shared/color_field.dart';
 import '../shared/color_name.dart';
 import '../shared/top_inset.dart';
+import 'category_chips.dart';
 import 'color_box.dart';
 import 'theme_preview.dart';
 
-/// Il foglio del colore, **minimo**: l'anteprima e **una riga** di scelta.
-///
-/// È la strada principale della personalizzazione, e sta in un foglio perché le
-/// scelte sono poche: si apre da una riga sola («Impostazioni › Aspetto › Tema e
-/// colori»), si tocca un colore e si guarda il risultato — l'anteprima è lì
-/// dentro, e l'app dietro cambia **davvero**, perché la scelta si applica subito
-/// e non c'è niente da confermare.
-///
-/// Le scelte sono due, e sono le stesse di un telefono: un **colore con un
-/// nome** (che è un tema completo: colore del tema e colori degli elementi) o
-/// **un colore tuo**, dalla ruota. Nient'altro: i gruppi doppi e i temi di
-/// scorta erano il «farragginoso» della segnalazione.
+/// Mostra l'effetto di tinta, tono e ambito mentre si personalizza il tema.
 Future<void> showColoreSheet(BuildContext context) {
   return showActaSheet<void>(
     context: context,
-    // Senza questo il foglio si ferma a **9/16** dello schermo (il limite di
-    // default dei `showModalBottomSheet`): con l'anteprima in cima le caselle
-    // resterebbero sotto la piega — nascoste a chi non pensa a tirare su il
-    // foglio.
     isScrollControlled: true,
     constraints: BoxConstraints(
       maxHeight: MediaQuery.sizeOf(context).height - topInset(context),
@@ -61,12 +48,7 @@ String nomeDelColore(
   return tono == TonoTema.naturale ? nome : '$nome · ${tono.etichetta}';
 }
 
-/// Apre la ruota e scrive il colore scelto sul **tema tuo**: il colore diventa
-/// il tema, e i colori degli elementi diventano la sua famiglia curata più
-/// vicina.
-///
-/// Il tema tuo è **uno solo**: scegliere di nuovo riscrive quello, non ne crea
-/// un secondo (era il modo per ritrovarsi dieci «Colore personale»).
+/// La ruota aggiorna il colore del tema personale.
 Future<void> scegliAltroColore(BuildContext context) async {
   final palettes = context.read<PaletteController>();
   final settings = context.read<AppSettingsController>();
@@ -85,9 +67,7 @@ Future<void> scegliAltroColore(BuildContext context) async {
   settings.setActivePalette(daScrivere.id);
 }
 
-/// La casella di un **colore pronto**: la tinta del tema, la striscia dei suoi
-/// colori degli elementi e il nome. Si sceglie guardando, e il nome serve a
-/// ritrovare quella di prima — due blu si somigliano.
+/// La casella di un colore pronto.
 Widget _pronto(
   BuildContext context,
   AppSettingsController settings,
@@ -130,9 +110,6 @@ Widget _mioColore(
   );
 }
 
-/// Il foglio vero e proprio: un widget suo e **piccolo**, che si iscrive da sé
-/// ai due controller. L'ascolto sta qui e non nella pagina delle impostazioni:
-/// così cambiare colore ricostruisce queste poche righe, non tutta la pagina.
 class _FoglioColore extends StatelessWidget {
   const _FoglioColore();
 
@@ -157,19 +134,15 @@ class _FoglioColore extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 1. **Anteprima**: la giornata in miniatura, dal vivo. Sta in cima
-            // perché è la risposta alla domanda «come diventa l'app?».
             RigaDelFoglio(
               titolo: 'Anteprima',
               child: RepaintBoundary(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(AppRadius.card),
-                  child: ThemePreview(scheme: schema),
+                  child: ThemePreview(scheme: schema, palette: attiva),
                 ),
               ),
             ),
-            // 2. **Colore principale**: gli otto colori curati e la casella
-            // della ruota, in una riga sola che va a capo da sé.
             RigaDelFoglio(
               titolo: 'Colore principale',
               child: _Griglia(
@@ -185,8 +158,6 @@ class _FoglioColore extends StatelessWidget {
                 ],
               ),
             ),
-            // 3. **Tono**: la stessa famiglia, con un'altra voce. Non crea
-            // palette: cambia la lente sopra quella attiva.
             RigaDelFoglio(
               titolo: 'Tono',
               child: _Toni(
@@ -194,6 +165,33 @@ class _FoglioColore extends StatelessWidget {
                 base: base,
                 onChanged: palettes.setTono,
               ),
+            ),
+            const Divider(height: 1),
+            SwitchListTile(
+              key: const ValueKey('tono-categorie'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Applica il tono alle categorie'),
+              subtitle: const Text('Vale anche per eventi e To Do'),
+              value: palettes.ambito == AmbitoColori.tonoEsteso,
+              onChanged: (attivo) => palettes.setAmbito(
+                attivo ? AmbitoColori.tonoEsteso : AmbitoColori.soloTema,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s),
+            Wrap(
+              spacing: AppSpacing.s,
+              runSpacing: AppSpacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('Esempio', style: theme.textTheme.labelMedium),
+                const CategoryChip(
+                  category: ItemCategory(
+                    id: 'esempio-tema',
+                    name: 'Lavoro',
+                    colorHex: '#6E75CD',
+                  ),
+                ),
+              ],
             ),
           ],
         ),

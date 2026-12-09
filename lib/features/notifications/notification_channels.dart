@@ -1,5 +1,6 @@
 import '../../core/sync/hash.dart';
 import 'domain/reminder_plan.dart';
+import 'notification_presentation.dart';
 import 'notification_settings_controller.dart';
 
 /// Che **canale** Android usa un avviso: l'id, come si chiama nel sistema, con
@@ -189,6 +190,7 @@ String caricoAvviso(
       avviso.kind.name,
       avviso.hasTime,
       notifiche.blocco,
+      if (avviso.kind == ReminderKind.riepilogo) descriviPromemoria(avviso),
       if (avviso.kind != ReminderKind.riepilogo && notifiche.prioritaMassima)
         'alarmClock',
     ].join('\u0000').codeUnits)}@5';

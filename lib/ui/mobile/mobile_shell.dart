@@ -221,6 +221,7 @@ class _MobileShellState extends State<MobileShell> {
         onPressed: () {
           final aggiornati = scadutiDaConfermare(context);
           if (aggiornati.isEmpty) return;
+          if (aggiornati.isEmpty) return;
           _overdueOpen = true;
           unawaited(showOverdueSheet(context, aggiornati).whenComplete(() {
             _overdueOpen = false;

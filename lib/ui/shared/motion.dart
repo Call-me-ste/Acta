@@ -55,6 +55,7 @@ Future<T?> showActaSheet<T>({
   bool isScrollControlled = false,
   bool isDismissible = true,
   bool enableDrag = true,
+  bool useSafeArea = false,
   bool? showDragHandle,
   AnimationStyle? animationStyle,
 }) =>
@@ -65,6 +66,7 @@ Future<T?> showActaSheet<T>({
       isScrollControlled: isScrollControlled,
       isDismissible: isDismissible,
       enableDrag: enableDrag,
+      useSafeArea: useSafeArea,
       showDragHandle: showDragHandle,
       sheetAnimationStyle: animationsEnabledForRoute(context)
           ? animationStyle ?? _overlayMotion

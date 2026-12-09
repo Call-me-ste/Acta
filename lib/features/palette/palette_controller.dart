@@ -22,14 +22,17 @@ class PaletteController extends ChangeNotifier {
   static const _uuid = Uuid();
   static const String _entity = 'palette';
   static const String _toneKey = 'toneTema';
+  static const String _ambitoKey = 'ambitoColoriTema';
 
   List<Palette> _palettes = [];
   final _paletteVisibili = <String, Palette>{};
   TonoTema _tono = TonoTema.naturale;
+  AmbitoColori _ambito = AmbitoColori.soloTema;
 
   /// Il tono scelto per **questo device**: non viaggia nel sync, come il tema
   /// chiaro/scuro. È una lente sopra il colore attivo, non un'altra palette.
   TonoTema get tono => _tono;
+  AmbitoColori get ambito => _ambito;
 
   List<Palette> get all => _palettes;
 
@@ -49,7 +52,7 @@ class PaletteController extends ChangeNotifier {
   Palette resolve(String? id) {
     final base = _base(id);
     return _paletteVisibili.putIfAbsent(
-        base.id, () => base.copyWith(tono: _tono));
+        base.id, () => base.copyWith(tono: _tono, ambito: _ambito));
   }
 
   Palette _base(String? id) {
@@ -68,8 +71,17 @@ class PaletteController extends ChangeNotifier {
 
   void load() {
     _tono = TonoTema.daNome(_db.settings.get(_toneKey));
+    _ambito = AmbitoColori.daNome(_db.settings.get(_ambitoKey));
     _palettes = _db.palettes.all().map(Palette.fromRow).toList();
     _paletteVisibili.clear();
+    notifyListeners();
+  }
+
+  void setAmbito(AmbitoColori ambito) {
+    if (ambito == _ambito) return;
+    _ambito = ambito;
+    _paletteVisibili.clear();
+    _db.settings.set(_ambitoKey, ambito.name);
     notifyListeners();
   }
 
@@ -180,10 +192,8 @@ class PaletteController extends ChangeNotifier {
   static const String myColorId = 'il-mio-colore';
   static const String myColorName = 'Il mio colore';
 
-  /// La palette che nasce da un **colore scelto a mano** (la ruota): il colore
-  /// diventa il tema, e i colori degli elementi sono la sua **famiglia
-  /// curata** più vicina — cosi' scegliere un colore cambia anche gli
-  /// elementi, non solo l'accento.
+  /// La ruota aggiorna il colore del tema e associa la famiglia curata
+  /// più vicina alla palette personalizzata.
   ///
   /// I ruoli scritti a mano si azzerano: altrimenti vincerebbero loro e il colore
   /// appena scelto non si vedrebbe.

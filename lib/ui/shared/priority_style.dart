@@ -5,6 +5,7 @@ import '../../features/settings/app_settings_controller.dart';
 import '../../features/settings/priority_colors.dart';
 import '../../theme/color_resolver.dart';
 import '../../theme/design_tokens.dart';
+import 'event_colors.dart';
 
 /// Come si dice e come si vede una **priorita'**: 0 Bassa, 1 Media, 2 Alta,
 /// 3 Urgente.
@@ -18,14 +19,14 @@ int clampPriority(int priority) => priority.clamp(0, priorityLabels.length - 1);
 
 String priorityLabel(int priority) => priorityLabels[clampPriority(priority)];
 
-/// I colori vengono da **Impostazioni > Organizzazione > Priorita'** (di base:
-/// azzurro, giallo, arancione, rosso), non dal tema: il tema cambia con la
-/// palette, mentre "urgente e' rosso" deve restare vero comunque.
+/// Parte dal colore configurato in Impostazioni > Organizzazione > Priorità
+/// e applica l'ambito scelto in Tema e colori.
 Color priorityColor(BuildContext context, int priority) {
   final colors = context.select<AppSettingsController, List<String>>(
     (settings) => settings.priorityColors,
   );
-  return priorityColorFrom(colors, priority);
+  return ColorResolver.styledElement(
+      priorityColorFrom(colors, priority), elementPalette(context));
 }
 
 /// Il colore di un livello a partire da un elenco di hex: **funzione pura**,

@@ -7,7 +7,9 @@ import '../../core/reminders/reminder_leads.dart';
 import '../events/domain/event.dart';
 import '../events/domain/event_occurrence.dart';
 import '../events/domain/event_series.dart';
+import '../settings/app_settings_controller.dart';
 import '../todos/domain/todo.dart';
+import '../todos/todo_overdue.dart';
 import 'domain/reminder_plan.dart';
 import 'domain/reminder_planner.dart';
 import 'domain/riepilogo_planner.dart';
@@ -48,9 +50,6 @@ class NotificationScheduler {
     minutes: maxReminderLeadMinutes,
   );
 
-  /// Quanto indietro si guarda per dire se c'è **qualcosa da confermare**: è la
-  /// stessa finestra del foglio degli scaduti all'apertura.
-  static const Duration _scadutiIndietro = Duration(days: 30);
   static const _margineConsegna = Duration(minutes: 5);
 
   Timer? _timer;
@@ -204,13 +203,17 @@ class NotificationScheduler {
           occorrenza,
     ];
 
+    final todos = _notifiche.todoAttivo || _notifiche.riepilogoAttivo
+        ? _todos()
+        : const <Todo>[];
+    final fatti = _fatti();
     final piano = {
       for (final avviso in planReminders(
         ReminderInputs(
           now: adesso,
           occurrences: occorrenze,
-          todos: _notifiche.todoAttivo ? _todos() : const <Todo>[],
-          doneOccurrences: _fatti(),
+          todos: _notifiche.todoAttivo ? todos : const <Todo>[],
+          doneOccurrences: fatti,
           eventLead: _notifiche.anticipoEventi,
           todoLead: _notifiche.anticipoTodo,
           todoMinuteOfDay: _notifiche.oraTodo,
@@ -224,7 +227,8 @@ class NotificationScheduler {
         avviso.id: avviso,
     };
 
-    if (_notifiche.riepilogoAttivo && _cEQualcosaDaConfermare(adesso)) {
+    if (_notifiche.riepilogoAttivo &&
+        _cEQualcosaDaConfermare(adesso, todos, fatti)) {
       for (final avviso in riepiloghiDellaSera(
         adesso: adesso,
         oraRiepilogo: _notifiche.oraRiepilogo,
@@ -268,29 +272,25 @@ class NotificationScheduler {
     };
   }
 
-  /// Vero se c'è **qualcosa da confermare**: almeno un todo scaduto non fatto, o
-  /// un'occorrenza di evento già passata e non confermata.
-  ///
-  /// È la stessa domanda che il foglio degli scaduti fa all'apertura, e la stessa
-  /// finestra (30 giorni): il riepilogo della sera non arriva per dire «niente da
-  /// fare». Un todo ricorrente non è coperto da questa occhiata — la sua
-  /// scadenza è una serie, e il conto lo fa `todo_overdue.dart` per le viste:
-  /// il caso comune (un todo con una data) sì.
-  bool _cEQualcosaDaConfermare(DateTime adesso) {
-    for (final todo in _todos()) {
-      if (todo.completed) continue;
-      final scadenza = todo.dueDate;
-      if (scadenza != null && scadenza.isBefore(adesso)) return true;
+  bool _cEQualcosaDaConfermare(
+    DateTime adesso,
+    List<Todo> todos,
+    Set<String> fatti,
+  ) {
+    final settings = _db.settings;
+    final giorni = OverdueConfirmationSettings.parseWindow(
+        settings.get(OverdueConfirmationSettings.windowKey));
+    bool fatto(String id, DateTime giorno) =>
+        fatti.contains(occurrenceKey(id, giorno));
+    if (overdueTodos(todos, giorni, until: adesso, isDone: fatto).isNotEmpty) {
+      return true;
     }
-
-    final fatti = _fatti();
-    final passato = _occorrenze(adesso.subtract(_scadutiIndietro), adesso);
-    for (final occorrenza in passato) {
-      if (!fatti
-          .contains(occurrenceKey(occorrenza.event.id, occorrenza.date))) {
-        return true;
-      }
+    if (settings.get(OverdueConfirmationSettings.eventsKey) != '1') {
+      return false;
     }
-    return false;
+    final oggi = _inizioGiorno(adesso);
+    final da = DateTime(oggi.year, oggi.month, oggi.day - giorni);
+    return _occorrenze(da, oggi)
+        .any((evento) => !fatto(evento.event.id, evento.date));
   }
 }

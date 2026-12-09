@@ -154,6 +154,17 @@ void main() {
 
     expect(impostazioni.overdueWindowDays, 7);
     expect(find.text('7 giorni'), findsOneWidget);
+
+    final confermaEventi =
+        find.byKey(const ValueKey('impostazioni-conferma-eventi'));
+    await tester.ensureVisible(confermaEventi);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(confermaEventi).value, isFalse);
+    await tester.tap(confermaEventi);
+    await tester.pumpAndSettle();
+    final rilette = AppSettingsController(db.settings)..load();
+    addTearDown(rilette.dispose);
+    expect(rilette.confirmOverdueEvents, isTrue);
   });
 
   testWidgets('la riga Categorie dice quante ce ne sono', (tester) async {

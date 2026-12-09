@@ -208,11 +208,12 @@ void main() {
     expect(find.text('Rosso'), findsOneWidget);
   });
 
-  testWidgets('una tinta pronta cambia il tema **e** i colori degli elementi',
+  testWidgets('di default una tinta pronta cambia solo i colori del tema',
       (tester) async {
     await pumpApp(tester);
     final prima = primaryOf(tester);
-    final coloriPrima = List<String>.of(attiva().colors);
+    final colorePrima = ColorResolver.elementColor(
+        palette: attiva(), brightness: Brightness.light, index: 6);
 
     await tester.tap(find.byKey(const ValueKey('aspetto-colore')));
     await tester.pumpAndSettle();
@@ -221,9 +222,9 @@ void main() {
     expect(settings.activePaletteId, 'colore-rosa');
     expect(primaryOf(tester), isNot(prima), reason: 'il tema segue la scelta');
     expect(
-      attiva().colors,
-      isNot(coloriPrima),
-      reason: 'una tinta pronta porta con sé anche i colori degli elementi',
+      ColorResolver.elementColor(
+          palette: attiva(), brightness: Brightness.light, index: 6),
+      colorePrima,
     );
     expect(db.settings.get('activePaletteId'), 'colore-rosa');
   });

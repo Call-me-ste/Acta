@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../features/notes/domain/note_folder.dart';
-import '../../theme/color_resolver.dart';
 import '../../theme/design_tokens.dart';
 import '../../theme/event_palette.dart';
+import '../shared/event_colors.dart';
 
 /// La riga delle cartelle: **tab di testo**, non chip.
 ///
@@ -30,6 +30,7 @@ class NoteFoldersBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = elementPalette(context);
     // Poche cartelle: si vedono tutte. Molte: solo quelle fissate, il resto nel
     // foglio «Tutte le cartelle». La selezione corrente resta visibile.
     final visibili = <NoteFolder>[
@@ -71,7 +72,8 @@ class NoteFoldersBar extends StatelessWidget {
                     key: ValueKey('folder-chip-${folder.id}'),
                     label: folder.name,
                     selected: selected == folder.id,
-                    colore: ColorResolver.hexToColor(
+                    colore: storedElementColorFor(
+                      palette,
                       EventPalette.at(folder.colorIndex),
                     ),
                     onTap: () => onSelected(folder.id),

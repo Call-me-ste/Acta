@@ -13,7 +13,7 @@ String titoloPromemoria(ScheduledReminder avviso) {
 
 String descriviPromemoria(ScheduledReminder avviso) {
   if (avviso.kind == ReminderKind.riepilogo) {
-    return 'Rivedi eventi e To do scaduti';
+    return 'Rivedi gli impegni da confermare';
   }
   final data = avviso.itemDate;
   if (data == null) return '';

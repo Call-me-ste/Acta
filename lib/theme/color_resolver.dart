@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../features/palette/domain/palette.dart';
-import '../../features/palette/domain/tono.dart';
+import '../features/palette/domain/palette.dart';
+import '../features/palette/domain/tono.dart';
 import 'event_palette.dart';
 
 /// Risolve l'accento e i colori degli elementi su una base neutra.
@@ -95,8 +95,6 @@ class ColorResolver {
 
   /// Il colore di un elemento: l'hex libero vince sull'indice **standard**.
   ///
-  /// [palette] resta nel contratto per i chiamanti storici, ma non decide più il
-  /// colore dell'elemento: quello viene da [EventPalette], uguale in ogni tema.
   static Color elementColor({
     Palette? palette,
     required Brightness brightness,
@@ -106,7 +104,18 @@ class ColorResolver {
     final base = hexToColor(customHex) ??
         hexToColor(EventPalette.at(index)) ??
         _fallback;
-    return brightness == Brightness.dark ? darkVariant(base) : base;
+    final colore = styledElement(base, palette);
+    return brightness == Brightness.dark ? darkVariant(colore) : colore;
+  }
+
+  /// Applica il tono alla tinta salvata quando l'utente estende il tono.
+  static Color styledElement(Color base, Palette? palette) {
+    if (palette == null ||
+        palette.ambito == AmbitoColori.soloTema ||
+        palette.tono == TonoTema.naturale) {
+      return base;
+    }
+    return accentFor(base, palette.tono).withValues(alpha: base.a);
   }
 
   /// La variante scura di una tinta: stessa tonalità e saturazione, luminosità

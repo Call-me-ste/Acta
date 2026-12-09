@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:planner/core/database/database_service.dart';
 import 'package:planner/features/categories/category_controller.dart';
 import 'package:planner/features/events/event_provider.dart';
+import 'package:planner/features/palette/domain/tono.dart';
 import 'package:planner/features/palette/palette_controller.dart';
 import 'package:planner/features/settings/app_settings_controller.dart';
 import 'package:planner/features/todos/todo_provider.dart';
@@ -137,6 +138,29 @@ void main() {
       [for (final riga in giorno.righe) riga.titolo],
       containsAll(['Spesa', 'Dentista']),
     );
+  });
+
+  testWidgets('il pacchetto del widget rispetta l’ambito del tono',
+      (tester) async {
+    final oggiData = DateTime.now();
+    final inizio = DateTime(oggiData.year, oggiData.month, oggiData.day, 10);
+    await eventi.addEvent(
+      title: 'Evento',
+      start: inizio,
+      end: inizio.add(const Duration(hours: 1)),
+      colorHex: '#3b82cd',
+    );
+    await monta(tester);
+    final originale = (await oggi()).righe.single.colore;
+
+    palette.setAmbito(AmbitoColori.tonoEsteso);
+    palette.setTono(TonoTema.pastello);
+    await tester.pump(const Duration(seconds: 3));
+    expect((await oggi()).righe.single.colore, isNot(originale));
+
+    palette.setAmbito(AmbitoColori.soloTema);
+    await tester.pump(const Duration(seconds: 3));
+    expect((await oggi()).righe.single.colore, originale);
   });
 
   testWidgets('tornando in primo piano, se il widget ha scritto, si rilegge',
