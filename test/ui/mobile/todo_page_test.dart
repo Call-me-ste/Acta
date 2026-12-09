@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import 'package:planner/core/database/database_service.dart';
 import 'package:planner/features/todos/todo_provider.dart';
-import 'package:planner/features/todos/todo_recurrence.dart';
 import 'package:planner/ui/mobile/todo_header.dart';
 import 'package:planner/ui/mobile/todo_page.dart';
 import 'package:planner/ui/shared/filter_pill.dart';

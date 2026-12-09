@@ -6,6 +6,12 @@ import '../todos/todo_provider.dart';
 import '../todos/todo_recurrence.dart';
 import '../todos/todo_windows.dart';
 
+typedef DatiGrigliaMese = ({
+  Map<DateTime, List<EventOccurrence>> eventsByDay,
+  Map<DateTime, int> todoCounts,
+  Map<DateTime, List<Todo>> todoPreviews,
+});
+
 /// Quello che la griglia del mese deve sapere, calcolato **una volta sola**.
 ///
 /// Sta fuori dal widget perché è logica dei dati, non disegno: qui non entra
@@ -21,6 +27,7 @@ class MonthWindow {
     required this.todosOfSelectedDay,
     required this.occurrencesOfSelectedDay,
     required this.needsMoreLine,
+    this.todoPreviews = const {},
   });
 
   /// Gli eventi della griglia, per giorno (compresi i giorni di prima e dopo il
@@ -30,6 +37,7 @@ class MonthWindow {
   /// Quanti todo **non fatti** cadono in ogni giorno della griglia, solo per i
   /// giorni che ne hanno almeno uno.
   final Map<DateTime, int> todoCounts;
+  final Map<DateTime, List<Todo>> todoPreviews;
 
   /// I todo del giorno scelto: la sezione sotto la griglia.
   final List<Todo> todosOfSelectedDay;
@@ -51,40 +59,6 @@ class MonthWindow {
     );
   }
 
-  /// Le **due finestre** della griglia: gli eventi per la griglia del mese e i
-  /// todo giorno per giorno. Sono le stesse che chiede `of`, e stanno qui perche'
-  /// anche il **precarico** deve chiedere quelle: scaldare una cache che nessuno
-  /// legge non servirebbe a niente.
-  ///
-  /// Il filtro si applica **qui**, dove i dati si leggono: cosi' la finestra che
-  /// finisce in memoria contiene gia' quello che la griglia disegna, e non c'e'
-  /// un secondo posto in cui ricordarsi di filtrarla.
-  static ({List<EventOccurrence> eventi, Map<DateTime, List<Todo>> todo})
-      finestre({
-    required EventProvider events,
-    required TodoProvider todos,
-    required DateTime focusedDay,
-    required FiltroCondiviso filtro,
-  }) {
-    final (windowStart, windowEnd) = windowOf(focusedDay);
-    return (
-      eventi: [
-        for (final occurrence in events.occurrencesBetween(
-          windowStart,
-          DateTime(windowEnd.year, windowEnd.month, windowEnd.day + 1),
-        ))
-          if (filtro.passaEvento(occurrence)) occurrence,
-      ],
-      todo: {
-        for (final entry in todos.todosByDay(windowStart, windowEnd).entries)
-          entry.key: [
-            for (final todo in entry.value)
-              if (filtro.passaTodo(todo)) todo,
-          ],
-      },
-    );
-  }
-
   /// Costruisce tutto quello che serve alla griglia, con **una** query per gli
   /// eventi e **una passata** sui todo.
   factory MonthWindow.of({
@@ -94,39 +68,106 @@ class MonthWindow {
     required DateTime selectedDay,
     required FiltroCondiviso filtro,
   }) {
-    final calcolate = finestre(
+    final dati = griglia(
       events: events,
       todos: todos,
       focusedDay: focusedDay,
       filtro: filtro,
     );
-
-    final byDay = <DateTime, List<EventOccurrence>>{};
-    for (final occurrence in calcolate.eventi) {
-      byDay.putIfAbsent(occurrence.date, () => []).add(occurrence);
-    }
-
-    final counts = <DateTime, int>{};
-    for (final entry in calcolate.todo.entries) {
-      final open = todos.countOpenOn(entry.value, entry.key);
-      if (open > 0) counts[entry.key] = open;
-    }
-
+    final impegni = impegniDelGiorno(
+      events: events,
+      todos: todos,
+      giorno: selectedDay,
+      filtro: filtro,
+    );
     return MonthWindow(
-      eventsByDay: byDay,
-      todoCounts: counts,
-      // Le due liste del giorno scelto si chiedono al provider e si filtrano
-      // qui: senza, la fascia in fondo e l'elenco sotto la griglia mostrerebbero
-      // quello che il filtro ha appena nascosto.
-      todosOfSelectedDay: [
-        for (final todo in todos.todosForDate(selectedDay))
-          if (filtro.passaTodo(todo)) todo,
-      ],
-      occurrencesOfSelectedDay: [
-        for (final occurrence in events.occurrencesForDate(selectedDay))
-          if (filtro.passaEvento(occurrence)) occurrence,
-      ],
-      needsMoreLine: byDay.values.any((dayEvents) => dayEvents.length > 3),
+      eventsByDay: dati.eventsByDay,
+      todoCounts: dati.todoCounts,
+      todoPreviews: dati.todoPreviews,
+      todosOfSelectedDay: impegni.todo,
+      occurrencesOfSelectedDay: impegni.eventi,
+      needsMoreLine:
+          dati.eventsByDay.values.any((dayEvents) => dayEvents.length > 3),
     );
   }
+
+  static DatiGrigliaMese griglia({
+    required EventProvider events,
+    required TodoProvider todos,
+    required DateTime focusedDay,
+    required FiltroCondiviso filtro,
+  }) {
+    final todo = riepilogaTodo(todos, focusedDay, filtro);
+    return (
+      eventsByDay: raggruppaEventi(events, focusedDay, filtro),
+      todoCounts: todo.todoCounts,
+      todoPreviews: todo.todoPreviews,
+    );
+  }
+
+  static Map<DateTime, List<EventOccurrence>> raggruppaEventi(
+    EventProvider events,
+    DateTime mese,
+    FiltroCondiviso filtro,
+  ) {
+    if (!filtro.mostraEventi) return const {};
+    final (inizio, fine) = windowOf(mese);
+    final byDay = <DateTime, List<EventOccurrence>>{};
+    for (final occurrence in events.occurrencesBetween(
+      inizio,
+      DateTime(fine.year, fine.month, fine.day + 1),
+    )) {
+      if (filtro.passaEvento(occurrence)) {
+        byDay.putIfAbsent(occurrence.date, () => []).add(occurrence);
+      }
+    }
+    return byDay;
+  }
+
+  static ({
+    Map<DateTime, int> todoCounts,
+    Map<DateTime, List<Todo>> todoPreviews,
+  }) riepilogaTodo(
+    TodoProvider todos,
+    DateTime mese,
+    FiltroCondiviso filtro,
+  ) {
+    if (!filtro.mostraTodo) {
+      return (todoCounts: const {}, todoPreviews: const {});
+    }
+    final (inizio, fine) = windowOf(mese);
+    final counts = <DateTime, int>{};
+    final previews = <DateTime, List<Todo>>{};
+    for (final entry in todos.todosByDay(inizio, fine).entries) {
+      var open = 0;
+      final primi = <Todo>[];
+      for (final todo in entry.value) {
+        if (todos.isDoneOn(todo, entry.key) || !filtro.passaTodo(todo)) {
+          continue;
+        }
+        open++;
+        if (primi.length < 3) primi.add(todo);
+      }
+      if (open > 0) {
+        counts[entry.key] = open;
+        previews[entry.key] = primi;
+      }
+    }
+
+    return (
+      todoCounts: counts,
+      todoPreviews: previews,
+    );
+  }
+
+  static ({List<EventOccurrence> eventi, List<Todo> todo}) impegniDelGiorno({
+    required EventProvider events,
+    required TodoProvider todos,
+    required DateTime giorno,
+    required FiltroCondiviso filtro,
+  }) =>
+      (
+        eventi: filtro.filtraEventi(events.occurrencesForDate(giorno)),
+        todo: filtro.filtraTodo(todos.todosForDate(giorno)),
+      );
 }

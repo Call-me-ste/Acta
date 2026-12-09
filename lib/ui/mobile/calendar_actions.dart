@@ -58,7 +58,7 @@ class CalendarActions extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         if (mostrato) ...[
-          BackToTodayButton(onPressed: onToday, today: today),
+          Flexible(child: BackToTodayButton(onPressed: onToday, today: today)),
           const SizedBox(width: AppSpacing.s),
         ],
         Column(

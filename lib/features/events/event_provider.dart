@@ -26,11 +26,6 @@ class EventProvider extends ChangeNotifier {
 
   /// Gli eventi letti dal database, **alla prima richiesta** dopo una scrittura.
   ///
-  /// Prima ogni salvataggio rileggeva l'intera tabella (e la riparsava) per
-  /// riempire una lista che nessuna vista usa — verificato con grep: `events`
-  /// serve solo ai test. Con un archivio lungo era lavoro sprecato a ogni tocco.
-  /// Ora la lista si costruisce quando qualcuno la chiede e si butta a ogni
-  /// scrittura: la garanzia è la stessa, pagata solo se serve.
   int _generazione = 0;
 
   /// Quante volte i dati sono cambiati. Serve alla memoria delle viste del
@@ -59,16 +54,7 @@ class EventProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Le finestre di occorrenze già calcolate.
-  ///
-  /// Perché serve: `occurrencesBetween` rilegge il database **e** espande le
-  /// ricorrenze a ogni chiamata, e ogni vista la chiama mentre si disegna. Il
-  /// primo cambio vista pagava quindi lettura + espansione dentro il fotogramma
-  /// dell'animazione: è lo scatto che si vedeva. Le viste chiedono sempre le
-  /// stesse finestre (il mese, la settimana, i tre giorni vivi, l'agenda), quindi
-  /// il risultato si tiene e si riusa. Otto in memoria — le finestre in gioco
-  /// insieme sono al massimo sei — e si svuota a ogni scrittura, come le
-  /// finestre dei todo.
+  /// Ogni scrittura invalida letture ed espansioni già calcolate.
   final Map<(int, int), List<EventOccurrence>> _windows = {};
   static const int _maxWindows = 8;
 
@@ -84,10 +70,47 @@ class EventProvider extends ChangeNotifier {
     final cached = _windows[key];
     if (cached != null) return cached;
 
-    final calcolate = _computeOccurrences(from, to);
+    final calcolate =
+        _finestraContenuta(from, to) ?? _computeOccurrences(from, to);
     if (_windows.length >= _maxWindows) _windows.remove(_windows.keys.first);
     _windows[key] = calcolate;
     return calcolate;
+  }
+
+  List<EventOccurrence>? _finestraContenuta(DateTime from, DateTime to) {
+    // Per giornate intere le occorrenze si restringono per inizio. Le finestre
+    // parziali mantengono le regole originali di espansione delle ricorrenze.
+    if (!to.isAfter(from) || _dayOnly(from) != from || _dayOnly(to) != to) {
+      return null;
+    }
+    final inizio = from.millisecondsSinceEpoch;
+    final fine = to.millisecondsSinceEpoch;
+    for (final entry in _windows.entries) {
+      final (primo, ultimo) = entry.key;
+      if (primo > inizio || ultimo < fine) continue;
+      final sorgente = entry.value;
+      // La lista è ordinata per inizio: bastano due ricerche, anche con mesi
+      // molto pieni, e si riusano tutte le occorrenze già decodificate.
+      return sorgente.sublist(
+        _primaDa(sorgente, from),
+        _primaDa(sorgente, to),
+      );
+    }
+    return null;
+  }
+
+  static int _primaDa(List<EventOccurrence> sorgente, DateTime da) {
+    var basso = 0;
+    var alto = sorgente.length;
+    while (basso < alto) {
+      final medio = (basso + alto) >> 1;
+      if (sorgente[medio].start.isBefore(da)) {
+        basso = medio + 1;
+      } else {
+        alto = medio;
+      }
+    }
+    return basso;
   }
 
   List<EventOccurrence> _computeOccurrences(DateTime from, DateTime to) {
@@ -108,7 +131,8 @@ class EventProvider extends ChangeNotifier {
   /// giorno solo.
   List<EventOccurrence> occurrencesForDate(DateTime day) {
     final from = _dayOnly(day);
-    return occurrencesBetween(from, from.add(const Duration(days: 1)));
+    return occurrencesBetween(
+        from, DateTime(from.year, from.month, from.day + 1));
   }
 
   bool isOccurrenceDone(String eventId, DateTime day) =>

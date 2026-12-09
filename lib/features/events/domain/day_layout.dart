@@ -46,8 +46,7 @@ class DayLayout {
   /// ordinata per inizio solo internamente — il risultato resta **nell'ordine
   /// dato**, che è quello con cui i blocchi vengono disegnati.
   ///
-  /// ponytail: first-fit, non l'algoritmo a gruppi. Costa O(n) e l'unico difetto
-  /// è una corsia in più quando tre o più blocchi si sovrappongono fra loro.
+  /// La ricerca della prima corsia libera cresce con il numero di corsie aperte.
   static List<int> corsie(List<(int, int)> intervalli) {
     final ordine = [for (var i = 0; i < intervalli.length; i++) i]
       ..sort((a, b) {
@@ -89,6 +88,41 @@ class DayLayout {
     List<EventOccurrence> occurrences, {
     required DateTime day,
   }) {
+    final clamped = _limitaAlGiorno(occurrences, day);
+    final dayStart = DateTime(day.year, day.month, day.day);
+    final lane = corsie([
+      for (final (_, start, end) in clamped)
+        (
+          start.difference(dayStart).inMinutes,
+          end.difference(dayStart).inMinutes,
+        ),
+    ]);
+    return [
+      for (final (i, (occurrence, start, end)) in clamped.indexed)
+        PlacedEvent(
+          occurrence: occurrence,
+          lane: lane[i],
+          start: start,
+          end: end,
+        ),
+    ];
+  }
+
+  /// Le viste a cluster assegnano le corsie soltanto ai blocchi visibili.
+  static List<PlacedEvent> forClusters(
+    List<EventOccurrence> occurrences, {
+    required DateTime day,
+  }) =>
+      [
+        for (final (occurrence, start, end)
+            in _limitaAlGiorno(occurrences, day))
+          PlacedEvent(occurrence: occurrence, lane: 0, start: start, end: end),
+      ];
+
+  static List<(EventOccurrence, DateTime, DateTime)> _limitaAlGiorno(
+    List<EventOccurrence> occurrences,
+    DateTime day,
+  ) {
     final dayStart = DateTime(day.year, day.month, day.day);
     // La fine del giorno si calcola sommando al **campo** del calendario: con
     // l'ora legale una giornata non dura 24 ore.
@@ -107,22 +141,7 @@ class DayLayout {
       clamped.add((occurrence, start, end));
     }
 
-    final lane = corsie([
-      for (final (_, start, end) in clamped)
-        (
-          start.difference(dayStart).inMinutes,
-          end.difference(dayStart).inMinutes,
-        ),
-    ]);
-    return [
-      for (final (i, (occurrence, start, end)) in clamped.indexed)
-        PlacedEvent(
-          occurrence: occurrence,
-          lane: lane[i],
-          start: start,
-          end: end,
-        ),
-    ];
+    return clamped;
   }
 
   /// Quante colonne servono: la corsia più alta usata, più una.

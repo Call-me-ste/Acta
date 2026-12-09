@@ -6,6 +6,8 @@ import '../../core/database/settings_store.dart';
 import '../palette/domain/presets.dart';
 import 'priority_colors.dart';
 
+part 'drive_reminder_settings.dart';
+
 /// La vista scelta per il calendario.
 enum CalendarView { mese, settimana, giorno }
 
@@ -66,6 +68,7 @@ class AppSettingsController extends ChangeNotifier {
   DateTime? _lastBackupAt;
   int _overdueWindowDays = defaultOverdueWindowDays;
   bool _firstRunDone = false;
+  DateTime? _driveReminderAt;
 
   /// Vero quando chi usa l'app vuole vedere **anche i comandi**: pesi, percorso,
   /// verifica, compattazione a mano, quante copie tenere. Spento (default) la pagina
@@ -100,9 +103,7 @@ class AppSettingsController extends ChangeNotifier {
   String priorityColorOf(int priority) =>
       _priorityColors[priority.clamp(0, _priorityColors.length - 1)];
 
-  /// Legge tutte le preferenze in una volta sola: sono poche e servono al primo
-  /// frame (tema e vista), quindi leggerle una per una all'avvio sarebbe solo
-  /// più lento.
+  /// Legge in una volta sola le preferenze che servono al primo fotogramma.
   void load() {
     final values = _store.all();
 
@@ -146,6 +147,7 @@ class AppSettingsController extends ChangeNotifier {
     );
     _firstRunDone = values[_firstRunKey] == '1';
     _advancedMode = values[_advancedModeKey] == '1';
+    _loadDriveReminder(values);
     // Nessuna normalizzazione apposta: un valore che non conosciamo vale come
     // «diversa», quindi al massimo si fa una copia in piu' — che e' il verso
     // giusto per sbagliare, davanti a dati da salvare.

@@ -232,6 +232,33 @@ void main() {
     expect(sink.avvisi.keys.toSet(), eventi);
   });
 
+  test('sostituisce l’avviso delle 9 già in coda con la scadenza delle 21',
+      () async {
+    final giorno = DateTime(2026, 9, 25);
+    final id = reminderIdFor('consegna', giorno, 0, todo: true);
+    db.insertTodo({
+      'id': 'consegna',
+      'title': 'Consegna',
+      'due_date': giorno.millisecondsSinceEpoch,
+      'end_time': 21 * 60,
+    });
+    await sink.pianifica(
+      ScheduledReminder(
+        id: id,
+        itemId: 'consegna',
+        title: 'Consegna',
+        when: DateTime(2026, 9, 25, 9),
+        kind: ReminderKind.todo,
+        sound: true,
+        quiet: false,
+      ),
+      notifiche,
+    );
+    await scheduler.riconcilia();
+    expect(sink.avvisi.keys, [id]);
+    expect(sink.avvisi[id]!.when, DateTime(2026, 9, 25, 21));
+  });
+
   test('a scadenza passata conserva solo gli avvisi ancora in coda', () async {
     final ora = adesso.add(const Duration(hours: 1));
     notifiche.setAnticipoEventi(0);
@@ -492,7 +519,7 @@ void main() {
 
     expect(
       sink.avvisi.keys.single,
-      reminderIdFor('e1', DateTime(2026, 9, 24), 15),
+      reminderIdFor('e1', DateTime(2026, 9, 24), 0),
       reason:
           'stesso id fra due giri e fra due avvii: è quello che evita i doppioni',
     );

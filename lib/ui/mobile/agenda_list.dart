@@ -10,7 +10,7 @@ class AgendaList extends StatelessWidget {
 
   final List<GiornoDellAgenda> days;
   final DateTime? today;
-  static const _chunkSize = 8;
+  static const _chunkSize = 3;
 
   @override
   Widget build(BuildContext context) {

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../features/settings/app_settings_controller.dart';
 import '../shared/scelta_sheet.dart';
+import '../shared/settings_icon.dart';
 
 /// «Todo nel calendario»: **una riga** che dice com'è impostato, e le tre scelte
 /// in un foglio.
@@ -50,7 +51,8 @@ class TodoInCalendarRow extends StatelessWidget {
     return ListTile(
       key: const ValueKey('todo-nel-calendario'),
       contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.checklist_outlined),
+      leading: const SettingsIcon(
+          Icons.checklist_outlined, SettingsIconTone.organizzazione),
       title: const Text('To do nel calendario'),
       subtitle: Text(titoloDi(settings.todoInCalendario)),
       trailing: const Icon(Icons.chevron_right),

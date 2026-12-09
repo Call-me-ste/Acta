@@ -6,6 +6,7 @@ import '../../features/events/event_provider.dart';
 import '../../features/filters/filtro_condiviso.dart';
 import '../../features/filters/filtro_condiviso_controller.dart';
 import '../../features/settings/app_settings_controller.dart';
+import '../../features/todos/domain/todo_dates.dart';
 import '../../features/todos/todo_provider.dart';
 import '../../theme/design_tokens.dart';
 import '../shared/empty_state.dart';
@@ -25,7 +26,7 @@ import 'agenda_filter_bar.dart';
 /// orizzonte) e la modalità dei todo (`TodoInCalendario`): in «nascosta» i todo
 /// non entrano qui, perché il loro posto è la scheda Todo — la stessa regola
 /// del calendario.
-class AgendaPage extends StatelessWidget {
+class AgendaPage extends StatefulWidget {
   const AgendaPage({super.key, this.oggi});
 
   /// Oggi. `null` nell'app (si legge l'orologio), iniettato dai test: una
@@ -33,11 +34,24 @@ class AgendaPage extends StatelessWidget {
   final DateTime? oggi;
 
   @override
+  State<AgendaPage> createState() => _AgendaPageState();
+}
+
+class _AgendaPageState extends State<AgendaPage> {
+  (DateTime, int, int, int, String)? _chiave;
+  List<GiornoDellAgenda> _giorni = const [];
+
+  @override
   Widget build(BuildContext context) {
     // Il filtro lo monta `main()`; una pagina montata da sola (i test della sola
     // agenda) puo' non averlo, e allora non c'e' niente da ascoltare: e' la
     // stessa scelta di `filtroAttivo`, che vale «nessun vincolo».
     final controllerDelFiltro = context.read<FiltroCondivisoController?>();
+    final events = context.read<EventProvider>();
+    final todos = context.read<TodoProvider>();
+    final modo = context.select<AppSettingsController, TodoInCalendario>(
+      (settings) => settings.todoInCalendario,
+    );
 
     return Scaffold(
       // Intestazione vuota: il nome della sezione e' gia' nella barra di
@@ -49,27 +63,34 @@ class AgendaPage extends StatelessWidget {
         // iscrive a tutto (i dati e le due lenti), e chi sta dietro la barra in
         // basso non si iscrive a niente. Il perche' sta in `tab_active.dart`.
         notifiers: [
-          context.read<EventProvider>(),
-          context.read<TodoProvider>(),
-          context.read<AppSettingsController>(),
+          events,
+          todos,
           if (controllerDelFiltro != null) controllerDelFiltro,
         ],
         builder: (context) {
           final filtro = filtroAttuale(context);
-          final modo = context.read<AppSettingsController>().todoInCalendario;
-
           final filtroEffettivo = modo == TodoInCalendario.nascosta
               ? filtro.copyWith(cosa: CosaMostrare.eventi)
               : filtro;
-          final giorni = giorniDellAgenda(
-            from: oggi ?? DateTime.now(),
-            giorni: filtro.giorni,
-            events: context.read<EventProvider>(),
-            todos: context.read<TodoProvider>(),
-            // In «nascosta» i todo non entrano in agenda: la loro lente li toglie
-            // qui, dove si legge la preferenza, e non dentro i gruppi.
-            filtro: filtroEffettivo,
+          final oggi = dayOnly(widget.oggi ?? DateTime.now());
+          final chiave = (
+            oggi,
+            events.generazione,
+            todos.generazione,
+            filtro.giorni,
+            filtroEffettivo.firma,
           );
+          if (_chiave != chiave) {
+            _giorni = giorniDellAgenda(
+              from: oggi,
+              giorni: filtro.giorni,
+              events: events,
+              todos: todos,
+              filtro: filtroEffettivo,
+            );
+            _chiave = chiave;
+          }
+          final giorni = _giorni;
 
           return Column(
             children: [
@@ -91,7 +112,7 @@ class AgendaPage extends StatelessWidget {
                               }
                             : 'Nessun risultato con questi filtri',
                       )
-                    : AgendaList(days: giorni, today: oggi),
+                    : AgendaList(days: giorni, today: widget.oggi),
               ),
             ],
           );

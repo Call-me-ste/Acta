@@ -15,7 +15,9 @@ internal object WidgetMeseAgenda {
     private const val GAP = 10
     private const val WEEKDAY_HEIGHT = 16
     private const val ROW_HEIGHT = 38
-    private const val AGENDA_CHROME = 50
+    private const val HEADER_HEIGHT = 36
+    private const val MORE_HEIGHT = 14
+    private const val MAX_ROWS = 3
 
     fun aggiorna(context: Context, manager: AppWidgetManager, prefs: SharedPreferences, id: Int) {
         val colori = WidgetKit.colori(context, prefs)
@@ -52,10 +54,11 @@ internal object WidgetMeseAgenda {
 
         val dettaglio = WidgetPayload.leggiGiorno(prefs, giorno)
         val altezzaVoce = if (dettaglio == null) 42 else ROW_HEIGHT
-        val capacita = ((altezza - 2 * PADDING - AGENDA_CHROME) / altezzaVoce).coerceIn(1, 3)
         val anteprima = mese?.giorni?.firstOrNull { it.data == giorno }
         val righe = dettaglio?.righe?.filterNot { it.fatto }.orEmpty()
         val totale = dettaglio?.let { it.eventi + it.todoDaFare } ?: anteprima?.eventi ?: 0
+        val disponibiliInAgenda = if (dettaglio == null) anteprima?.anteprime.orEmpty().size else righe.size
+        val capacita = capacita(altezza, altezzaVoce, totale, disponibiliInAgenda)
         val formato = WidgetPayload.leggiTema(prefs)?.formatoOra
         val ore24 = when (formato) {
             "ore12" -> false
@@ -63,6 +66,7 @@ internal object WidgetMeseAgenda {
             else -> DateFormat.is24HourFormat(context)
         }
         vista.removeAllViews(R.id.split_agenda)
+        vista.removeAllViews(R.id.split_vuoto)
         val voci = when {
             dettaglio != null -> righe.take(capacita).map { riga(context, it, giorno, agenda, colori, ore24) }
             else -> anteprima?.anteprime.orEmpty().take(capacita).map {
@@ -70,17 +74,29 @@ internal object WidgetMeseAgenda {
             }
         }
         voci.forEach { vista.addView(R.id.split_agenda, it) }
-        if (voci.isEmpty()) {
+        WidgetKit.setVisibile(vista, R.id.split_agenda, voci.isNotEmpty())
+        val vuoto = voci.isEmpty() && totale == 0
+        WidgetKit.setVisibile(vista, R.id.split_vuoto, vuoto)
+        if (vuoto) {
             val testo = if (mese == null) "Apri Acta" else "Agenda vuota"
-            vista.addView(R.id.split_agenda, WidgetMeseNuovoRenderer.rigaVuoto(context, testo, giorno, agenda, colori))
+            vista.addView(R.id.split_vuoto, WidgetMeseNuovoRenderer.rigaVuoto(context, testo, giorno, agenda, colori))
         }
         val mancanti = totale - voci.size
-        val altro = if (mancanti > 0) "+$mancanti" else ""
-        WidgetText.scrivi(context, vista, R.id.split_altro, altro, 10f, WidgetText.MEDIO,
-            colori.tenue, agenda, 14)
+        if (mancanti > 0) {
+            WidgetText.scrivi(context, vista, R.id.split_altro, "+$mancanti", 10f, WidgetText.MEDIO,
+                colori.tenue, agenda, 14)
+        }
+        WidgetKit.setVisibile(vista, R.id.split_altro, mancanti > 0)
         vista.setContentDescription(R.id.split_altro, if (mancanti > 0) "Mostra altri $mancanti" else null)
         vista.setOnClickPendingIntent(R.id.split_altro, if (mancanti > 0) WidgetKit.apriGiorno(context, giorno) else null)
         manager.updateAppWidget(id, vista)
+    }
+
+    internal fun capacita(altezza: Int, altezzaVoce: Int, totale: Int, disponibili: Int): Int {
+        val spazio = (altezza - 2 * PADDING - HEADER_HEIGHT).coerceAtLeast(0)
+        val senzaIndicatore = minOf(spazio / altezzaVoce, MAX_ROWS, disponibili)
+        if (totale <= senzaIndicatore) return senzaIndicatore
+        return minOf(((spazio - MORE_HEIGHT) / altezzaVoce).coerceAtLeast(0), senzaIndicatore)
     }
 
     private fun riga(
@@ -95,9 +111,11 @@ internal object WidgetMeseAgenda {
         vista.setInt(R.id.split_segno, "setColorFilter", tinta)
         WidgetText.scrivi(context, vista, R.id.split_titolo, row.titolo, 15f, WidgetText.SEMIBOLD,
             colori.testo, larghezza - 17, 20)
+        if (ora.isNotEmpty()) {
+            WidgetText.scrivi(context, vista, R.id.split_orario, ora, 12.5f, WidgetText.SEMIBOLD,
+                colori.tenue, larghezza - 17, 15)
+        }
         WidgetKit.setVisibile(vista, R.id.split_orario, ora.isNotEmpty())
-        WidgetText.scrivi(context, vista, R.id.split_orario, ora, 12.5f, WidgetText.SEMIBOLD,
-            colori.tenue, larghezza - 17, 15)
         val descrizione = listOf(ora, row.titolo).filter { it.isNotBlank() }.joinToString(", ")
         vista.setContentDescription(R.id.split_voce, if (row.isTodo) "Completa $descrizione" else descrizione)
         val azione = if (row.isTodo) {

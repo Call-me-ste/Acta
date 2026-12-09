@@ -5,6 +5,8 @@ import '../../features/calendar/day_axis.dart';
 import '../../features/events/event_provider.dart';
 import '../../features/filters/filtro_condiviso.dart';
 import '../../features/settings/app_settings_controller.dart';
+import '../../features/todos/domain/todo.dart';
+import '../../features/todos/domain/todo_dates.dart';
 import '../../features/todos/todo_provider.dart';
 import '../../features/todos/todo_recurrence.dart';
 import '../../features/todos/todo_windows.dart';
@@ -42,9 +44,15 @@ Widget buildCalendarWeek({
       // Tanti giorni quanti ne ha l'asse della vista (`WeekView.giorniAsse`):
       // chiedendone sette, le colonne in piu' restavano vuote.
       final end = CalendarJumps.piuGiorni(start, DayAxis.giorniAsseSettimana);
-      // I todo della settimana: **una passata sola** (come il mese) e il filtro
-      // applicato dove si leggono.
-      final perGiorno = todoProvider.todoDelCalendario(start, end, filtro);
+      final perGiorno = switch (modo) {
+        TodoInCalendario.pieni =>
+          todoProvider.todoDelCalendario(start, end, filtro),
+        TodoInCalendario.compatta => {
+            dayOnly(selectedDay):
+                filtro.filtraTodo(todoProvider.todosForDate(selectedDay)),
+          },
+        TodoInCalendario.nascosta => const <DateTime, List<Todo>>{},
+      };
       return WeekView(
         weekStart: start,
         selectedDay: selectedDay,
@@ -76,6 +84,3 @@ Widget buildCalendarWeek({
     },
   );
 }
-
-
-

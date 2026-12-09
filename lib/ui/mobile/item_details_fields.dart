@@ -38,6 +38,7 @@ class ItemDetailsFields extends StatefulWidget {
     required this.defaultLeadMinutes,
     required this.defaultSound,
     this.fixedReminderTime,
+    this.exactTime,
   });
 
   /// `null` = default delle impostazioni, elenco vuoto = nessuno, altrimenti i
@@ -64,6 +65,7 @@ class ItemDetailsFields extends StatefulWidget {
   final int defaultLeadMinutes;
   final String defaultSound;
   final String? fixedReminderTime;
+  final String? exactTime;
 
   @override
   State<ItemDetailsFields> createState() => _ItemDetailsFieldsState();
@@ -123,6 +125,7 @@ class _ItemDetailsFieldsState extends State<ItemDetailsFields> {
                 sound: widget.sound,
                 defaultSound: widget.defaultSound,
                 fixedReminderTime: widget.fixedReminderTime,
+                exactTime: widget.exactTime,
               );
               if (scelta == null || !mounted) return;
               widget.onLeads(scelta.leads);

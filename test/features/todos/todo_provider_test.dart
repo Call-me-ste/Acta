@@ -85,6 +85,10 @@ void main() {
         {'singolo', 'ogni giorno'});
     expect(prima[DateTime(2026, 9, 2)]!.map((t) => t.title), ['ogni giorno']);
     expect(prima[DateTime(2026, 10, 1)], isNull);
+    final giorno = DateTime(2026, 9, 10);
+    final ristretta = provider.todosByDay(giorno, giorno);
+    expect(ristretta.keys, [giorno]);
+    expect(ristretta[giorno], same(prima[giorno]));
 
     // Una scrittura cambia quello che si vede: la finestra non si riusa.
     await provider.addTodo(title: 'nuovo', dueDate: DateTime(2026, 9, 10));

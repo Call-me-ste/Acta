@@ -167,16 +167,11 @@ class _WeekViewState extends State<WeekView> {
             ),
           )
         : const <DateTime, List<Todo>>{};
-    // Il giorno scelto puo' avere un orario (all'avvio e' `DateTime.now()`): le
-    // chiavi della mappa sono **date**, quindi si taglia prima di cercare.
     final scelto = dateOnly(widget.selectedDay);
     final todoDelGiorno = widget.todos.perGiorno[scelto] ?? const <Todo>[];
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Le colonne dei giorni si dividono lo spazio che **resta** dopo la
-        // colonna degli orari: con la larghezza intera si vedevano 3,15 giorni
-        // invece dei 3,5 voluti (e le date risultavano più larghe delle celle).
         final animazioni = animationsOn(context);
         final columnWidth =
             (constraints.maxWidth - _gutter) / WeekView.visibleDays;
@@ -192,103 +187,105 @@ class _WeekViewState extends State<WeekView> {
           animate: animazioni,
         );
 
-        return Column(
-          children: [
-            WeekNavBar(
-              weekStart: widget.weekStart,
-              onPrevious: widget.onPreviousWeek,
-              onNext: widget.onNextWeek,
-              onPick: widget.onPickMonth,
-            ),
-            SizedBox(
-              // Altezza derivata da sigla + cerchio + padding, non dalla scala
-              // applicata all'intera fascia: a 2.0 non raddoppia.
-              height: WeekDayHeaders.height(context),
-              child: Row(
-                children: [
-                  // **La stessa colonna delle ore** che sta sotto: senza,
-                  // l'intestazione parteva da x=0 mentre la griglia partiva da
-                  // x=40, quindi le date erano sfalsate di 40 px rispetto alle
-                  // colonne dei giorni (e la prima finiva sopra l'orario).
-                  const SizedBox(width: _gutter),
-                  Expanded(
-                    child: _panned(
-                      controller: _headerPan,
-                      child: WeekDayHeaders(
-                        days: days,
-                        width: columnsWidth,
-                        selectedDay: widget.selectedDay,
-                        now: widget.now,
-                        onDaySelected: widget.onDaySelected,
-                        onOpenDay: widget.onOpenDay,
-                        animate: animazioni,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (allDay.isNotEmpty ||
-                todoSenzaOrario.values.any((todos) => todos.isNotEmpty))
-              Row(
-                children: [
-                  // Anche la striscia dei «tutto il giorno» sta sopra la griglia:
-                  // stessa indentazione, stessa larghezza di colonna.
-                  const SizedBox(width: _gutter),
-                  Expanded(
-                    child: _panned(
-                      controller: _lanePan,
-                      child: WeekAllDayLane(
-                        days: days,
-                        width: columnsWidth,
-                        byDay: allDay,
-                        todoByDay: todoSenzaOrario,
-                        onTap: widget.onTap,
-                        onTodo: widget.onOpenTodo,
-                        isDone: widget.isDone,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            Expanded(
-              child: WeekGridPanel(
+        final compatta = constraints.maxHeight < 320;
+        final testata = [
+          WeekNavBar(
+            weekStart: widget.weekStart,
+            onPrevious: widget.onPreviousWeek,
+            onNext: widget.onNextWeek,
+            onPick: widget.onPickMonth,
+          ),
+          SizedBox(
+            height: WeekDayHeaders.height(context),
+            child: _panned(
+              controller: _headerPan,
+              child: WeekDayHeaders(
                 days: days,
+                width: columnsWidth,
                 selectedDay: widget.selectedDay,
-                columnsWidth: columnsWidth,
-                columnWidth: columnWidth,
-                occurrences: widget.occurrences,
-                todos: widget.todos,
-                timeline: _timeline,
-                vScroll: _vScroll,
-                gridPan: _gridPan,
                 now: widget.now,
+                onDaySelected: widget.onDaySelected,
+                onOpenDay: widget.onOpenDay,
+                animate: animazioni,
+              ),
+            ),
+          ),
+          if (allDay.isNotEmpty ||
+              todoSenzaOrario.values.any((todos) => todos.isNotEmpty))
+            _panned(
+              controller: _lanePan,
+              child: WeekAllDayLane(
+                days: days,
+                width: columnsWidth,
+                byDay: allDay,
+                todoByDay: todoSenzaOrario,
                 onTap: widget.onTap,
-                onTodo: widget.onTodo,
-                onOpenTodo: widget.onOpenTodo,
+                onTodo: widget.onOpenTodo,
                 isDone: widget.isDone,
               ),
             ),
-            // I todo del giorno scelto, in fondo: la **stessa** fascia del mese
-            // e della vista giorno (`DayTodoSection`).
-            if (widget.todos.modo == TodoInCalendario.compatta &&
-                todoDelGiorno.isNotEmpty)
-              DayTodoSection(day: scelto, todos: todoDelGiorno),
+        ];
+        final griglia = WeekGridPanel(
+          days: days,
+          selectedDay: widget.selectedDay,
+          columnsWidth: columnsWidth,
+          columnWidth: columnWidth,
+          occurrences: widget.occurrences,
+          todos: widget.todos,
+          timeline: _timeline,
+          vScroll: _vScroll,
+          gridPan: _gridPan,
+          scrollInterno: !compatta,
+          now: widget.now,
+          onTap: widget.onTap,
+          onTodo: widget.onTodo,
+          onOpenTodo: widget.onOpenTodo,
+          isDone: widget.isDone,
+        );
+        final fascia = widget.todos.modo == TodoInCalendario.compatta &&
+                todoDelGiorno.isNotEmpty
+            ? DayTodoSection(day: scelto, todos: todoDelGiorno)
+            : null;
+        if (compatta) {
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [...testata, if (fascia != null) fascia, griglia],
+            ),
+          );
+        }
+        return Column(
+          children: [
+            ...testata,
+            Expanded(child: griglia),
+            if (fascia != null)
+              ConstrainedBox(
+                constraints:
+                    BoxConstraints(maxHeight: constraints.maxHeight / 3),
+                child: SingleChildScrollView(child: fascia),
+              ),
           ],
         );
       },
     );
   }
 
-  /// Un pannello orizzontale: largo quanto le **sette** colonne.
+  /// Riserva la stessa colonna delle ore della griglia prima dei giorni.
   Widget _panned({
     required ScrollController controller,
     required Widget child,
   }) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      controller: controller,
-      child: child,
+    return Row(
+      children: [
+        const SizedBox(width: _gutter),
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            controller: controller,
+            child: child,
+          ),
+        ),
+      ],
     );
   }
 

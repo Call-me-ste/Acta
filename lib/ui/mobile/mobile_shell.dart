@@ -17,6 +17,7 @@ import '../shared/view_push_switcher.dart';
 import 'agenda_page.dart';
 import 'bottom_bar.dart';
 import 'calendar_page.dart';
+import 'drive_reminder_banner.dart';
 import 'notes_page.dart';
 import 'overdue_sheet.dart';
 import 'settings_page.dart';
@@ -252,6 +253,7 @@ class _MobileShellState extends State<MobileShell> {
         body: Column(
           children: [
             if (updates != null) UpdateBanner(controller: updates),
+            const DriveReminderBanner(),
             Expanded(
               child: ViewPushSwitcher(
                 index: _currentIndex,

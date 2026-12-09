@@ -6,6 +6,7 @@ import '../../features/notifications/notification_settings_controller.dart';
 import '../../features/settings/app_settings_controller.dart';
 import '../shared/opzioni_avanzate.dart';
 import '../shared/scelta_sheet.dart';
+import '../shared/settings_icon.dart';
 import 'categories_page.dart';
 import 'notifications_page.dart';
 
@@ -32,7 +33,8 @@ class CategorieRow extends StatelessWidget {
     return ListTile(
       key: const ValueKey('impostazioni-categorie'),
       contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.label_outline),
+      leading: const SettingsIcon(
+          Icons.label_outline, SettingsIconTone.organizzazione),
       title: const Text('Categorie'),
       subtitle: Text(
         quante == 0
@@ -69,7 +71,8 @@ class NotificheRow extends StatelessWidget {
     return ListTile(
       key: const ValueKey('impostazioni-notifiche'),
       contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.notifications_outlined),
+      leading: const SettingsIcon(
+          Icons.notifications_outlined, SettingsIconTone.avvisi),
       title: const Text('Notifiche'),
       subtitle: Text(
         !notifiche.attive

@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/database/database_service.dart';
 import 'domain/todo.dart';
 import 'domain/todo_order.dart';
+import 'todo_windows.dart';
 
 /// Stato dei todo.
 ///
@@ -36,13 +37,8 @@ class TodoProvider extends ChangeNotifier {
   /// (`todo_recurrence.dart`, `todo_overdue.dart`): fuori da li' non si usa.
   Map<String, Set<int>>? doneDays;
 
-  /// Le finestre di giorni già calcolate, per non ripetere lo stesso lavoro a
-  /// ogni ricostruzione. Tre in memoria (il mese corrente e i suoi vicini): le
-  /// viste chiedono sempre le stesse, il resto è rumore. Si svuota a ogni
-  /// scrittura — un todo nuovo e una conferma cambiano quello che c'è dentro.
-  /// Le finestre gia' calcolate, per `todowindows.dart`: pubblica perche'
-  /// l'estensione che le riempie sta in un altro file (e per il tetto di
-  /// righe di questo). Non usarla da fuori: si svuota a ogni scrittura.
+  /// Finestre del calendario, gestite dall'estensione in `todo_windows.dart`.
+  /// Le modifiche alle date le invalidano, le spunte aggiornano le righe.
   final Map<(int, int), Map<DateTime, List<Todo>>> windows = {};
 
   /// Quante finestre si tengono in memoria.
@@ -82,10 +78,7 @@ class TodoProvider extends ChangeNotifier {
   /// funzione pura (si prova senza database).
   void _ordina() => _todos.sort(confrontaTodo);
 
-  /// Dopo una scrittura: rimette in ordine, butta le cache dipendenti dai dati e
-  /// avvisa. **Senza rileggere il database**: con l'agenda di prova (150 todo) la
-  /// rilettura completa dentro il fotogramma del gesto era un picco di 27 ms di
-  /// build (misurato).
+  /// Riordina lo stato in memoria e avvisa senza rileggere tutti i record.
   void _dopoScrittura({String? id}) {
     _ordina();
     _invalidate(id: id);
@@ -153,7 +146,16 @@ class TodoProvider extends ChangeNotifier {
     _dopoScrittura(id: todo.id);
   }
 
-  Future<void> updateTodo(Todo todo) async {
+  Future<void> updateTodo(Todo todo) async => _aggiornaTodo(todo);
+
+  Future<void> toggleTodo(String id) async {
+    final indice = _todos.indexWhere((todo) => todo.id == id);
+    if (indice < 0) return;
+    final todo = _todos[indice];
+    _aggiornaTodo(todo.copyWith(completed: !todo.completed), soloSpunta: true);
+  }
+
+  void _aggiornaTodo(Todo todo, {bool soloSpunta = false}) {
     final next = todo.copyWith(
       version: todo.version + 1,
       updatedAt: DateTime.now(),
@@ -170,7 +172,13 @@ class TodoProvider extends ChangeNotifier {
     _todos = indice < 0
         ? [..._todos, next]
         : (List<Todo>.of(_todos)..[indice] = next);
-    _dopoScrittura(id: next.id);
+    if (soloSpunta) {
+      _ordina();
+      aggiornaFinestreDopoSpunta(next);
+      occorrenzaAggiornata();
+    } else {
+      _dopoScrittura(id: next.id);
+    }
   }
 
   Future<void> deleteTodo(String id) async {
@@ -213,11 +221,8 @@ class TodoProvider extends ChangeNotifier {
     _dopoScrittura(id: next.id);
   }
 
-  /// Dopo una scrittura fatta **da un'estensione** (la ricorrenza, in
-  /// `todo_recurrence.dart`): le finestre del calendario non valgono piu', e la
-  /// generazione deve salire perche' le viste in memoria lo sappiano.
-  void dopoScritturaEsterna() {
-    windows.clear();
+  /// La spunta cambia lo stato visibile senza spostare la serie.
+  void occorrenzaAggiornata() {
     _generazione++;
     notifyListeners();
   }

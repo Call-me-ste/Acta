@@ -8,7 +8,6 @@ import 'package:planner/features/events/event_provider.dart';
 import 'package:planner/features/palette/palette_controller.dart';
 import 'package:planner/features/settings/app_settings_controller.dart';
 import 'package:planner/features/todos/todo_provider.dart';
-import 'package:planner/features/todos/todo_recurrence.dart';
 import 'package:planner/features/widgets/domain/widget_payload.dart';
 import 'package:planner/features/widgets/widget_contract.dart';
 import 'package:planner/ui/shared/widget_guard.dart';

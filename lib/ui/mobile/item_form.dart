@@ -27,11 +27,7 @@ import 'item_type_section.dart';
 
 part 'item_form_actions.dart';
 
-/// Il form di creazione/modifica, **uno solo** per eventi e todo.
-///
-/// Lo stato sta tutto qui (anche quello delle due sezioni): cambiando tipo si
-/// perde solo ciò che si vede, non ciò che si è scritto. Salvataggio e
-/// validazione e cancellazione stanno in `item_save.dart`/`item_delete.dart`.
+/// Il form condiviso conserva i campi compilati quando cambia il tipo.
 class ItemForm extends StatefulWidget {
   const ItemForm({
     super.key,
@@ -140,16 +136,27 @@ class _ItemFormState extends State<ItemForm> {
     final theme = Theme.of(context);
     final editing = widget.event != null || widget.todo != null;
     final notifiche = context.read<NotificationSettingsController?>();
-    final defaultLead = _type == ItemType.evento
+    final isEvent = _type == ItemType.evento;
+    final soloScadenza =
+        !isEvent && _todo.startMinutes == null && _todo.endMinutes != null;
+    final defaultLead = isEvent
         ? (notifiche?.anticipoEventi ??
             NotificationSettingsController.anticipoEventiDefault)
-        : (notifiche?.anticipoTodo ??
-            NotificationSettingsController.anticipoTodoDefault);
+        : (soloScadenza
+            ? 0
+            : notifiche?.anticipoTodo ??
+                NotificationSettingsController.anticipoTodoDefault);
     final defaultSound =
         notifiche?.suono ?? NotificationSettingsController.suonoSistema;
-    final allDayReminder = _type == ItemType.evento && _allDay;
+    final allDayReminder = isEvent && _allDay;
     final tuttoIlGiorno = notifiche?.oraTuttoIlGiorno ??
         NotificationSettingsController.oraTuttoIlGiornoDefault;
+    final oraRiferimento = isEvent
+        ? _start.hour * 60 + _start.minute
+        : _todo.startMinutes ??
+            _todo.endMinutes ??
+            notifiche?.oraTodo ??
+            NotificationSettingsController.oraTodoDefault;
 
     return PopScope(
       canPop: editing && !_saving,
@@ -240,6 +247,9 @@ class _ItemFormState extends State<ItemForm> {
                     onPlace: (place) => _location = place,
                     onNote: (note) => _note = note,
                     defaultLeadMinutes: defaultLead,
+                    exactTime: soloScadenza
+                        ? 'Scadenza alle ${oraBreve(context, oraRiferimento)}'
+                        : oraBreve(context, oraRiferimento),
                     fixedReminderTime: allDayReminder
                         ? 'Alle ${oraBreve(context, tuttoIlGiorno)}'
                         : null,

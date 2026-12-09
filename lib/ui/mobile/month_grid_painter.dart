@@ -1,8 +1,12 @@
 import 'dart:math' as math;
 
+import 'package:flutter/animation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../features/calendar/month_grid_geometry.dart';
+import '../../theme/design_tokens.dart';
+import 'month_previews.dart';
 
 /// Un giorno della griglia **gia' pronto da disegnare**: i testi sono misurati e
 /// i colori risolti. Si prepara una volta per disegno della pagina, non a ogni
@@ -37,20 +41,23 @@ class GiornoPronto {
 
   /// Il numero dei todo del giorno, gia' misurato: il badge nell'angolo.
   final TextPainter? badge;
+
+  GiornoPronto conEvidenza(double valore, TextPainter numero) => GiornoPronto(
+        indice: indice,
+        numero: numero,
+        evidenza: valore,
+        barre: barre,
+        oltre: oltre,
+        badge: badge,
+      );
 }
 
-/// Disegna **tutta** la griglia del mese in una passata: i nomi dei giorni, i
-/// numeri, il cerchio del giorno scelto, le barre degli eventi, il «+N» e i badge
-/// dei todo.
-///
-/// Perche' un painter e non quarantadue celle: un cambio mese ricostruiva 62
-/// celle da ~23 widget l'una — ~290 µs a cella, 13-16 ms dei 25-36 del fotogramma.
-/// Qui la pagina e' **un elemento solo**, e le misure dei testi si fanno una volta
-/// per pagina. Le posizioni sono le stesse di prima, al pixel: e' quello che i
-/// golden verificano.
+/// Disegna la griglia del mese in una sola passata con i testi già misurati.
 class GrigliaDelMese extends CustomPainter {
-  const GrigliaDelMese({
-    required this.geometria,
+  GrigliaDelMese({
+    required this.posizioneCelle,
+    required this.movimento,
+    required Listenable anteprimePronte,
     required this.giorni,
     required this.nomi,
     required this.coloreCerchio,
@@ -58,9 +65,16 @@ class GrigliaDelMese extends CustomPainter {
     required this.latoNumero,
     this.premuto,
     this.coloreTinta,
-  });
+    required Color sfondoSettimane,
+    required Map<int, AnteprimeGiorno> anteprime,
+  })  : _sfondoSettimane = sfondoSettimane,
+        _anteprime = anteprime,
+        super(repaint: Listenable.merge([movimento, anteprimePronte]));
 
-  final MonthGridGeometry geometria;
+  final MonthGridGeometry Function() posizioneCelle;
+  final Animation<double> movimento;
+  MonthGridGeometry get geometria => posizioneCelle();
+  double get espansione => movimento.value;
   final List<GiornoPronto> giorni;
 
   /// I nomi dei giorni per colonna (`dom lun mar…`), gia' misurati.
@@ -80,8 +94,14 @@ class GrigliaDelMese extends CustomPainter {
   /// cerchio disegnato qui, per quel giorno soltanto.
   final int? premuto;
 
-  /// Il colore di quella tinta (lo strato di stato «premuto» di Material 3).
   final Color? coloreTinta;
+  final Color _sfondoSettimane;
+  Color? get sfondoSettimane => espansione <= .0001
+      ? null
+      : _sfondoSettimane.withValues(alpha: .65 * espansione);
+  final Map<int, AnteprimeGiorno> _anteprime;
+  Map<int, AnteprimeGiorno> get anteprime =>
+      espansione > .12 ? _anteprime : const {};
 
   /// La distanza del cerchio dal bordo alto.
   static const double bordoAlto = 3;
@@ -91,9 +111,14 @@ class GrigliaDelMese extends CustomPainter {
   static const double altezzaBarra = 3.5;
   static const double margineBarra = 8;
   static const double distaccoBarra = 2.5;
+  static const double spazioAnteprime =
+      bordoAlto + distaccoBarra + AppSpacing.xs;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (sfondoSettimane case final Color colore) {
+      _dipingeLeSettimane(canvas, size.width, colore);
+    }
     _dipingeINomi(canvas);
     _dipingeLaTinta(canvas);
     // Una vernice sola per tutto il disegno: prima se ne creava una **per barra**
@@ -103,6 +128,23 @@ class GrigliaDelMese extends CustomPainter {
     final vernice = Paint();
     for (final giorno in giorni) {
       _dipingeIlGiorno(canvas, giorno, vernice);
+    }
+  }
+
+  void _dipingeLeSettimane(Canvas canvas, double larghezza, Color colore) {
+    final vernice = Paint()..color = colore;
+    for (var riga = 0; riga < geometria.righe; riga++) {
+      final y = geometria.headerHeight + riga * geometria.rowHeight;
+      final fascia = Rect.fromLTRB(
+        AppSpacing.s,
+        y + AppSpacing.xs / 2,
+        larghezza - AppSpacing.s,
+        y + geometria.rowHeight - AppSpacing.xs / 2,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(fascia, const Radius.circular(AppRadius.card)),
+        vernice,
+      );
     }
   }
 
@@ -177,7 +219,9 @@ class GrigliaDelMese extends CustomPainter {
     canvas.restore();
 
     var alto = cella.top + bordoAlto + latoNumero + distaccoBarra;
-    for (final colore in giorno.barre) {
+    final inizioAnteprime = alto;
+    final intensitaBarre = (1 - espansione * 2.5).clamp(0.0, 1.0);
+    for (final colore in intensitaBarre == 0 ? const <Color>[] : giorno.barre) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromLTRB(
@@ -188,13 +232,13 @@ class GrigliaDelMese extends CustomPainter {
           ),
           const Radius.circular(2),
         ),
-        vernice..color = colore,
+        vernice..color = colore.withValues(alpha: colore.a * intensitaBarre),
       );
       alto += altezzaBarra + distaccoBarra;
     }
 
     final oltre = giorno.oltre;
-    if (oltre != null) {
+    if (oltre != null && espansione < .22) {
       oltre.paint(
         canvas,
         Offset(
@@ -203,6 +247,19 @@ class GrigliaDelMese extends CustomPainter {
         ),
       );
     }
+
+    final visibile = ((espansione - .12) / .70).clamp(0.0, 1.0);
+    anteprime[giorno.indice]?.dipingi(
+      canvas,
+      Rect.fromLTRB(
+        cella.left + bordoAnteprima,
+        inizioAnteprime,
+        cella.right - bordoAnteprima,
+        inizioAnteprime +
+            (cella.bottom - AppSpacing.xs - inizioAnteprime) * visibile,
+      ),
+      vernice,
+    );
 
     final badge = giorno.badge;
     if (badge != null) {
@@ -232,6 +289,9 @@ class GrigliaDelMese extends CustomPainter {
       vecchio.giorni != giorni ||
       vecchio.premuto != premuto ||
       vecchio.coloreTinta != coloreTinta ||
+      vecchio._sfondoSettimane != _sfondoSettimane ||
+      vecchio._anteprime != _anteprime ||
+      vecchio.movimento != movimento ||
       vecchio.geometria.cellWidth != geometria.cellWidth ||
       vecchio.geometria.rowHeight != geometria.rowHeight ||
       vecchio.geometria.mese != geometria.mese ||

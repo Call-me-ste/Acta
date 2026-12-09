@@ -92,9 +92,14 @@ object WidgetRenderer {
             context, vista, appWidgetId, scelto, oggi, contenuto, colori,
         )
 
+        val capacita = if (altezzaDp > 0) {
+            ((altezzaDp - 12 - 44 - 48 - 2) / 48).coerceIn(1, RIGHE_MASSIME)
+        } else {
+            RIGHE_MASSIME
+        }
         val righe = giorno?.let {
             WidgetKit.righe(it, contenuto, todoMode)
-        }.orEmpty().take(RIGHE_MASSIME)
+        }.orEmpty().take(capacita)
 
         vista.removeAllViews(R.id.widget_righe)
         for (riga in righe) {

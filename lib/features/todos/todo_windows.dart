@@ -1,5 +1,6 @@
 import 'domain/todo.dart';
 import 'domain/todo_dates.dart';
+import 'domain/todo_order.dart';
 import '../filters/filtro_condiviso.dart';
 import '../recurrence/domain/recurrence_expansion.dart';
 import '../recurrence/domain/recurrence_rule.dart';
@@ -18,6 +19,29 @@ import 'todo_provider.dart';
 /// rispetta il budget di righe (`test/architecture_test.dart`). Chi chiama deve
 /// importare questo file (il compilatore lo dice).
 extension TodoWindows on TodoProvider {
+  /// Sostituisce le righe già espanse toccate da una spunta singola.
+  void aggiornaFinestreDopoSpunta(Todo todo) {
+    final due = todo.dueDate;
+    if (due == null || todo.hiddenInCalendar) return;
+    if (RecurrenceRule.tryParse(todo.recurrenceRule) != null) {
+      windows.clear();
+      return;
+    }
+    final giorno = dayOnly(due);
+    final aggiornate = Map<List<Todo>, List<Todo>>.identity();
+    for (final finestra in windows.values) {
+      final voci = finestra[giorno];
+      if (voci == null) continue;
+      finestra[giorno] = aggiornate.putIfAbsent(
+        voci,
+        () => [
+          for (final voce in voci)
+            if (voce.id == todo.id) todo else voce,
+        ]..sort(confrontaTodo),
+      );
+    }
+  }
+
   /// I todo da mostrare **giorno per giorno** dentro la finestra `[from, to]`
   /// (estremi inclusi).
   ///
@@ -34,6 +58,16 @@ extension TodoWindows on TodoProvider {
     if (cached != null) return cached;
 
     final byDay = <DateTime, List<Todo>>{};
+    for (final entry in windows.entries) {
+      final (primo, ultimo) = entry.key;
+      if (primo > key.$1 || ultimo < key.$2) continue;
+      for (final giorno in entry.value.entries) {
+        if (!giorno.key.isBefore(start) && !giorno.key.isAfter(end)) {
+          byDay[giorno.key] = giorno.value;
+        }
+      }
+      return _ricordaFinestra(key, byDay);
+    }
     for (final todo in todos) {
       // Il segno «via dal calendario» e' l'unica cosa che toglie un todo dalle
       // griglie: la spunta no (si vede che e' fatto, e resta li').
@@ -62,6 +96,13 @@ extension TodoWindows on TodoProvider {
       }
     }
 
+    return _ricordaFinestra(key, byDay);
+  }
+
+  Map<DateTime, List<Todo>> _ricordaFinestra(
+    (int, int) key,
+    Map<DateTime, List<Todo>> byDay,
+  ) {
     if (windows.length >= TodoProvider.maxWindows) {
       windows.remove(windows.keys.first);
     }
@@ -89,6 +130,13 @@ extension TodoWindows on TodoProvider {
   /// puntini del mese, e la regola è una sola.
   List<Todo> todosForDate(DateTime day) {
     final target = dayOnly(day);
+    final millis = target.millisecondsSinceEpoch;
+    for (final entry in windows.entries) {
+      final (inizio, fine) = entry.key;
+      if (inizio <= millis && millis <= fine) {
+        return entry.value[target] ?? const <Todo>[];
+      }
+    }
     return todosByDay(target, target)[target] ?? const <Todo>[];
   }
 }

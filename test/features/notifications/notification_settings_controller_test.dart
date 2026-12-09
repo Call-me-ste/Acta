@@ -28,7 +28,7 @@ void main() {
     expect(notifiche.tuttoIlGiorno, isTrue);
     expect(notifiche.riepilogo, isFalse);
     expect(notifiche.prioritaMassima, isTrue);
-    expect(notifiche.anticipoEventi, 15);
+    expect(notifiche.anticipoEventi, 0);
     expect(notifiche.anticipoTodo, 0);
     expect(notifiche.oraTodo, 9 * 60);
     expect(notifiche.oraTuttoIlGiorno, 8 * 60);

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:planner/theme/design_tokens.dart';
@@ -39,10 +40,10 @@ void main() {
   /// Lo scostamento di una scheda, in frazione della sua **larghezza**.
   double dx(WidgetTester tester, int indice) {
     return tester
-        .widget<FractionalTranslation>(
+        .renderObject<RenderFractionalTranslation>(
           find.descendant(
             of: find.byKey(ValueKey('vista-$indice'), skipOffstage: false),
-            matching: find.byType(FractionalTranslation),
+            matching: find.byType(SpostamentoScheda),
           ),
         )
         .translation

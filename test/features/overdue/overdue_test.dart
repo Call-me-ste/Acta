@@ -5,7 +5,6 @@ import 'package:planner/features/events/event_provider.dart';
 import 'package:planner/features/overdue/domain/overdue_item.dart';
 import 'package:planner/features/todos/todo_overdue.dart';
 import 'package:planner/features/todos/todo_provider.dart';
-import 'package:planner/features/todos/todo_recurrence.dart';
 
 /// Gli scaduti da confermare: la finestra, cosa resta fuori e le due risposte.
 ///

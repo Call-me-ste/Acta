@@ -27,6 +27,7 @@ class WeekGridPanel extends StatelessWidget {
     required this.timeline,
     required this.vScroll,
     required this.gridPan,
+    this.scrollInterno = true,
     this.now,
     this.onTap,
     this.onTodo,
@@ -46,6 +47,7 @@ class WeekGridPanel extends StatelessWidget {
   /// orizzontale della griglia (sincronizzato con intestazioni e fascia).
   final ScrollController vScroll;
   final ScrollController gridPan;
+  final bool scrollInterno;
 
   final DateTime? now;
   final ValueChanged<EventOccurrence>? onTap;
@@ -55,8 +57,7 @@ class WeekGridPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      controller: vScroll,
+    final contenuto = Padding(
       padding: const EdgeInsets.only(
         bottom: AppSpacing.calendarActionsClearance,
       ),
@@ -120,6 +121,9 @@ class WeekGridPanel extends StatelessWidget {
         ),
       ),
     );
+    return scrollInterno
+        ? SingleChildScrollView(controller: vScroll, child: contenuto)
+        : contenuto;
   }
 
   /// L'indice del giorno scelto nella fila dei giorni, o `null` se non c'è.

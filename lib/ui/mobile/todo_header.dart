@@ -62,65 +62,79 @@ class TodoHeader extends StatelessWidget {
         AppSpacing.page,
         AppSpacing.xs,
       ),
-      child: Row(
-        children: [
-          // Il nome della vista **e'** il comando per cambiarla: un tocco, e
-          // dice sempre dove sei. E' la cosa piu' importante della riga, e si
-          // vede: corpo grande, testo pieno.
-          Expanded(
-            child: InkWell(
-              key: const ValueKey('cambia-vista'),
-              onTap: () => _cambiaVista(context),
-              borderRadius: BorderRadius.circular(AppRadius.chip),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xs,
-                  vertical: AppSpacing.xs,
+      child: LayoutBuilder(builder: (context, constraints) {
+        final compact =
+            constraints.maxWidth < MediaQuery.textScalerOf(context).scale(205);
+        // Il nome della vista **e'** il comando per cambiarla: un tocco, e
+        // dice sempre dove sei. E' la cosa piu' importante della riga, e si
+        // vede: corpo grande, testo pieno.
+        final vista = InkWell(
+          key: const ValueKey('cambia-vista'),
+          onTap: () => _cambiaVista(context),
+          borderRadius: BorderRadius.circular(AppRadius.chip),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xs,
+              vertical: AppSpacing.xs,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    todoRangeLabels[filter.range]!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleLarge,
+                  ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        todoRangeLabels[filter.range]!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleLarge,
-                      ),
-                    ),
-                    const Icon(Icons.expand_more, size: 22),
-                  ],
-                ),
-              ),
+                const Icon(Icons.expand_more, size: 22),
+              ],
             ),
           ),
-          const SizedBox(width: AppSpacing.s),
-          // Quanti ne sto vedendo: un **numero**, alla stessa altezza della
-          // vista. Dice anche se un filtro sta nascondendo qualcosa.
-          Flexible(
-            child: Text(
-              '$count To do',
-              key: const ValueKey('conteggio-todo'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+        );
+        // Quanti ne sto vedendo: un **numero**, alla stessa altezza della
+        // vista. Dice anche se un filtro sta nascondendo qualcosa.
+        final conteggio = Text(
+          '$count To do',
+          key: const ValueKey('conteggio-todo'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
           ),
+        );
+        // I filtri: una pastiglia, la stessa lingua dell'agenda. Il numero
+        // dentro dice quanti sono attivi — senza, ci si dimentica di averli
+        // messi e l'elenco sembra sbagliato.
+        final filtri = FilterPill(
+          key: const ValueKey('apri-filtri'),
+          testo: scelte == 0 ? 'Filtri' : 'Filtri · $scelte',
+          icona: Icons.tune,
+          attiva: scelte > 0,
+          onTap: () => _apriFiltri(context),
+        );
+        if (compact) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Expanded(child: vista),
+                const SizedBox(width: AppSpacing.s),
+                Flexible(child: filtri),
+              ]),
+              conteggio,
+            ],
+          );
+        }
+        return Row(children: [
+          Expanded(child: vista),
           const SizedBox(width: AppSpacing.s),
-          // I filtri: una pastiglia, la stessa lingua dell'agenda. Il numero
-          // dentro dice quanti sono attivi — senza, ci si dimentica di averli
-          // messi e l'elenco sembra sbagliato.
-          FilterPill(
-            key: const ValueKey('apri-filtri'),
-            testo: scelte == 0 ? 'Filtri' : 'Filtri · $scelte',
-            icona: Icons.tune,
-            attiva: scelte > 0,
-            onTap: () => _apriFiltri(context),
-          ),
-        ],
-      ),
+          Flexible(child: conteggio),
+          const SizedBox(width: AppSpacing.s),
+          filtri,
+        ]);
+      }),
     );
   }
 }

@@ -74,18 +74,6 @@ extension TodoRecurrence on TodoProvider {
   int countOpenOn(Iterable<Todo> items, DateTime day) =>
       items.where((todo) => !isDoneOn(todo, day)).length;
 
-  /// Spunta o toglie la spunta a un todo singolo.
-  ///
-  /// Sta qui dal 18/09 col resto della ricorrenza: la usava solo questo percorso e
-  /// la riga dell'elenco, e il file del provider ha un tetto di righe.
-  Future<void> toggleTodo(String id) async {
-    final indice = todos.indexWhere((todo) => todo.id == id);
-    if (indice < 0) return;
-
-    await updateTodo(
-        todos[indice].copyWith(completed: !todos[indice].completed));
-  }
-
   /// Spunta un todo per un giorno: un ricorrente segna **solo** quell'occorrenza
   /// (la serie resta), uno singolo cambia stato. Una regola sola per tutti i
   /// punti del calendario che spuntano un todo (striscia del giorno, sezione del
@@ -127,7 +115,6 @@ extension TodoRecurrence on TodoProvider {
     } else {
       doneDays?[todoId]?.remove(millis);
     }
-    // Le finestre invece no: quello che e' fatto cambia cosa si vede nelle griglie.
-    dopoScritturaEsterna();
+    occorrenzaAggiornata();
   }
 }

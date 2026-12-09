@@ -31,7 +31,7 @@ class ToccoDelMese extends StatefulWidget {
     required this.child,
   });
 
-  final MonthGridGeometry geometria;
+  final MonthGridGeometry Function() geometria;
   final ValueChanged<DateTime> onDaySelected;
   final ValueChanged<DateTime> onOpenDay;
   final Widget Function(BuildContext context, int? premuto) child;
@@ -46,10 +46,12 @@ class _ToccoDelMeseState extends State<ToccoDelMese> {
 
   /// Dove il dito si è appoggiato: serve a spegnere la tinta quando si scorre.
   Offset? _partenza;
+  DateTime? _giornoPremuto;
 
   /// Vero se il dito si è mosso oltre il passo del tocco: allora il rilascio
   /// **non** seleziona (era uno scorrimento).
   bool _mosso = false;
+  final Set<int> _puntatori = {};
 
   void _spegni() {
     if (_premuto != null) setState(() => _premuto = null);
@@ -57,42 +59,55 @@ class _ToccoDelMeseState extends State<ToccoDelMese> {
 
   @override
   Widget build(BuildContext context) {
-    final geometria = widget.geometria;
+    final soglia =
+        MediaQuery.maybeGestureSettingsOf(context)?.touchSlop ?? kTouchSlop;
 
     return Listener(
       behavior: HitTestBehavior.opaque,
       onPointerDown: (evento) {
+        _puntatori.add(evento.pointer);
+        if (_puntatori.length != 1) {
+          _partenza = null;
+          _spegni();
+          return;
+        }
         _partenza = evento.localPosition;
         _mosso = false;
-        final giorno = geometria.giornoSotto(evento.localPosition);
+        final geometria = widget.geometria();
+        final giorno =
+            _giornoPremuto = geometria.giornoSotto(evento.localPosition);
         if (giorno == null) return;
         setState(() => _premuto = geometria.indiceDi(giorno));
       },
       onPointerMove: (evento) {
         final partenza = _partenza;
         if (partenza == null || _mosso) return;
-        if ((evento.localPosition - partenza).distance <= kTouchSlop) return;
+        if ((evento.localPosition - partenza).distance <= soglia) return;
         _mosso = true;
         _spegni();
       },
-      onPointerUp: (_) {
+      onPointerUp: (evento) {
+        _puntatori.remove(evento.pointer);
         final partenza = _partenza;
         _partenza = null;
         _spegni();
         if (_mosso || partenza == null) return;
 
-        final giorno = geometria.giornoSotto(partenza);
+        final giorno = _giornoPremuto;
         if (giorno != null) widget.onDaySelected(giorno);
       },
-      onPointerCancel: (_) {
+      onPointerCancel: (evento) {
+        _puntatori.remove(evento.pointer);
         _partenza = null;
         _spegni();
       },
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onLongPressStart: (dettagli) {
-          final giorno = geometria.giornoSotto(dettagli.localPosition);
+          if (_partenza == null || _mosso) return;
+          final giorno = _giornoPremuto;
           if (giorno == null) return;
+          _partenza = null;
           tickFeedback();
           widget.onOpenDay(giorno);
         },

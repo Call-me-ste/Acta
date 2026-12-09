@@ -9,7 +9,6 @@ import 'package:planner/features/filters/filtro_condiviso_controller.dart';
 import 'package:planner/features/palette/palette_controller.dart';
 import 'package:planner/features/settings/app_settings_controller.dart';
 import 'package:planner/features/todos/todo_provider.dart';
-import 'package:planner/features/todos/todo_recurrence.dart';
 import 'package:planner/features/todos/todo_selection.dart';
 import 'package:planner/theme/color_resolver.dart';
 import 'package:planner/ui/mobile/agenda_event_box.dart';

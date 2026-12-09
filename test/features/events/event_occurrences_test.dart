@@ -60,6 +60,29 @@ void main() {
     expect(provider.occurrencesForDate(DateTime(2026, 9, 21)), hasLength(1));
   });
 
+  test('una vista riusa le occorrenze già lette dal mese entro i suoi limiti',
+      () async {
+    final primo = DateTime(2026, 9, 14);
+    final secondo = DateTime(2026, 9, 15);
+    final terzo = DateTime(2026, 9, 16);
+    await provider.addEvent(
+      title: 'Riunione',
+      start: DateTime(2026, 9, 14, 8),
+      end: DateTime(2026, 9, 14, 9),
+      recurrenceRule: 'FREQ=DAILY',
+    );
+    final mese = provider.occurrencesBetween(primo, DateTime(2026, 10));
+    final giorno = provider.occurrencesBetween(secondo, terzo);
+    expect(giorno.single, same(mese[1]));
+    await provider.addEvent(
+      title: 'Da fare',
+      start: DateTime(2026, 9, 15, 11),
+      end: DateTime(2026, 9, 15, 12),
+    );
+    expect(provider.occurrencesBetween(secondo, terzo).map((o) => o.title),
+        ['Riunione', 'Da fare']);
+  });
+
   test('il giorno mostra le sue occorrenze, e solo le sue', () async {
     await provider.addEvent(
       title: 'Una volta',

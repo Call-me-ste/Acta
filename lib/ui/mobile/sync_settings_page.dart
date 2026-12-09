@@ -3,9 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../features/notes/note_attachment_store.dart';
+import '../../features/settings/app_settings_controller.dart';
 import '../../features/sync/sync_controller.dart';
 import '../shared/opzioni_avanzate.dart';
 import '../shared/motion.dart';
+import '../shared/settings_icon.dart';
 import 'note_attachment_recovery.dart';
 
 part 'drive_backup_tile.dart';
@@ -47,6 +49,7 @@ class SyncSettingsPage extends StatelessWidget {
               ),
             const SizedBox(height: 16),
             const _PrivacyNote(),
+            if (controller.isSupported) const _DriveReminderPreference(),
             if (controller.isSignedIn) ...[
               const SizedBox(height: 16),
               OpzioniAvanzate(
@@ -70,6 +73,24 @@ class SyncSettingsPage extends StatelessWidget {
   }
 }
 
+class _DriveReminderPreference extends StatelessWidget {
+  const _DriveReminderPreference();
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<AppSettingsController?>();
+    if (settings == null) return const SizedBox.shrink();
+    return SwitchListTile(
+      secondary: const SettingsIcon(
+          Icons.notifications_outlined, SettingsIconTone.avvisi),
+      title: const Text('Promemoria Drive'),
+      subtitle: const Text('Dopo 3 giorni senza sincronizzazione'),
+      value: settings.driveReminderEnabled,
+      onChanged: settings.setDriveReminderEnabled,
+    );
+  }
+}
+
 class _DriveCard extends StatelessWidget {
   const _DriveCard({required this.controller});
 
@@ -87,7 +108,7 @@ class _DriveCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.cloud_outlined),
+                const SettingsIcon(Icons.cloud_outlined, SettingsIconTone.dati),
                 const SizedBox(width: 12),
                 Expanded(
                     child: Text('Google Drive',

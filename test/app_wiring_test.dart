@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:planner/ui/app_shell.dart';
 import 'package:planner/ui/shared/view_push_switcher.dart';
+import 'package:planner/ui/shared/view_push_switcher_view.dart';
 import 'package:planner/core/database/database_service.dart';
 import 'package:planner/core/sync/sync_service.dart';
 import 'package:planner/core/sync/unconfigured_sync_auth.dart';
+import 'package:planner/dev/stress_data.dart';
 import 'package:planner/features/events/event_provider.dart';
 import 'package:planner/features/notes/note_provider.dart';
 import 'package:planner/features/notes/note_selection.dart';
+import 'package:planner/features/notifications/notification_settings_controller.dart';
 import 'package:planner/features/palette/palette_controller.dart';
 import 'package:planner/features/settings/app_settings_controller.dart';
 import 'package:planner/features/sync/sync_controller.dart';
@@ -18,6 +22,12 @@ import 'package:planner/features/filters/filtro_condiviso_controller.dart';
 import 'package:planner/features/todos/todo_provider.dart';
 import 'package:planner/features/todos/todo_selection.dart';
 import 'package:planner/features/todos/todo_filter_controller.dart';
+import 'package:planner/ui/mobile/agenda_page.dart';
+import 'package:planner/ui/mobile/bottom_bar.dart';
+import 'package:planner/ui/mobile/calendar_page.dart';
+import 'package:planner/ui/mobile/notes_page.dart';
+import 'package:planner/ui/mobile/settings_page.dart';
+import 'package:planner/ui/mobile/todo_page.dart';
 
 import 'support/finders.dart';
 
@@ -46,8 +56,12 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
+          Provider.value(value: db),
           ChangeNotifierProvider.value(value: settings),
           ChangeNotifierProvider.value(value: palettes),
+          ChangeNotifierProvider(
+            create: (_) => NotificationSettingsController(db.settings)..load(),
+          ),
           ChangeNotifierProvider(create: (_) => EventProvider(db)),
           ChangeNotifierProvider(create: (_) => TodoProvider(db)),
           ChangeNotifierProvider(create: (_) => SelezioneDeiTodo()),
@@ -120,6 +134,94 @@ void main() {
     expect(find.text('Niente in programma'), findsOneWidget);
   });
 
+  testWidgets('cambi rapidi fra tutte le schede con 2350 impegni e 250 note',
+      (tester) async {
+    await StressData.load(db, from: DateTime.now());
+    final note = NoteProvider(db);
+    for (var i = 0; i < 250; i++) {
+      await note.addNote(title: 'Nota $i', content: 'Contenuto di prova $i');
+    }
+    note.dispose();
+    await pumpApp(tester);
+    final barra = find.byType(BottomBar);
+    final pagine = [
+      NotesPage,
+      TodoPage,
+      CalendarPage,
+      AgendaPage,
+      SettingsPage,
+    ];
+    final elementi = <int, Element>{};
+    for (final arrivo in [4, 3, 2, 1, 0]) {
+      for (final indice in [3, 1, 4, 0, 2, 4, 1, arrivo]) {
+        final bounds = tester.getRect(barra);
+        await tester.tapAt(Offset(
+          bounds.left + bounds.width * (indice + .5) / pagine.length,
+          bounds.bottom - 34,
+        ));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(tester.widget<BottomBar>(barra).index, indice);
+        expect(tester.takeException(), isNull);
+        final elemento = tester.element(
+          find.byType(pagine[indice], skipOffstage: false),
+        );
+        expect(elemento, same(elementi.putIfAbsent(indice, () => elemento)));
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(pagine[arrivo]), findsOneWidget);
+      expect(tester.binding.transientCallbackCount, 0);
+    }
+  });
+
+  for (final (screen, margins, scale, expected) in [
+    (
+      const Size(320, 560),
+      const FakeViewPadding(left: 20, right: 20, top: 36, bottom: 30),
+      .55,
+      .85
+    ),
+    (
+      const Size(400, 640),
+      const FakeViewPadding(left: 48, right: 32, top: 40, bottom: 36),
+      3.2,
+      2.0
+    ),
+    (
+      const Size(680, 335),
+      const FakeViewPadding(left: 50, right: 22, top: 24, bottom: 22),
+      1.65,
+      1.65
+    ),
+  ]) {
+    testWidgets('app utilizzabile con schermo $screen e scala $scale',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = screen;
+      tester.view.padding = margins;
+      tester.view.viewPadding = margins;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpApp(tester);
+
+      final calendar = tester.element(calendarFinder);
+      final media = MediaQuery.of(calendar);
+      expect(media.size.width, screen.width - margins.left - margins.right);
+      expect(media.textScaler.scale(16), closeTo(16 * expected, .01));
+      expect(tester.getTopLeft(calendarFinder).dx,
+          greaterThanOrEqualTo(margins.left));
+      expect(tester.takeException(), isNull);
+
+      for (final tab in ['To do', 'Note', 'Agenda', 'Impostazioni']) {
+        final button = find.byKey(ValueKey('barra-$tab'));
+        expect(button.hitTestable(), findsOneWidget);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: tab);
+      }
+    });
+  }
+
   testWidgets('an event stored in SQLite reaches the agenda', (tester) async {
     // L'evento è "oggi alle 9": la finestra dell'agenda parte da oggi, quindi
     // la data non può essere scritta fissa — a mezzanotte il test cambierebbe
@@ -149,9 +251,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 40));
     final notes = find.ancestor(
       of: find.byKey(const ValueKey('cerca-note')),
-      matching: find.byType(FractionalTranslation),
+      matching: find.byType(SpostamentoScheda),
     );
-    expect(tester.widget<FractionalTranslation>(notes.first).translation.dx,
+    expect(
+        tester
+            .renderObject<RenderFractionalTranslation>(notes.first)
+            .translation
+            .dx,
         isNot(0));
 
     await tester.tap(find.text('Agenda'));
@@ -163,10 +269,14 @@ void main() {
     expect(find.text('Niente in programma'), findsOneWidget);
     final agenda = find.ancestor(
       of: find.text('Niente in programma'),
-      matching: find.byType(FractionalTranslation),
+      matching: find.byType(SpostamentoScheda),
     );
     expect(
-        tester.widget<FractionalTranslation>(agenda.first).translation.dx, 0);
+        tester
+            .renderObject<RenderFractionalTranslation>(agenda.first)
+            .translation
+            .dx,
+        0);
     expect(tester.takeException(), isNull);
   });
 }

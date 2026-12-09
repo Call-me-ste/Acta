@@ -89,27 +89,41 @@ class ClusterBadge extends StatelessWidget {
             color: sfondo,
             borderRadius: BorderRadius.circular(AppRadius.bar),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (eventi > 0)
-                Text(
-                  '+$eventi',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontSize: AppType.micro,
-                    fontWeight: FontWeight.w500,
-                    height: 1.15,
+          child: LayoutBuilder(builder: (context, constraints) {
+            final conto = '+$eventi';
+            final scala = MediaQuery.textScalerOf(context);
+            final larghezzaEventi =
+                eventi == 0 ? 0.0 : scala.scale(AppType.micro) * conto.length;
+            final larghezzaTodo = todos.isEmpty ? 0.0 : 22.0;
+            final distanza = eventi > 0 && todos.isNotEmpty ? AppSpacing.xs : 0;
+            if (larghezzaEventi + larghezzaTodo + distanza >
+                constraints.maxWidth) {
+              return Icon(Icons.more_horiz,
+                  size: constraints.maxWidth.clamp(0.0, 15.0),
+                  color: theme.colorScheme.onSurfaceVariant);
+            }
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (eventi > 0)
+                  Text(
+                    conto,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: AppType.micro,
+                      fontWeight: FontWeight.w500,
+                      height: 1.15,
+                    ),
                   ),
-                ),
-              if (eventi > 0 && todos.isNotEmpty)
-                const SizedBox(width: AppSpacing.xs),
-              if (todos.isNotEmpty) _pallinoTodo(context, todos),
-              if (eventi == 0 && todos.isEmpty)
-                Icon(Icons.more_horiz,
-                    size: 15, color: theme.colorScheme.onSurfaceVariant),
-            ],
-          ),
+                if (eventi > 0 && todos.isNotEmpty)
+                  const SizedBox(width: AppSpacing.xs),
+                if (todos.isNotEmpty) _pallinoTodo(context, todos),
+                if (eventi == 0 && todos.isEmpty)
+                  Icon(Icons.more_horiz,
+                      size: 15, color: theme.colorScheme.onSurfaceVariant),
+              ],
+            );
+          }),
         ),
       ),
     );

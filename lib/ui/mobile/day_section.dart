@@ -64,10 +64,9 @@ class DaySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final visibili = [
-      for (final todo in todos)
-        if (filtro.passaTodo(todo)) todo,
-    ];
+    final visibili = modo == TodoInCalendario.compatta
+        ? filtro.filtraTodo(todos)
+        : const <Todo>[];
 
     return Column(
       children: [
@@ -87,12 +86,11 @@ class DaySection extends StatelessWidget {
               // «Pieni» ognuno mostra i suoi. Si **legge** (non si ascolta):
               // l'ascolto e' della pagina, e la chiave della memoria contiene la
               // generazione dei dati.
-              todos: [
-                for (final todo in context.read<TodoProvider>().todosForDate(
-                      giorno,
-                    ))
-                  if (filtro.passaTodo(todo)) todo,
-              ],
+              todos: modo == TodoInCalendario.pieni
+                  ? filtro.filtraTodo(
+                      context.read<TodoProvider>().todosForDate(giorno),
+                    )
+                  : const [],
               pieno: modo == TodoInCalendario.pieni,
               now: DateTime.now(),
               onPreviousDay: onPreviousDay,

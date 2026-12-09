@@ -196,7 +196,7 @@ class NotificationActions {
         sound: todo.reminderSound ?? impostazioni.suona,
         quiet: quiet,
         itemDate: target.date,
-        hasTime: todo.startMinutes != null,
+        hasTime: todo.firstTime != null,
         location: todo.location,
       );
     }

@@ -16,6 +16,7 @@ import 'time_format_row.dart';
 import 'todo_in_calendar_row.dart';
 import 'updates_page.dart';
 import '../shared/settings_section.dart';
+import '../shared/settings_icon.dart';
 
 /// Le impostazioni: **com'è fatta** l'app (aspetto) e cosa fa (sincronizzazione;
 /// più avanti notifiche e backup).
@@ -29,90 +30,95 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sections = [
+      const SettingsSection(
+        title: 'Aspetto',
+        children: [
+          _ThemeModeSelector(),
+          _ColoreRow(),
+          TimeFormatRow(),
+        ],
+      ),
+      SettingsSection(
+        title: 'Organizzazione',
+        children: [
+          const CategorieRow(),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const SettingsIcon(
+                Icons.flag_outlined, SettingsIconTone.organizzazione),
+            title: const Text('Priorità'),
+            subtitle: const Text('I colori dei quattro livelli'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _apri(context, const PriorityPage()),
+          ),
+          const TodoInCalendarRow(),
+        ],
+      ),
+      const SettingsSection(
+        title: 'Avvisi',
+        children: [NotificheRow()],
+      ),
+      SettingsSection(
+        title: 'Dati e backup',
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const SettingsIcon(
+                Icons.settings_backup_restore, SettingsIconTone.dati),
+            title: const Text('Copie di sicurezza'),
+            subtitle: const Text('Backup, Google Drive e recupero'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _apri(context, const BackupPage()),
+          ),
+          ListTile(
+            key: const ValueKey('impostazioni-importa-eventi'),
+            contentPadding: EdgeInsets.zero,
+            leading: const SettingsIcon(
+                Icons.event_available_outlined, SettingsIconTone.dati),
+            title: const Text('Importa eventi'),
+            subtitle: const Text('Dal calendario del telefono, una volta sola'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _apri(context, const ImportEventsPage()),
+          ),
+        ],
+      ),
+      SettingsSection(
+        title: 'App',
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const SettingsIcon(
+                Icons.system_update_alt, SettingsIconTone.app),
+            title: const Text('Aggiornamenti'),
+            subtitle: const Text('Controlla la versione e leggi le novità'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _apri(context, const UpdatesPage()),
+          ),
+        ],
+      ),
+      // I comandi di prova esistono solo nella build di test: con quello
+      // che si compra `devTools` è una costante falsa e la sezione (con le
+      // sue stringhe) non entra nel binario.
+      if (devTools)
+        const SettingsSection(
+          title: 'Dati di prova',
+          children: [DemoSection()],
+        ),
+      // Le preferenze meno usate restano in fondo, in un pannello chiuso.
+      const AvanzateSection(),
+    ];
     return Scaffold(
       appBar: AppBar(toolbarHeight: 0, elevation: 0),
-      body: ListView(
+      body: ListView.builder(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.l,
           AppSpacing.s,
           AppSpacing.l,
           AppSpacing.xl,
         ),
-        children: [
-          const SettingsSection(
-            title: 'Aspetto',
-            children: [
-              _ThemeModeSelector(),
-              _ColoreRow(),
-              TimeFormatRow(),
-            ],
-          ),
-          SettingsSection(
-            title: 'Organizzazione',
-            children: [
-              const CategorieRow(),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.flag_outlined),
-                title: const Text('Priorità'),
-                subtitle: const Text('I colori dei quattro livelli'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _apri(context, const PriorityPage()),
-              ),
-              const TodoInCalendarRow(),
-            ],
-          ),
-          const SettingsSection(
-            title: 'Avvisi',
-            children: [NotificheRow()],
-          ),
-          SettingsSection(
-            title: 'Dati e backup',
-            children: [
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.settings_backup_restore),
-                title: const Text('Copie di sicurezza'),
-                subtitle: const Text('Backup, Google Drive e recupero'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _apri(context, const BackupPage()),
-              ),
-              ListTile(
-                key: const ValueKey('impostazioni-importa-eventi'),
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.event_available_outlined),
-                title: const Text('Importa eventi'),
-                subtitle:
-                    const Text('Dal calendario del telefono, una volta sola'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _apri(context, const ImportEventsPage()),
-              ),
-            ],
-          ),
-          SettingsSection(
-            title: 'App',
-            children: [
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.system_update_alt),
-                title: const Text('Aggiornamenti'),
-                subtitle: const Text('Controlla la versione e leggi le novità'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _apri(context, const UpdatesPage()),
-              ),
-            ],
-          ),
-          // I comandi di prova esistono solo nella build di test: con quello
-          // che si compra `devTools` è una costante falsa e la sezione (con le
-          // sue stringhe) non entra nel binario.
-          if (devTools)
-            const SettingsSection(
-              title: 'Dati di prova',
-              children: [DemoSection()],
-            ),
-          // Le preferenze meno usate restano in fondo, in un pannello chiuso.
-          const AvanzateSection(),
-        ],
+        itemCount: sections.length,
+        itemBuilder: (_, index) => sections[index],
       ),
     );
   }

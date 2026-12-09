@@ -6,6 +6,7 @@ import 'package:planner/features/filters/filtro_condiviso.dart';
 import 'package:planner/features/todos/todo_hidden.dart';
 import 'package:planner/features/todos/todo_provider.dart';
 import 'package:planner/features/todos/todo_recurrence.dart';
+import 'package:planner/features/todos/todo_windows.dart';
 
 /// La finestra della griglia del mese: era il pezzo che stava dentro il `build`
 /// della vista (e che chiedeva i todo un giorno per volta). Qui si prova senza
@@ -123,5 +124,34 @@ void main() {
       end: DateTime(2026, 9, 14, 17),
     );
     expect(finestra(DateTime(2026, 9, 14)).needsMoreLine, isTrue);
+  });
+
+  test('le spunte mantengono le finestre calde e aggiornano le righe giuste',
+      () async {
+    final primo = DateTime(2026, 9, 14);
+    final secondo = DateTime(2026, 9, 15);
+    await todos.addTodo(title: 'Singolo', dueDate: primo);
+    await todos.addTodo(
+      title: 'Serie',
+      dueDate: primo,
+      recurrenceRule: 'FREQ=DAILY',
+    );
+    final singolo = todos.todos.firstWhere((todo) => todo.title == 'Singolo');
+    final serie = todos.todos.firstWhere((todo) => todo.title == 'Serie');
+    final (inizio, fine) = MonthWindow.windowOf(primo);
+    final finestra = todos.todosByDay(inizio, fine);
+    final giornoIntatto = finestra[secondo];
+
+    await todos.toggleTodo(singolo.id);
+    await todos.toggleForDay(serie, primo);
+    expect(todos.todosByDay(inizio, fine), same(finestra));
+    expect(todos.todosForDate(secondo), same(giornoIntatto));
+    expect(todos.countOpenOn(todos.todosForDate(primo), primo), 0);
+    expect(todos.countOpenOn(todos.todosForDate(secondo), secondo), 1);
+
+    await todos.toggleTodo(singolo.id);
+    await todos.toggleForDay(serie, primo);
+    expect(todos.todosByDay(inizio, fine), same(finestra));
+    expect(todos.countOpenOn(todos.todosForDate(primo), primo), 2);
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 /// Una scheda del cambio vista: spostamento, offstage, ticker, sfondo, tocchi e
 /// semantica. Estratta da `ViewPushSwitcher` per tenere quel file sotto le 300
@@ -39,21 +40,79 @@ class VistaSpostata extends StatelessWidget {
             ignoring: !attiva,
             child: ExcludeSemantics(
               excluding: !attiva,
-              child: RepaintBoundary(child: child),
+              child: child,
             ),
           ),
         ),
       ),
     );
     final direction = Directionality.of(context) == TextDirection.rtl ? -1 : 1;
-    Widget move(BuildContext context, Widget? child) => FractionalTranslation(
-          translation: Offset(direction * position(), 0),
-          child: child,
-        );
-    return ListenableBuilder(
-      listenable: clock ?? kAlwaysCompleteAnimation,
-      builder: move,
-      child: surface,
+    return SpostamentoScheda(
+      clock: clock,
+      posizione: () => Offset(direction * position(), 0),
+      child: RepaintBoundary(child: surface),
     );
+  }
+}
+
+/// Sposta il livello già dipinto. I tick aggiornano il paint e l'hit test
+/// senza ricostruire i widget delle schede in movimento.
+class SpostamentoScheda extends SingleChildRenderObjectWidget {
+  const SpostamentoScheda({
+    super.key,
+    required this.clock,
+    required this.posizione,
+    required super.child,
+  });
+
+  final Listenable? clock;
+  final Offset Function() posizione;
+
+  @override
+  RenderFractionalTranslation createRenderObject(BuildContext context) =>
+      RenderSpostamentoScheda(clock, posizione);
+
+  @override
+  void updateRenderObject(
+      BuildContext context, covariant RenderSpostamentoScheda renderObject) {
+    renderObject.aggiorna(clock, posizione);
+  }
+}
+
+class RenderSpostamentoScheda extends RenderFractionalTranslation {
+  RenderSpostamentoScheda(this._clock, this._posizione)
+      : super(translation: _posizione());
+
+  Listenable? _clock;
+  Offset Function() _posizione;
+
+  void aggiorna(Listenable? clock, Offset Function() posizione) {
+    if (_clock != clock) {
+      if (attached) _clock?.removeListener(_tick);
+      _clock = clock;
+      if (attached) _clock?.addListener(_tick);
+    }
+    _posizione = posizione;
+    _tick();
+  }
+
+  void _tick() => translation = _posizione();
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _clock?.addListener(_tick);
+    _tick();
+  }
+
+  @override
+  void detach() {
+    _clock?.removeListener(_tick);
+    super.detach();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (translation.dx.abs() < 1) super.paint(context, offset);
   }
 }

@@ -46,7 +46,7 @@ object AgendaWidgetRenderer {
     fun disegna(context: Context, prefs: SharedPreferences, id: Int): RemoteViews {
         val colori = WidgetKit.colori(context, prefs)
         val vista = RemoteViews(context.packageName, R.layout.widget_agenda)
-        val (larghezza, _) = WidgetMeseNuovoRenderer.misura(context, id, 340, 340)
+        val (larghezza, altezza) = WidgetMeseNuovoRenderer.misura(context, id, 340, 340)
         val contenuto = larghezza - 2 * PAD
         val scelto = WidgetDayStato.scelto(prefs, id)
         val oggi = WidgetPayload.dataOggi(prefs)
@@ -92,6 +92,13 @@ object AgendaWidgetRenderer {
 
         val completo = WidgetPayload.leggiGiorno(prefs, scelto)
         val eventiRighe = completo?.righe?.filter { !it.isTodo }.orEmpty()
+        val mode = WidgetKit.todoMode(prefs, id)
+        val todoRighe = completo?.righe?.filter { it.isTodo }.orEmpty()
+        val aperto = WidgetKit.todoAperto(prefs, id)
+        val haTodo = mode != TodoMode.NESSUNO && todoRighe.isNotEmpty()
+        val conBarra = haTodo && mode == TodoMode.COMPATTI
+        val areaRighe = altezza - 2 * PAD - 34 - CELLA_ALTEZZA - 7
+        val capacita = ((areaRighe - if (conBarra) 36 else 0) / 42).coerceIn(1, 3)
         vista.removeAllViews(R.id.agenda_eventi)
         if (eventiRighe.isEmpty()) {
             if (completo == null) {
@@ -107,7 +114,7 @@ object AgendaWidgetRenderer {
                         ),
                     )
                 } else {
-                    anteprime.take(3).forEach { a ->
+                    anteprime.take(capacita).forEach { a ->
                         vista.addView(
                             R.id.agenda_eventi,
                             WidgetMeseNuovoRenderer.rigaAnteprima(
@@ -126,7 +133,7 @@ object AgendaWidgetRenderer {
                 )
             }
         } else {
-            eventiRighe.take(3).forEachIndexed { indice, riga ->
+            eventiRighe.take(capacita).forEachIndexed { indice, riga ->
                 vista.addView(
                     R.id.agenda_eventi,
                     WidgetMeseNuovoRenderer.rigaEvento(
@@ -136,16 +143,11 @@ object AgendaWidgetRenderer {
             }
         }
 
-        val mode = WidgetKit.todoMode(prefs, id)
-        val todoRighe = completo?.righe?.filter { it.isTodo }.orEmpty()
-        val aperto = WidgetKit.todoAperto(prefs, id)
-        val haTodo = mode != TodoMode.NESSUNO && todoRighe.isNotEmpty()
-
-        WidgetKit.setVisibile(vista, R.id.agenda_todo_barra, haTodo && mode == TodoMode.COMPATTI)
+        WidgetKit.setVisibile(vista, R.id.agenda_todo_barra, conBarra)
         WidgetKit.setVisibile(
             vista,
             R.id.agenda_eventi,
-            mode != TodoMode.ESTESI && !(mode == TodoMode.COMPATTI && aperto),
+            !(conBarra && aperto),
         )
         WidgetKit.setVisibile(
             vista,
@@ -154,7 +156,7 @@ object AgendaWidgetRenderer {
         )
         vista.setViewPadding(
             R.id.agenda_eventi, 0, 0, 0,
-            if (mode == TodoMode.COMPATTI && haTodo && !aperto) WidgetText.px(context, 36) else 0,
+            if (conBarra) WidgetText.px(context, 36) else 0,
         )
         vista.setInt(R.id.agenda_todo_righe, "setBackgroundColor", colori.sfondo)
         vista.removeAllViews(R.id.agenda_todo_righe)
@@ -174,7 +176,7 @@ object AgendaWidgetRenderer {
                 pendenteTodo(context, id),
             )
             if (aperto) {
-                todoRighe.take(3).forEach { riga ->
+                todoRighe.take(capacita).forEach { riga ->
                     vista.addView(
                         R.id.agenda_todo_righe,
                         WidgetMeseNuovoRenderer.rigaTodo(context, riga, scelto, contenuto, colori),
@@ -183,7 +185,8 @@ object AgendaWidgetRenderer {
             }
         } else {
             vista.removeAllViews(R.id.agenda_eventi)
-            eventiRighe.take(2).forEachIndexed { indice, riga ->
+            val eventiVisibili = eventiRighe.take(minOf(2, capacita - 1))
+            eventiVisibili.forEachIndexed { indice, riga ->
                 vista.addView(
                     R.id.agenda_eventi,
                     WidgetMeseNuovoRenderer.rigaEvento(
@@ -191,20 +194,7 @@ object AgendaWidgetRenderer {
                     ),
                 )
             }
-            if (eventiRighe.isEmpty() && completo == null) {
-                val meseFuori = WidgetPayload.leggiMese(prefs, WidgetPayload.annoMese(scelto))
-                meseFuori?.giorni?.firstOrNull { it.data == scelto }?.anteprime
-                    ?.take(2)?.forEach { a ->
-                        vista.addView(
-                            R.id.agenda_eventi,
-                            WidgetMeseNuovoRenderer.rigaAnteprima(
-                                context, a.titolo, a.colore, a.coloreScuro, scelto,
-                                contenuto, colori,
-                            ),
-                        )
-                    }
-            }
-            todoRighe.take(2).forEach { riga ->
+            todoRighe.take(minOf(2, capacita - eventiVisibili.size)).forEach { riga ->
                 vista.addView(
                     R.id.agenda_eventi,
                     WidgetMeseNuovoRenderer.rigaTodo(context, riga, scelto, contenuto, colori),

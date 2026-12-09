@@ -69,7 +69,6 @@ class _CalendarPageState extends State<CalendarPage> {
         todos: context.read<TodoProvider>(),
         focusedDay: _focusedDay,
         selectedDay: _selectedDay,
-        filtro: filtroAttuale(context),
       );
     });
 
@@ -249,7 +248,9 @@ class _CalendarPageState extends State<CalendarPage> {
         return DaySection(
           day: _selectedDay,
           filtro: filtro,
-          todos: context.read<TodoProvider>().todosForDate(_selectedDay),
+          todos: modo == TodoInCalendario.compatta
+              ? context.read<TodoProvider>().todosForDate(_selectedDay)
+              : const [],
           modo: modo,
           occurrencesOf: (giorno) =>
               filtro.filtraEventi(events.occurrencesForDate(giorno)),

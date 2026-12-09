@@ -97,7 +97,7 @@ void main() {
     expect(find.text('Disattivato'), findsOneWidget);
     expect(find.text('Stile degli avvisi'), findsOneWidget);
     expect(find.textContaining('senza orario alle 09:00'), findsOneWidget);
-    expect(find.textContaining('15 minuti prima'), findsOneWidget);
+    expect(find.textContaining("all'ora esatta"), findsNWidgets(2));
     expect(find.text('Opzioni avanzate'), findsNothing);
     expect(find.text('Ore silenziose'), findsNothing);
   });

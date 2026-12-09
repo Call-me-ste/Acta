@@ -140,123 +140,136 @@ class _NotesPageState extends State<NotesPage> {
     final note = _memo.visible;
     final pinnedHeader = note.firstOrNull?.pinned ?? false;
 
-    return Scaffold(
-      appBar: AppBar(toolbarHeight: 0, elevation: 0),
-      body: Column(
-        children: [
-          if (selezione.attiva)
-            NoteSelectionBar(visibili: [for (final n in note) n.id])
-          else ...[
-            PageHeader(
-              title: 'Note',
-              actions: [
-                PopupMenuButton<NoteOrdine>(
-                  popUpAnimationStyle: menuMotion(context),
-                  key: const ValueKey('ordina-note'),
-                  tooltip: 'Ordina note',
-                  icon: const Icon(Icons.sort),
-                  initialValue: _ordine,
-                  onSelected: (valore) => setState(() => _ordine = valore),
-                  itemBuilder: (context) => [
-                    for (final voce in NoteOrdine.values)
-                      CheckedPopupMenuItem(
-                        key: ValueKey('ordine-${voce.name}'),
-                        value: voce,
-                        checked: _ordine == voce,
-                        child: Text(voce.label),
-                      ),
-                  ],
-                ),
-                IconButton(
-                  key: const ValueKey('crea'),
-                  tooltip: 'Crea',
-                  onPressed: _mostraCrea,
-                  icon: const Icon(Icons.add),
-                ),
+    final controlli = <Widget>[
+      if (selezione.attiva)
+        NoteSelectionBar(visibili: [for (final n in note) n.id])
+      else ...[
+        PageHeader(
+          title: 'Note',
+          actions: [
+            PopupMenuButton<NoteOrdine>(
+              popUpAnimationStyle: menuMotion(context),
+              key: const ValueKey('ordina-note'),
+              tooltip: 'Ordina note',
+              icon: const Icon(Icons.sort),
+              initialValue: _ordine,
+              onSelected: (valore) => setState(() => _ordine = valore),
+              itemBuilder: (context) => [
+                for (final voce in NoteOrdine.values)
+                  CheckedPopupMenuItem(
+                    key: ValueKey('ordine-${voce.name}'),
+                    value: voce,
+                    checked: _ordine == voce,
+                    child: Text(voce.label),
+                  ),
               ],
             ),
-            NoteSearchField(
-              controller: _ricerca,
-              onChanged: (_) => setState(() {}),
-            ),
-            NoteFoldersBar(
-              folders: provider.folders,
-              selected: _filtro,
-              onSelected: (valore) => setState(() => _filtro = valore),
-              onLongPress: (folder) =>
-                  gestisciCartella(context, provider, folder),
-              onAll: _apriCartelle,
-            ),
-            const SizedBox(height: AppSpacing.s),
-            NoteTagsBar(
-              tags: _memo.tags,
-              selected: _tag,
-              onSelected: (tag) => setState(() => _tag = tag),
-              onAll: _apriTag,
+            IconButton(
+              key: const ValueKey('crea'),
+              tooltip: 'Crea',
+              onPressed: _mostraCrea,
+              icon: const Icon(Icons.add),
             ),
           ],
-          Expanded(
-            child: note.isEmpty
-                ? EmptyState(
-                    icon: Icons.edit_note_outlined,
-                    message: _messaggioVuoto(query),
-                    action: query.isEmpty && _filtro != 'senza'
-                        ? TextButton.icon(
-                            onPressed: _nuova,
-                            icon: const Icon(Icons.add),
-                            label: const Text('Nuova nota'),
-                          )
-                        : null,
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.only(
-                      top: AppSpacing.xs,
-                      bottom: AppSpacing.xl,
-                    ),
-                    itemCount: note.length + (pinnedHeader ? 1 : 0),
-                    itemBuilder: (context, indice) {
-                      if (pinnedHeader && indice == 0) {
-                        return Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.page,
-                            AppSpacing.m,
-                            AppSpacing.page,
-                            AppSpacing.xs,
-                          ),
-                          child: Text(
-                            'Fissate',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(
-                                  letterSpacing: 0.6,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                          ),
+        ),
+        NoteSearchField(
+          controller: _ricerca,
+          onChanged: (_) => setState(() {}),
+        ),
+        NoteFoldersBar(
+          folders: provider.folders,
+          selected: _filtro,
+          onSelected: (valore) => setState(() => _filtro = valore),
+          onLongPress: (folder) => gestisciCartella(context, provider, folder),
+          onAll: _apriCartelle,
+        ),
+        const SizedBox(height: AppSpacing.s),
+        NoteTagsBar(
+          tags: _memo.tags,
+          selected: _tag,
+          onSelected: (tag) => setState(() => _tag = tag),
+          onAll: _apriTag,
+        ),
+      ],
+    ];
+    return Scaffold(
+      appBar: AppBar(toolbarHeight: 0, elevation: 0),
+      body: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          children: [
+            if (constraints.maxHeight < 320)
+              ConstrainedBox(
+                constraints:
+                    BoxConstraints(maxHeight: constraints.maxHeight * .6),
+                child: SingleChildScrollView(
+                  child: Column(children: controlli),
+                ),
+              )
+            else
+              ...controlli,
+            Expanded(
+              child: note.isEmpty
+                  ? EmptyState(
+                      icon: Icons.edit_note_outlined,
+                      message: _messaggioVuoto(query),
+                      action: query.isEmpty && _filtro != 'senza'
+                          ? TextButton.icon(
+                              onPressed: _nuova,
+                              icon: const Icon(Icons.add),
+                              label: const Text('Nuova nota'),
+                            )
+                          : null,
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.only(
+                        top: AppSpacing.xs,
+                        bottom: AppSpacing.xl,
+                      ),
+                      itemCount: note.length + (pinnedHeader ? 1 : 0),
+                      itemBuilder: (context, indice) {
+                        if (pinnedHeader && indice == 0) {
+                          return Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.page,
+                              AppSpacing.m,
+                              AppSpacing.page,
+                              AppSpacing.xs,
+                            ),
+                            child: Text(
+                              'Fissate',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    letterSpacing: 0.6,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
+                          );
+                        }
+                        final n = note[pinnedHeader ? indice - 1 : indice];
+                        return NoteRow(
+                          note: n,
+                          folder: _cartellaDi(n, provider.folders),
+                          selectionMode: selezione.attiva,
+                          selected: selezione.contiene(n.id),
+                          onTap: () => selezione.attiva
+                              ? selezione.inverti(n.id)
+                              : _apri(n),
+                          onLongPress: () => selezione.apri(n.id),
+                          onPin: () =>
+                              context.read<NoteProvider>().togglePinned(n),
+                          onDelete: () =>
+                              context.read<NoteProvider>().deleteNote(n.id),
+                          onToggleSelected: () => selezione.inverti(n.id),
                         );
-                      }
-                      final n = note[pinnedHeader ? indice - 1 : indice];
-                      return NoteRow(
-                        note: n,
-                        folder: _cartellaDi(n, provider.folders),
-                        selectionMode: selezione.attiva,
-                        selected: selezione.contiene(n.id),
-                        onTap: () => selezione.attiva
-                            ? selezione.inverti(n.id)
-                            : _apri(n),
-                        onLongPress: () => selezione.apri(n.id),
-                        onPin: () =>
-                            context.read<NoteProvider>().togglePinned(n),
-                        onDelete: () =>
-                            context.read<NoteProvider>().deleteNote(n.id),
-                        onToggleSelected: () => selezione.inverti(n.id),
-                      );
-                    },
-                  ),
-          ),
-        ],
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

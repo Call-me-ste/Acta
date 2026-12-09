@@ -38,14 +38,13 @@ String leadPhrase(int minutes) {
 /// capo mentre «Ripetizione» restava su una riga sola. Il foglio, dove c'è
 /// spazio, usa ancora la frase intera.
 String reminderSummary(List<int>? leads, int defaultMinutes) {
-  if (leads == null) {
-    return defaultMinutes <= 0
-        ? "All'ora esatta"
-        : '${leadLabel(defaultMinutes)} prima';
-  }
-  if (leads.isEmpty) return 'Nessun promemoria';
-  if (leads.length == 1 && leads.single == 0) return "All'ora esatta";
-  return '${leads.map(leadLabel).join(' e ')} prima';
+  final scelti = leads ?? [defaultMinutes];
+  if (scelti.isEmpty) return 'Nessun promemoria';
+  return [
+    if (scelti.contains(0)) "All'ora esatta",
+    for (final minuti in scelti)
+      if (minuti > 0) '${leadLabel(minuti)} prima',
+  ].join(' · ');
 }
 
 /// Il foglio del promemoria: predefinito, nessuno, oppure gli anticipi scelti.
@@ -56,6 +55,7 @@ Future<ReminderChoice?> scegliPromemoria(
   required bool? sound,
   required String defaultSound,
   String? fixedReminderTime,
+  String? exactTime,
 }) {
   return showActaSheet<ReminderChoice>(
     context: context,
@@ -70,6 +70,7 @@ Future<ReminderChoice?> scegliPromemoria(
       sound: sound,
       defaultSound: defaultSound,
       fixedReminderTime: fixedReminderTime,
+      exactTime: exactTime,
     ),
   );
 }
@@ -81,6 +82,7 @@ class _ReminderSheet extends StatefulWidget {
     required this.sound,
     required this.defaultSound,
     this.fixedReminderTime,
+    this.exactTime,
   });
 
   final List<int>? leads;
@@ -88,6 +90,7 @@ class _ReminderSheet extends StatefulWidget {
   final bool? sound;
   final String defaultSound;
   final String? fixedReminderTime;
+  final String? exactTime;
 
   @override
   State<_ReminderSheet> createState() => _ReminderSheetState();
@@ -97,11 +100,23 @@ class _ReminderSheetState extends State<_ReminderSheet> {
   late List<int>? _leads = widget.leads;
   late bool? _sound = widget.sound;
 
-  bool get _predefinito =>
-      _leads == null ||
-      (widget.fixedReminderTime != null && _leads!.isNotEmpty);
+  int get _default =>
+      widget.fixedReminderTime == null ? widget.defaultMinutes : 0;
 
-  List<int> get _scelti => _leads ?? const [];
+  List<int> get _scelti {
+    final leads = _leads;
+    if (leads == null) return [_default];
+    if (widget.fixedReminderTime != null && leads.isNotEmpty) return const [0];
+    return leads;
+  }
+
+  void _salvaScelte(Set<int> scelti) {
+    setState(() {
+      _leads = scelti.length == 1 && scelti.contains(_default)
+          ? null
+          : (scelti.toList()..sort());
+    });
+  }
 
   void _toggle(int minuti, bool acceso) {
     final prossimi = {..._scelti};
@@ -110,18 +125,18 @@ class _ReminderSheetState extends State<_ReminderSheet> {
     } else {
       prossimi.remove(minuti);
     }
-    setState(() => _leads = (prossimi.toList()..sort()));
+    _salvaScelte(prossimi);
   }
 
   Future<void> _aggiungiPersonalizzato() async {
-    final minuti = TextEditingController();
+    var minuti = '';
     final scelto = await showActaDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Minuti prima'),
         content: TextField(
           key: const ValueKey('anticipo-personalizzato'),
-          controller: minuti,
+          onChanged: (valore) => minuti = valore,
           keyboardType: TextInputType.number,
           autofocus: true,
           decoration: const InputDecoration(
@@ -135,7 +150,7 @@ class _ReminderSheetState extends State<_ReminderSheet> {
           ),
           FilledButton(
             onPressed: () {
-              final valore = int.tryParse(minuti.text.trim());
+              final valore = int.tryParse(minuti.trim());
               if (valore == null ||
                   valore < 1 ||
                   valore > maxReminderLeadMinutes) {
@@ -149,99 +164,87 @@ class _ReminderSheetState extends State<_ReminderSheet> {
       ),
     );
     if (scelto == null || !mounted) return;
-    setState(() => _leads = ({..._scelti, scelto}.toList()..sort()));
+    _salvaScelte({..._scelti, scelto});
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tutti = {...standardLeads, ..._scelti}.toList()..sort();
+    final fissa = widget.fixedReminderTime;
+    final tutti = fissa == null
+        ? ({0, _default, ...standardLeads, ..._scelti}.toList()..sort())
+        : const [0];
+    final righe = <Widget>[
+      for (final minuti in tutti)
+        CheckboxListTile(
+          key: ValueKey('anticipo-$minuti'),
+          contentPadding: EdgeInsets.zero,
+          value: _scelti.contains(minuti),
+          onChanged: (on) => _toggle(minuti, on ?? false),
+          title: Text(fissa ??
+              (minuti == 0 ? "All'ora esatta" : '${leadPhrase(minuti)} prima')),
+          subtitle: minuti == 0 && fissa == null && widget.exactTime != null
+              ? Text(widget.exactTime!)
+              : null,
+        ),
+      if (fissa == null)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.add),
+          title: const Text('Minuti personalizzati…'),
+          onTap: _aggiungiPersonalizzato,
+        ),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Nessun promemoria'),
+        onTap: _scelti.isEmpty ? null : () => _salvaScelte({}),
+      ),
+    ];
 
     return SafeArea(
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.l,
-            0,
-            AppSpacing.l,
-            AppSpacing.l,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Promemoria', style: theme.textTheme.titleMedium),
-              const SizedBox(height: AppSpacing.s),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Predefinito'),
-                subtitle: Text(
-                  widget.fixedReminderTime ??
-                      (widget.defaultMinutes <= 0
-                          ? "All'ora esatta"
-                          : '${leadPhrase(widget.defaultMinutes)} prima'),
-                ),
-                trailing: _predefinito
-                    ? Icon(Icons.check_circle, color: theme.colorScheme.primary)
-                    : null,
-                onTap: () => setState(() => _leads = null),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.l,
+          0,
+          AppSpacing.l,
+          AppSpacing.l,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Promemoria', style: theme.textTheme.titleMedium),
+            const SizedBox(height: AppSpacing.s),
+            Flexible(
+              child: ListView.builder(
+                key: const ValueKey('elenco-promemoria'),
+                shrinkWrap: true,
+                itemCount: righe.length,
+                itemBuilder: (_, indice) => righe[indice],
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Nessun promemoria'),
-                trailing: _leads != null && _leads!.isEmpty
-                    ? Icon(Icons.check_circle, color: theme.colorScheme.primary)
-                    : null,
-                onTap: () => setState(() => _leads = const []),
-              ),
-              const Divider(height: AppSpacing.xl),
-              if (widget.fixedReminderTime == null)
-                ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  initiallyExpanded: _scelti.isNotEmpty,
-                  title: const Text('Personalizza'),
-                  subtitle: _scelti.isEmpty
-                      ? null
-                      : Text(reminderSummary(_leads, widget.defaultMinutes)),
-                  children: [
-                    for (final minuti in tutti)
-                      CheckboxListTile(
-                        key: ValueKey('anticipo-$minuti'),
-                        contentPadding: EdgeInsets.zero,
-                        value: _scelti.contains(minuti),
-                        onChanged: (on) => _toggle(minuti, on ?? false),
-                        title: Text(minuti == 0
-                            ? "All'ora esatta"
-                            : '${leadPhrase(minuti)} prima'),
-                      ),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.add),
-                      title: const Text('Minuti personalizzati…'),
-                      onTap: _aggiungiPersonalizzato,
-                    ),
-                  ],
-                ),
-              PickerTile(
-                icon: Icons.volume_up_outlined,
-                label: 'Suono',
-                value: soundSummary(_sound, widget.defaultSound),
-                onTap: () async {
-                  final choice = await scegliSuono(context,
-                      sound: _sound, defaultSound: widget.defaultSound);
-                  if (choice != null && mounted) {
-                    setState(() => _sound = choice.sound);
-                  }
-                },
-              ),
-              const SizedBox(height: AppSpacing.s),
-              FilledButton(
-                onPressed: () =>
-                    Navigator.pop(context, ReminderChoice(_leads, _sound)),
-                child: const Text('Fatto'),
-              ),
-            ],
-          ),
+            ),
+            PickerTile(
+              icon: Icons.volume_up_outlined,
+              label: 'Suono',
+              value: soundSummary(_sound, widget.defaultSound),
+              onTap: () async {
+                final choice = await scegliSuono(
+                  context,
+                  sound: _sound,
+                  defaultSound: widget.defaultSound,
+                );
+                if (choice != null && mounted) {
+                  setState(() => _sound = choice.sound);
+                }
+              },
+            ),
+            const SizedBox(height: AppSpacing.s),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.pop(context, ReminderChoice(_leads, _sound)),
+              child: const Text('Fatto'),
+            ),
+          ],
         ),
       ),
     );

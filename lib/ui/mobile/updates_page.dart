@@ -164,6 +164,17 @@ class _ReleaseNotes extends StatelessWidget {
   final List<String> notes;
 
   static const installed = [
+    'Eventi e To do avvisano all’ora prevista. Una To do con la sola scadenza usa quell’ora e puoi aggiungere anticipi mantenendo l’ora esatta.',
+    'Il Mese apre più rapidamente dopo un aggiornamento dei dati e scorre meglio nei giorni con molti impegni.',
+    'Nella vista Mese le anteprime restano visibili quando selezioni un altro giorno.',
+    'Cambi di scheda più leggeri. Le celle del mese seguono il dito anche durante gli swipe ravvicinati.',
+    'Puoi ridimensionare i widget grandi in verticale. Le Impostazioni usano icone a colori e Drive ha un promemoria facoltativo.',
+    'Il Calendario gestisce i gesti interrotti o ravvicinati e mantiene leggibili le intestazioni su schermi stretti.',
+    'Nella vista Mese estesa leggi le anteprime di eventi e To do, con le emoji delle categorie quando c’è spazio.',
+    'Il ridimensionamento del Mese alleggerisce il lavoro della griglia e degli impegni durante il gesto.',
+    'Nella vista Mese le celle seguono il dito e le settimane si distinguono con fondi stondati nella vista estesa.',
+    'L’interfaccia rispetta i margini dello schermo e mantiene il testo tra l’85% e il 200%.',
+    'Nel widget Mese e agenda lo spazio sotto la data si adatta agli impegni del giorno.',
     'I widget tornano a oggi dopo dieci minuti di inattività e al cambio di giorno.',
     'Puoi togliere la spunta a una singola occorrenza di un To do ricorrente dal Calendario o dal dettaglio.',
     'Il modulo di creazione scorre anche quando la tastiera lascia poco spazio.',

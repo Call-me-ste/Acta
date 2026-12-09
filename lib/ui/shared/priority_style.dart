@@ -22,7 +22,9 @@ String priorityLabel(int priority) => priorityLabels[clampPriority(priority)];
 /// azzurro, giallo, arancione, rosso), non dal tema: il tema cambia con la
 /// palette, mentre "urgente e' rosso" deve restare vero comunque.
 Color priorityColor(BuildContext context, int priority) {
-  final colors = context.watch<AppSettingsController>().priorityColors;
+  final colors = context.select<AppSettingsController, List<String>>(
+    (settings) => settings.priorityColors,
+  );
   return priorityColorFrom(colors, priority);
 }
 

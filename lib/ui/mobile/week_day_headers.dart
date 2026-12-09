@@ -90,6 +90,8 @@ class WeekDayHeaders extends StatelessWidget {
                     Text(
                       giornoBreve(day.weekday),
                       style: Theme.of(context).textTheme.labelSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     // Il giorno selezionato: cerchio pieno, come nella vista

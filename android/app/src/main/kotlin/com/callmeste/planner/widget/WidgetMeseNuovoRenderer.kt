@@ -167,13 +167,19 @@ object WidgetMeseNuovoRenderer {
         vista.setInt(R.id.mese_radice, "setBackgroundColor", colori.sfondo)
 
         val contenuto = larghezza - 2 * PAD_4X4
-        val sinistra = (contenuto * 0.34f).toInt()
+        val sinistra = (contenuto * 0.36f).toInt()
         val destra = (contenuto - sinistra - 8).coerceAtLeast(80)
-        val pesoTestata = 0.53f
-        val altezzaTestata = ((altezza - 2 * PAD_4X4 - 7 - 34) * pesoTestata).toInt()
-        val altezzaGriglia = (altezzaTestata - 22 - 12 - 1).coerceAtLeast(60)
-        val riga = altezzaGriglia / 6
+        // Come in widget_mese_grande.xml: la griglia ha sempre sei righe da 18 dp.
+        val altezzaTestata = 143
+        val riga = (altezzaTestata - 22 - 12 - 1) / 6
+        val areaSottoTestata = altezza - 2 * PAD_4X4 - altezzaTestata - 7
+        val compatto = areaSottoTestata < 34 + 36 + 42
+        val areaRighe = areaSottoTestata - if (compatto) 0 else 34
         val cella = destra / 7
+        WidgetKit.setVisibile(vista, R.id.mese_testata_giorno, !compatto)
+        WidgetKit.setVisibile(vista, R.id.mese_eyebrow, !compatto)
+        WidgetKit.setVisibile(vista, R.id.mese_conteggio, !compatto)
+        WidgetKit.setVisibile(vista, R.id.mese_comandi_compatti, compatto)
 
         val pubblicati = WidgetPayload.mesiPubblicati(prefs)
         val annoMese = WidgetMeseStato.vista(prefs, id)
@@ -251,6 +257,10 @@ object WidgetMeseNuovoRenderer {
         )
         vista.setImageViewBitmap(R.id.mese_nuovo, piu(context, 26, colori))
         vista.setOnClickPendingIntent(R.id.mese_nuovo, WidgetKit.nuovoEvento(context, scelto))
+        if (compatto) {
+            vista.setImageViewBitmap(R.id.mese_nuovo_compatto, piu(context, 26, colori))
+            vista.setOnClickPendingIntent(R.id.mese_nuovo_compatto, WidgetKit.nuovoEvento(context, scelto))
+        }
         vista.setOnClickPendingIntent(R.id.mese_giorno_titolo, WidgetKit.apriGiorno(context, scelto))
         vista.setOnClickPendingIntent(R.id.mese_giorno_numero, WidgetKit.apriGiorno(context, scelto))
         vista.setOnClickPendingIntent(R.id.mese_giorno_nome, WidgetKit.apriGiorno(context, scelto))
@@ -275,6 +285,13 @@ object WidgetMeseNuovoRenderer {
         )
         WidgetKit.setVisibile(vista, R.id.mese_nota, false)
 
+        val mode = WidgetKit.todoMode(prefs, id)
+        val todoRighe = completo?.righe?.filter { it.isTodo }.orEmpty()
+        val aperto = WidgetKit.todoAperto(prefs, id)
+        val haTodo = mode != TodoMode.NESSUNO && todoRighe.isNotEmpty()
+        val barraInFondo = haTodo && mode == TodoMode.COMPATTI && !compatto
+        val mostraTodo = haTodo && mode == TodoMode.COMPATTI && aperto
+        val capacita = ((areaRighe - if (barraInFondo) 36 else 0) / 42).coerceAtLeast(1)
         val eventiRighe = completo?.righe?.filter { !it.isTodo }.orEmpty()
         vista.removeAllViews(R.id.mese_eventi)
         if (eventiRighe.isEmpty()) {
@@ -291,7 +308,7 @@ object WidgetMeseNuovoRenderer {
                         ),
                     )
                 } else {
-                    anteprime.take(2).forEach { a ->
+                    anteprime.take(minOf(2, capacita)).forEach { a ->
                         vista.addView(
                             R.id.mese_eventi,
                             rigaAnteprima(
@@ -308,7 +325,7 @@ object WidgetMeseNuovoRenderer {
                 )
             }
         } else {
-            eventiRighe.take(2).forEachIndexed { indice, riga ->
+            eventiRighe.take(minOf(2, capacita)).forEachIndexed { indice, riga ->
                 vista.addView(
                     R.id.mese_eventi,
                     rigaEvento(context, riga, scelto, contenuto, colori, indice, id),
@@ -316,28 +333,16 @@ object WidgetMeseNuovoRenderer {
             }
         }
 
-        val mode = WidgetKit.todoMode(prefs, id)
-        val todoRighe = completo?.righe?.filter { it.isTodo }.orEmpty()
-        val aperto = WidgetKit.todoAperto(prefs, id)
-        val haTodo = mode != TodoMode.NESSUNO && todoRighe.isNotEmpty()
-
         // Compatta: barra fissa in fondo. Aperta, i To do prendono il posto
         // degli eventi (lo spazio è quello, non si sovrappone niente).
         // Estesa: niente barra, eventi e To do nella stessa lista.
-        WidgetKit.setVisibile(vista, R.id.mese_todo_barra, haTodo && mode == TodoMode.COMPATTI)
-        WidgetKit.setVisibile(
-            vista,
-            R.id.mese_eventi,
-            mode != TodoMode.ESTESI && !(mode == TodoMode.COMPATTI && aperto),
-        )
-        WidgetKit.setVisibile(
-            vista,
-            R.id.mese_todo_righe,
-            haTodo && mode == TodoMode.COMPATTI && aperto,
-        )
+        WidgetKit.setVisibile(vista, R.id.mese_todo_barra, barraInFondo)
+        WidgetKit.setVisibile(vista, R.id.mese_eventi, !mostraTodo)
+        WidgetKit.setVisibile(vista, R.id.mese_todo_righe, mostraTodo)
+        WidgetKit.setVisibile(vista, R.id.mese_todo_compatto, compatto && haTodo && mode == TodoMode.COMPATTI)
         vista.setViewPadding(
             R.id.mese_eventi, 0, 0, 0,
-            if (mode == TodoMode.COMPATTI && haTodo && !aperto) WidgetText.px(context, 36) else 0,
+            if (barraInFondo) WidgetText.px(context, 36) else 0,
         )
         vista.setInt(R.id.mese_todo_righe, "setBackgroundColor", colori.sfondo)
         vista.removeAllViews(R.id.mese_todo_righe)
@@ -345,19 +350,30 @@ object WidgetMeseNuovoRenderer {
 
         if (mode == TodoMode.COMPATTI) {
             val azione = if (aperto) "Nascondi" else "Mostra"
-            vista.setImageViewBitmap(
-                R.id.mese_todo_barra,
-                barraTodo(
-                    context, contenuto, todoRighe.size, azione, aperto,
-                    colori, WidgetKit.bordo(context, prefs),
-                ),
-            )
+            val idComando = if (compatto) R.id.mese_todo_compatto else R.id.mese_todo_barra
+            if (compatto) {
+                WidgetText.scrivi(
+                    context, vista, idComando, if (aperto) "Eventi" else "To do",
+                    sp = 12.5f, peso = WidgetText.SEMIBOLD, colore = colori.accento,
+                    larghezzaDp = (sinistra - 36).coerceAtLeast(1), altezzaDp = 36,
+                    align = Paint.Align.CENTER,
+                )
+            } else {
+                vista.setImageViewBitmap(
+                    idComando,
+                    barraTodo(
+                        context, contenuto, todoRighe.size, azione, aperto,
+                        colori, WidgetKit.bordo(context, prefs),
+                    ),
+                )
+            }
+            vista.setContentDescription(idComando, "$azione To do del giorno")
             vista.setOnClickPendingIntent(
-                R.id.mese_todo_barra,
+                idComando,
                 pendenteTodo(context, id, WidgetMeseRenderer.Variante.MESE_4X4),
             )
             if (aperto) {
-                todoRighe.take(3).forEach { riga ->
+                todoRighe.take(minOf(3, capacita)).forEach { riga ->
                     vista.addView(
                         R.id.mese_todo_righe,
                         rigaTodo(context, riga, scelto, contenuto, colori),
@@ -365,28 +381,16 @@ object WidgetMeseNuovoRenderer {
                 }
             }
         } else {
-            // Estesa: 1 evento + 2 To do entrano nell'area del 4x4.
+            // Una riga resta disponibile per i To do anche nel formato minimo.
             vista.removeAllViews(R.id.mese_eventi)
-            eventiRighe.take(1).forEachIndexed { indice, riga ->
+            val eventiVisibili = if (capacita > 1) eventiRighe.take(1) else emptyList()
+            eventiVisibili.forEachIndexed { indice, riga ->
                 vista.addView(
                     R.id.mese_eventi,
                     rigaEvento(context, riga, scelto, contenuto, colori, indice, id),
                 )
             }
-            if (eventiRighe.isEmpty() && completo == null) {
-                val meseFuori = WidgetPayload.leggiMese(prefs, WidgetPayload.annoMese(scelto))
-                meseFuori?.giorni?.firstOrNull { it.data == scelto }?.anteprime
-                    ?.take(1)?.forEach { a ->
-                        vista.addView(
-                            R.id.mese_eventi,
-                            rigaAnteprima(
-                                context, a.titolo, a.colore, a.coloreScuro, scelto,
-                                contenuto, colori,
-                            ),
-                        )
-                    }
-            }
-            todoRighe.take(2).forEach { riga ->
+            todoRighe.take(minOf(2, capacita - eventiVisibili.size)).forEach { riga ->
                 vista.addView(
                     R.id.mese_eventi,
                     rigaTodo(context, riga, scelto, contenuto, colori),

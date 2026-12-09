@@ -15,16 +15,29 @@ import '../../theme/color_resolver.dart';
 /// delle palette, chiedono il colore e basta. Cambiare palette si vede subito
 /// ovunque perché tutti passano da qui.
 Palette activePalette(BuildContext context) {
-  final settings = context.watch<AppSettingsController>();
-  return context.watch<PaletteController>().resolve(settings.activePaletteId);
+  final id = context.select<AppSettingsController, String>(
+    (settings) => settings.activePaletteId,
+  );
+  return context.select<PaletteController, Palette>(
+    (palettes) => palettes.resolve(id),
+  );
 }
 
 /// Il colore di un'occorrenza: l'hex scelto a mano vince sull'indice nella
 /// palette, e in tema scuro la tinta si schiarisce.
 Color occurrenceColor(BuildContext context, EventOccurrence occurrence) {
+  return occurrenceColorFor(
+    activePalette(context),
+    Theme.of(context).brightness,
+    occurrence,
+  );
+}
+
+Color occurrenceColorFor(
+    Palette palette, Brightness brightness, EventOccurrence occurrence) {
   return ColorResolver.elementColor(
-    palette: activePalette(context),
-    brightness: Theme.of(context).brightness,
+    palette: palette,
+    brightness: brightness,
     index: occurrence.colorIndex,
     customHex: occurrence.event.colorHex,
   );

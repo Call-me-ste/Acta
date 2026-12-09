@@ -144,30 +144,6 @@ List<TextPainter> nomiDeiGiorni(MonthGridGeometry geometria, TextStyle stile) {
   ];
 }
 
-/// Lo stile del numero, interpolato fra «non scelto» e «scelto»: è quello che
-/// faceva `AnimatedDefaultTextStyle`, fatto a mano perché colore e peso devono
-/// seguire l'evidenza del cerchio.
-TextStyle stileDelNumero({
-  required TextStyle base,
-  required ColorScheme scheme,
-  required bool oggi,
-  required bool fuori,
-  required double evidenza,
-}) {
-  TextStyle mira({required bool scelto}) => base.copyWith(
-        color: scelto
-            ? scheme.onPrimaryFixed
-            : fuori
-                ? scheme.onSurfaceVariant.withValues(alpha: 0.45)
-                : scheme.onSurface,
-        decoration: oggi && !scelto ? TextDecoration.underline : null,
-        decorationColor: scheme.onSurface,
-        fontWeight: oggi || scelto ? FontWeight.w600 : FontWeight.w500,
-      );
-
-  return TextStyle.lerp(mira(scelto: false), mira(scelto: true), evidenza)!;
-}
-
 /// Un testo misurato. Con [larghezzaMassima] il paragrafo si limita a quella
 /// larghezza (ed è così che il numero si taglia quando non ci sta: col font dei
 /// test, che ha glifi larghi un em, due cifre dentro i 30 px non ci stanno).
@@ -192,7 +168,6 @@ GiornoPronto preparaGiorno({
   required int indice,
   required DateTime giorno,
   required DateTime mese,
-  required DateTime selezione,
   required DateTime oggi,
   required StiliDelMese stili,
   required ColorScheme scheme,
@@ -200,13 +175,10 @@ GiornoPronto preparaGiorno({
   required Map<DateTime, int> todoCounts,
   required Color Function(EventOccurrence evento) coloreEvento,
   required double larghezzaNumero,
-  double? evidenza,
 }) {
   final chiave = dateOnly(giorno);
   final fuori = chiave.month != mese.month || chiave.year != mese.year;
-  final scelto = chiave == dateOnly(selezione);
   final proprioOggi = chiave == dateOnly(oggi);
-  final valore = evidenza ?? (scelto ? 1.0 : 0.0);
 
   final eventi = fuori
       ? const <EventOccurrence>[]
@@ -218,16 +190,17 @@ GiornoPronto preparaGiorno({
     indice: indice,
     numero: misura(
       '${giorno.day}',
-      stileDelNumero(
-        base: stili.numero,
-        scheme: scheme,
-        oggi: proprioOggi,
-        fuori: fuori,
-        evidenza: valore,
+      stili.numero.copyWith(
+        color: fuori
+            ? scheme.onSurfaceVariant.withValues(alpha: 0.45)
+            : scheme.onSurface,
+        decoration: proprioOggi ? TextDecoration.underline : null,
+        decorationColor: scheme.onSurface,
+        fontWeight: proprioOggi ? FontWeight.w600 : FontWeight.w500,
       ),
       larghezzaMassima: larghezzaNumero,
     ),
-    evidenza: valore,
+    evidenza: 0,
     barre: [
       for (final evento in eventi.take(barreMassime)) coloreEvento(evento),
     ],

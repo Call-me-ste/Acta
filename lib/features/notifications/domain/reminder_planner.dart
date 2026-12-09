@@ -159,8 +159,10 @@ List<ScheduledReminder> planReminders(
             rangeEnd: DateTime(fine.year, fine.month,
                 fine.day + 2 + maxReminderLeadMinutes ~/ (24 * 60)),
           );
-    final anticipi = todo.reminderLeads ?? [inputs.todoLead];
-    final ora = todo.startMinutes ?? inputs.todoMinuteOfDay;
+    final oraEsplicita = todo.firstTime;
+    final soloScadenza = todo.startMinutes == null && todo.endMinutes != null;
+    final anticipi = todo.reminderLeads ?? [soloScadenza ? 0 : inputs.todoLead];
+    final ora = oraEsplicita ?? inputs.todoMinuteOfDay;
     for (final giorno in giorni) {
       final scadenzaAvviso = DateTime(
         giorno.year,
@@ -177,7 +179,7 @@ List<ScheduledReminder> planReminders(
           title: todo.title,
           kind: ReminderKind.todo,
           itemDate: scadenzaAvviso,
-          hasTime: todo.startMinutes != null,
+          hasTime: oraEsplicita != null,
           location: todo.location,
           sound: todo.reminderSound,
           lead: lead,

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../features/settings/app_settings_controller.dart';
 import '../shared/motion.dart';
+import '../shared/settings_icon.dart';
 
 class TimeFormatRow extends StatelessWidget {
   const TimeFormatRow({super.key});
@@ -21,7 +22,8 @@ class TimeFormatRow extends StatelessWidget {
     );
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.schedule_outlined),
+      leading:
+          const SettingsIcon(Icons.schedule_outlined, SettingsIconTone.aspetto),
       title: const Text('Formato orario'),
       subtitle: Text(labels[selected]!),
       trailing: const Icon(Icons.chevron_right),

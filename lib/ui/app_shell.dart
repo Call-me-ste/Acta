@@ -65,11 +65,32 @@ class AppShell extends StatelessWidget {
           animationsEnabled ? null : AnimationStyle.noAnimation,
       builder: (context, child) {
         final media = MediaQuery.of(context);
-        return MediaQuery(
-          data: animationsEnabled
-              ? media
-              : media.copyWith(disableAnimations: true),
-          child: child!,
+        final margins = EdgeInsets.only(
+          left: media.padding.left,
+          right: media.padding.right,
+        );
+        return Padding(
+          padding: margins,
+          child: MediaQuery(
+            data: media
+                .removePadding(removeLeft: true, removeRight: true)
+                .copyWith(
+                  size: Size(
+                    (media.size.width - margins.horizontal).clamp(
+                      0.0,
+                      media.size.width,
+                    ),
+                    media.size.height,
+                  ),
+                  textScaler: media.textScaler.clamp(
+                    minScaleFactor: .85,
+                    maxScaleFactor: 2,
+                  ),
+                  disableAnimations:
+                      media.disableAnimations || !animationsEnabled,
+                ),
+            child: child!,
+          ),
         );
       },
       home: const NotificationOpenGuard(

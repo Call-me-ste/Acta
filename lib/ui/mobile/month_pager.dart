@@ -12,10 +12,8 @@ import '../../theme/design_tokens.dart';
 /// segnalazione dell'utente, ed è un difetto che si vede solo provandolo.
 ///
 /// Qui il movimento lo guidiamo noi: il dito sposta le pagine, il rilascio le
-/// assesta con un'animazione nostra, e **nessuno ignora niente**. Le tre pagine
-/// (quella prima, quella che si guarda, quella dopo) sono costruite sempre, con
-/// la chiave del loro mese: la griglia che entra esiste già, e il tocco che
-/// arriva subito dopo trova un albero che non e' stato rifatto.
+/// assesta con un'animazione nostra, con i tocchi abilitati. I mesi ai lati
+/// vengono montati solo quando entrano e restano pronti finché sono vicini.
 class MonthPager extends StatefulWidget {
   const MonthPager({
     super.key,
@@ -73,6 +71,8 @@ class _MonthPagerState extends State<MonthPager>
   /// scorrimento col dito): allora la pagina e' gia' quella giusta e non c'e'
   /// niente da far entrare.
   bool _cambioMio = false;
+  bool _trascinando = false;
+  final Map<DateTime, Widget> _griglieMontate = {};
 
   /// Quanti mesi si tengono pronti: quello che si guarda e **uno per lato**.
   ///
@@ -115,6 +115,11 @@ class _MonthPagerState extends State<MonthPager>
     final cambiato = vecchio.month.year != widget.month.year ||
         vecchio.month.month != widget.month.month;
     if (!cambiato) return;
+    final primo = DateTime(widget.month.year, widget.month.month - _mesiPronti);
+    final ultimo =
+        DateTime(widget.month.year, widget.month.month + _mesiPronti);
+    _griglieMontate
+        .removeWhere((mese, _) => mese.isBefore(primo) || mese.isAfter(ultimo));
 
     // Il cambio viene dallo scorrimento: l'animazione e' appena finita e la
     // pagina e' gia' al suo posto.
@@ -142,6 +147,13 @@ class _MonthPagerState extends State<MonthPager>
   int _scarto(DateTime da, DateTime a) =>
       (a.year - da.year) * 12 + (a.month - da.month);
 
+  void _iniziaTrascinamento(DragStartDetails _) {
+    _trascinando = true;
+    if (!_assesta.isAnimating) return;
+    _assesta.stop();
+    if (_a != 0) _cambiaMese(_a.toInt(), _spostamento - _a);
+  }
+
   void _trascina(DragUpdateDetails dettagli) {
     if (_larghezza == 0) return;
     _assesta.stop();
@@ -152,6 +164,7 @@ class _MonthPagerState extends State<MonthPager>
   }
 
   void _rilascia(DragEndDetails dettagli) {
+    _trascinando = false;
     final velocita = dettagli.velocity.pixelsPerSecond.dx;
     // Si cambia mese se si e' passati **oltre meta' pagina**, o se il dito
     // scorreva deciso: e' la regola che ci si aspetta da una pila di pagine.
@@ -168,7 +181,11 @@ class _MonthPagerState extends State<MonthPager>
     _a = verso.toDouble();
 
     _assesta.duration = widget.animate ? AppMotion.fast : Duration.zero;
-    await _assesta.forward(from: 0);
+    try {
+      await _assesta.forward(from: 0).orCancel;
+    } on TickerCanceled {
+      return;
+    }
     if (!mounted) return;
 
     if (verso == 0) {
@@ -178,8 +195,12 @@ class _MonthPagerState extends State<MonthPager>
 
     // Il mese e' finito fuori schermo: si dice alla vista quale e' adesso, e si
     // riparte da zero — la pagina che era a +1 e' quella a posto adesso.
+    _cambiaMese(verso, 0);
+  }
+
+  void _cambiaMese(int verso, double spostamento) {
     final nuovo = DateTime(widget.month.year, widget.month.month + verso);
-    setState(() => _spostamento = 0);
+    setState(() => _spostamento = spostamento);
     _cambioMio = true;
     widget.onMonthChanged(nuovo);
   }
@@ -192,8 +213,14 @@ class _MonthPagerState extends State<MonthPager>
 
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
+          onHorizontalDragStart: _iniziaTrascinamento,
           onHorizontalDragUpdate: _trascina,
           onHorizontalDragEnd: _rilascia,
+          onHorizontalDragCancel: () {
+            if (!_trascinando) return;
+            _trascinando = false;
+            _assestaVerso(0);
+          },
           child: ClipRect(
             child: Stack(
               children: [
@@ -218,6 +245,10 @@ class _MonthPagerState extends State<MonthPager>
   /// solo quella che entra davvero dal bordo.
   Widget _pagina(int scarto) {
     final mese = DateTime(widget.month.year, widget.month.month + scarto);
+    final visibile = (scarto - _spostamento).abs() < 1;
+    final pagina = visibile
+        ? _griglieMontate[mese] = widget.itemBuilder(context, mese)
+        : _griglieMontate[mese];
     return Positioned(
       key: ValueKey('pagina-${mese.year}-${mese.month}'),
       left: (scarto - _spostamento) * _larghezza,
@@ -228,8 +259,11 @@ class _MonthPagerState extends State<MonthPager>
       // pronte, ogni fotogramma dipingeva 210 celle al posto delle 42 che si
       // vedono (misurato: 7,8 ms di build per fotogramma di scorrimento).
       child: Offstage(
-        offstage: (scarto - _spostamento).abs() >= 1,
-        child: widget.itemBuilder(context, mese),
+        offstage: !visibile,
+        child: TickerMode(
+          enabled: visibile,
+          child: pagina ?? const SizedBox.shrink(),
+        ),
       ),
     );
   }

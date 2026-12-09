@@ -8,6 +8,7 @@ import 'package:planner/features/events/event_provider.dart';
 import 'package:planner/features/categories/category_controller.dart';
 import 'package:planner/features/palette/palette_controller.dart';
 import 'package:planner/features/settings/app_settings_controller.dart';
+import 'package:planner/features/todos/domain/todo.dart';
 import 'package:planner/features/todos/todo_provider.dart';
 import 'package:planner/ui/mobile/item_form.dart';
 import 'package:planner/ui/mobile/item_type.dart';
@@ -86,8 +87,6 @@ void main() {
     // Promemoria su misura: due anticipi, con il suono spento.
     await tester.tap(find.text('Promemoria'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Personalizza'));
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('anticipo-15')));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('anticipo-60')));
@@ -110,7 +109,7 @@ void main() {
     final salvato = db.getEvents().map(Event.fromRow).single;
     expect(salvato.location, 'Via Roma 1');
     expect(salvato.note, 'portare la tessera');
-    expect(salvato.reminderLeads, [15, 60]);
+    expect(salvato.reminderLeads, [0, 15, 60]);
     expect(salvato.reminderSound, isFalse);
   });
 
@@ -139,6 +138,14 @@ void main() {
 
     await tester.tap(find.text('Promemoria'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Nessun promemoria'),
+      120,
+      scrollable: find.descendant(
+        of: find.byKey(const ValueKey('elenco-promemoria')),
+        matching: find.byType(Scrollable),
+      ),
+    );
     await tester.tap(find.text('Nessun promemoria'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.widgetWithText(FilledButton, 'Fatto'));
@@ -157,6 +164,38 @@ void main() {
         reason: 'il suono non è stato toccato');
   });
 
+  testWidgets('la scadenza delle 9 PM rimane selezionata insieme all’anticipo',
+      (tester) async {
+    AppSettingsController(db.settings)
+        .setTimeFormat(TimeFormatPreference.ore12);
+    final giorno = DateTime(2026, 9, 14);
+    await todos.addTodo(
+      title: 'Consegna',
+      dueDate: giorno,
+      endMinutes: 21 * 60,
+    );
+    await apri(
+      tester,
+      ItemForm(type: ItemType.todo, day: giorno, todo: todos.todos.single),
+    );
+    await tester.tap(find.text('Promemoria'));
+    await tester.pumpAndSettle();
+    expect(find.text('Scadenza alle 9:00 PM'), findsOneWidget);
+    final esatta = find.byKey(const ValueKey('anticipo-0'));
+    expect(tester.widget<CheckboxListTile>(esatta).value, isTrue);
+    await tester.tap(find.byKey(const ValueKey('anticipo-15')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<CheckboxListTile>(esatta).value, isTrue);
+    await tester.tap(find.widgetWithText(FilledButton, 'Fatto'));
+    await tester.pumpAndSettle();
+    await salva(tester);
+
+    final salvato = db.getTodos().map(Todo.fromRow).single;
+    expect(salvato.startMinutes, isNull);
+    expect(salvato.endMinutes, 21 * 60);
+    expect(salvato.reminderLeads, [0, 15]);
+  });
+
   testWidgets('si può aggiungere un anticipo personalizzato', (tester) async {
     await apri(
       tester,
@@ -165,9 +204,14 @@ void main() {
 
     await tester.tap(find.text('Promemoria'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Personalizza'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Minuti personalizzati…'));
+    await tester.scrollUntilVisible(
+      find.text('Minuti personalizzati…'),
+      120,
+      scrollable: find.descendant(
+        of: find.byKey(const ValueKey('elenco-promemoria')),
+        matching: find.byType(Scrollable),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Minuti personalizzati…'));
     await tester.pumpAndSettle();
@@ -182,7 +226,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Fatto'));
     await tester.pumpAndSettle();
 
-    expect(find.text('45 min prima'), findsOneWidget);
+    expect(find.text("All'ora esatta · 45 min prima"), findsOneWidget);
   });
 
   testWidgets('Suono si trova nel promemoria', (tester) async {
@@ -194,6 +238,7 @@ void main() {
     expect(find.text('Suono'), findsNothing);
     await tester.tap(find.text('Promemoria'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Suono'));
     expect(find.text('Suono'), findsOneWidget);
   });
 

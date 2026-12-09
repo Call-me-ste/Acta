@@ -107,6 +107,53 @@ void main() {
     );
   });
 
+  testWidgets('un tocco cambia gli impegni senza rifare le anteprime del mese',
+      (tester) async {
+    final primo = DateTime(2026, 9, 14);
+    final secondo = DateTime(2026, 9, 15);
+    for (final (giorno, titolo) in [(primo, 'Visita'), (secondo, 'Riunione')]) {
+      db.insertEvent({
+        'id': titolo,
+        'title': titolo,
+        'start_time':
+            giorno.add(const Duration(hours: 9)).millisecondsSinceEpoch,
+        'end_time':
+            giorno.add(const Duration(hours: 10)).millisecondsSinceEpoch,
+      });
+    }
+    await apri(tester);
+    await tester.dragFrom(
+        cellaDelGiorno(tester, primo).center, const Offset(0, 100));
+    await tester.pumpAndSettle();
+    final prima = disegnoDellaGriglia(tester, primo);
+    final anteprime = prima.anteprime;
+    final griglia = tester.widget(grigliaDelMese(primo));
+    final giornoFermo = prima.geometria.indiceDi(DateTime(2026, 9, 16));
+    expect(anteprime, isNotEmpty);
+
+    await toccaGiorno(tester, secondo);
+    await tester.pump(const Duration(milliseconds: 16));
+    final dopo = disegnoDellaGriglia(tester, primo);
+    expect(dopo.anteprime, same(anteprime));
+    expect(dopo.giorni[giornoFermo], same(prima.giorni[giornoFermo]));
+    expect(dopo.geometria.altezza, prima.geometria.altezza);
+    for (final giorno in [primo, secondo, primo, secondo]) {
+      await toccaGiorno(tester, giorno);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.widget(grigliaDelMese(primo)), same(griglia));
+      expect(disegnoDellaGriglia(tester, primo).anteprime, same(anteprime));
+    }
+    await tester.pumpAndSettle();
+    final lista = find.descendant(
+      of: find.byType(MonthView),
+      matching: find.byType(CustomScrollView),
+    );
+    await tester.drag(lista.first, const Offset(0, -450));
+    await tester.pumpAndSettle();
+    expect(find.text('Riunione'), findsOneWidget);
+    expect(find.text('Visita'), findsNothing);
+  });
+
   testWidgets('tornando a oggi la griglia scorre invece di saltare',
       (tester) async {
     await apri(tester);
@@ -137,5 +184,39 @@ void main() {
 
     await tester.pumpAndSettle();
     expect(offset(tester), 0);
+  });
+
+  testWidgets('una spunta conserva le celle e le anteprime degli altri giorni',
+      (tester) async {
+    final primo = DateTime(2026, 9, 14);
+    final secondo = DateTime(2026, 9, 15);
+    db.insertTodo({
+      'id': 'singolo',
+      'title': 'Spesa',
+      'due_date': primo.millisecondsSinceEpoch,
+    });
+    db.insertEvent({
+      'id': 'evento',
+      'title': 'Visita',
+      'start_time':
+          secondo.add(const Duration(hours: 9)).millisecondsSinceEpoch,
+      'end_time': secondo.add(const Duration(hours: 10)).millisecondsSinceEpoch,
+    });
+    await apri(tester);
+    await tester.dragFrom(
+        cellaDelGiorno(tester, primo).center, const Offset(0, 100));
+    await tester.pumpAndSettle();
+    final prima = disegnoDellaGriglia(tester, primo);
+    final indice = prima.geometria.indiceDi(secondo);
+    expect(prima.giorni[prima.geometria.indiceDi(primo)].badge, isNotNull);
+    expect(prima.anteprime[indice], isNotNull);
+    final provider = tester.element(grigliaDelMese(primo)).read<TodoProvider>();
+    await provider.toggleTodo('singolo');
+    await tester.pump(const Duration(milliseconds: 16));
+
+    final dopo = disegnoDellaGriglia(tester, primo);
+    expect(dopo.giorni[dopo.geometria.indiceDi(primo)].badge, isNull);
+    expect(dopo.giorni[indice], same(prima.giorni[indice]));
+    expect(dopo.anteprime[indice], same(prima.anteprime[indice]));
   });
 }

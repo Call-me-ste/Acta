@@ -62,7 +62,7 @@ class NotificationSettingsController extends ChangeNotifier {
   static const int silenzioDaDefault = 22 * 60;
   static const int silenzioADefault = 7 * 60;
 
-  static const int anticipoEventiDefault = 15;
+  static const int anticipoEventiDefault = 0;
   static const int anticipoTodoDefault = 0;
   static const int oraTodoDefault = 9 * 60;
   static const int oraTuttoIlGiornoDefault = 8 * 60;

@@ -16,6 +16,16 @@ import java.util.TimeZone
 class WidgetMeseTest {
 
     @Test
+    fun `l agenda usa il fondo solo per le righe complete o per gli altri impegni`() {
+        assertEquals(2, WidgetMeseAgenda.capacita(136, 38, 2, 2))
+        assertEquals(1, WidgetMeseAgenda.capacita(136, 38, 3, 3))
+        assertEquals(3, WidgetMeseAgenda.capacita(174, 38, 3, 3))
+        assertEquals(2, WidgetMeseAgenda.capacita(174, 38, 50, 50))
+        assertEquals(0, WidgetMeseAgenda.capacita(95, 42, 3, 3))
+        assertEquals(1, WidgetMeseAgenda.capacita(190, 42, 5, 1))
+    }
+
+    @Test
     fun `la selezione scade dieci minuti dopo l ultimo tocco o quando cambia giorno`() {
         val today = "2026-12-06"
         assertTrue(WidgetDayRefresh.active(today, today, 1_000L, 600_999L))

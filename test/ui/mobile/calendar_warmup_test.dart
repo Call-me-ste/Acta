@@ -85,14 +85,8 @@ void main() {
   testWidgets('all\'apertura le finestre si calcolano una volta sola',
       (tester) async {
     await tester.pumpWidget(harness());
-    // Il precaricamento scalda **due mesi per lato, uno per fotogramma**: si
-    // lascia finire (una passata a vuoto per mese) e **poi** si guarda il conto.
-    // Quello che questo test deve dire e' che il precarico copre tutto — mese,
-    // settimana, giorni e i mesi vicini, che servono alle celle — cosi' nessun
-    // gesto successivo legge il database.
-    for (var i = 0; i < 6; i++) {
-      await tester.pump();
-    }
+    // I mesi adiacenti si preparano dopo le animazioni di apertura.
+    await tester.pumpAndSettle();
     final dopoIlPrimoFotogramma = db.letture;
     expect(
       dopoIlPrimoFotogramma,

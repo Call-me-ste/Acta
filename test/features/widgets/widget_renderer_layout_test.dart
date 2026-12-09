@@ -101,7 +101,6 @@ void main() {
     expect(grandeInfo, contains('android:targetCellWidth="4"'));
     expect(grandeInfo, contains('android:targetCellHeight="4"'));
     expect(grandeInfo, contains('android:configure='));
-    expect(grandeInfo, contains('android:resizeMode="none"'));
 
     final grandeLayout =
         File('android/app/src/main/res/layout/widget_mese_grande.xml')
@@ -126,6 +125,17 @@ void main() {
             .readAsStringSync();
     expect(miniInfo, contains('android:targetCellWidth="2"'));
     expect(miniInfo, contains('android:targetCellHeight="2"'));
+  });
+
+  test('i widget grandi partono da 4x4 e si riducono in verticale', () {
+    for (final name in ['mese_grande', 'oggi', 'todo']) {
+      final info = File('android/app/src/main/res/xml/widget_${name}_info.xml')
+          .readAsStringSync();
+      expect(info, contains('android:targetCellWidth="4"'), reason: name);
+      expect(info, contains('android:targetCellHeight="4"'), reason: name);
+      expect(info, contains('android:resizeMode="vertical"'), reason: name);
+      expect(info, contains('android:minResizeHeight="216dp"'), reason: name);
+    }
   });
 
   test('i To-Do hanno tre modalità e una configurazione con anteprima', () {

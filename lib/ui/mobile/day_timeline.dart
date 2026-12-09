@@ -81,7 +81,7 @@ class DayTimeline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dayStart = DateTime(day.year, day.month, day.day);
-    final placed = DayLayout.place(occurrences, day: day);
+    final placed = DayLayout.forClusters(occurrences, day: day);
     // L'altezza minima scala col testo: un blocco deve poter mostrare il suo
     // contenuto senza tagliarlo.
     final minBlock =

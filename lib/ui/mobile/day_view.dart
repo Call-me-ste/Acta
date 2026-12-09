@@ -108,51 +108,55 @@ class _DayViewState extends State<DayView> {
         if (todo.firstTime == null) todo,
     ];
 
-    // La riga all-day sta FUORI dallo scroll: si apre il giorno e la si vede,
-    // senza andare a cercarla scrorrendo le ore.
-    return Column(
-      children: [
-        // La data che si sta guardando, in cima: era l'unica vista a non dirlo.
-        DayHeader(
-          day: widget.day,
-          onPrevious: widget.onPreviousDay,
-          onNext: widget.onNextDay,
-          onPick: widget.onPickMonth,
-        ),
-        if (allDay.isNotEmpty)
-          _AllDayRow(occurrences: allDay, onTap: widget.onTap),
-        // I todo **senza orario** non stanno "da qualche parte" nella giornata:
-        // stanno con gli eventi di giornata intera, sopra la griglia delle ore,
-        // dove si vedono appena si apre il giorno. Dentro lo scorrimento — in
-        // fondo alle 24 ore — c'erano lo stesso, ma sotto la piega: e' la
-        // segnalazione.
-        if (widget.pieno && senzaOrario.isNotEmpty)
-          _TodoRow(todos: senzaOrario, day: widget.day),
-        Expanded(
-          child: ListView(
-            controller: _controller,
-            padding: const EdgeInsets.only(
-              bottom: AppSpacing.calendarActionsClearance,
-            ),
-            children: [
-              DayTimeline(
-                day: widget.day,
-                occurrences: timed,
-                todos: widget.pieno ? widget.todos : const [],
-                onTodo: (todo) =>
-                    context.read<TodoProvider>().toggleForDay(todo, widget.day),
-                // Fatto in **questo** giorno (per un ricorrente e'
-                // l'occorrenza): la casella resta, sbiadita.
-                isDone: (todo) =>
-                    context.read<TodoProvider>().isDoneOn(todo, widget.day),
-                now: widget.now,
-                onTap: widget.onTap,
-                onOpenTodo: widget.onOpenTodo,
-              ),
-            ],
+    final fasce = [
+      if (allDay.isNotEmpty)
+        _AllDayRow(occurrences: allDay, onTap: widget.onTap),
+      if (widget.pieno && senzaOrario.isNotEmpty)
+        _TodoRow(todos: senzaOrario, day: widget.day),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        children: [
+          // La data che si sta guardando, in cima: era l'unica vista a non dirlo.
+          DayHeader(
+            day: widget.day,
+            onPrevious: widget.onPreviousDay,
+            onNext: widget.onNextDay,
+            onPick: widget.onPickMonth,
           ),
-        ),
-      ],
+          if (fasce.isNotEmpty)
+            ConstrainedBox(
+              constraints:
+                  BoxConstraints(maxHeight: constraints.maxHeight * .4),
+              child: SingleChildScrollView(child: Column(children: fasce)),
+            ),
+          Expanded(
+            child: ListView(
+              controller: _controller,
+              padding: const EdgeInsets.only(
+                bottom: AppSpacing.calendarActionsClearance,
+              ),
+              children: [
+                DayTimeline(
+                  day: widget.day,
+                  occurrences: timed,
+                  todos: widget.pieno ? widget.todos : const [],
+                  onTodo: (todo) => context
+                      .read<TodoProvider>()
+                      .toggleForDay(todo, widget.day),
+                  // Fatto in **questo** giorno (per un ricorrente e'
+                  // l'occorrenza): la casella resta, sbiadita.
+                  isDone: (todo) =>
+                      context.read<TodoProvider>().isDoneOn(todo, widget.day),
+                  now: widget.now,
+                  onTap: widget.onTap,
+                  onOpenTodo: widget.onOpenTodo,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

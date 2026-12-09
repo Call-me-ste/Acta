@@ -64,7 +64,7 @@ class WeekDayColumn extends StatelessWidget {
     final dayStart = DateTime(day.year, day.month, day.day);
     // Gli all-day non entrano: li disegna la fascia sopra la griglia (li ha già
     // separati chi costruisce la colonna).
-    final placed = DayLayout.place(occurrences, day: day);
+    final placed = DayLayout.forClusters(occurrences, day: day);
     final conOrario = [
       for (final todo in todos)
         if (todo.firstTime != null) todo,
@@ -72,7 +72,7 @@ class WeekDayColumn extends StatelessWidget {
 
     // Le due caselle sono **condivise**: eventi e todo entrano nello stesso
     // cluster e il bollino conta il resto. A parità di inizio vince l'ordine
-    // dato — prima gli eventi (già ordinati da `place`), poi i todo.
+    // dato — prima gli eventi, poi i todo.
     final clusters = clusterDi<Object>([
       for (final item in placed)
         (

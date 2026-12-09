@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../features/categories/category_controller.dart';
-import '../../features/settings/app_settings_controller.dart';
+import '../../features/todos/todo_filter.dart';
 import '../../features/todos/todo_entry.dart';
 import '../../features/todos/todo_filter_controller.dart';
 import '../../features/todos/todo_provider.dart';
@@ -10,6 +9,7 @@ import '../../features/todos/todo_selection.dart';
 import '../../theme/design_tokens.dart';
 import '../shared/due_date_label.dart';
 import '../shared/empty_state.dart';
+import '../shared/tab_active.dart';
 import 'item_sheet.dart';
 import 'row_collapse.dart';
 import 'todo_selection_bar.dart';
@@ -36,25 +36,40 @@ class _TodoPageState extends State<TodoPage> {
   /// tempo dell'animazione, poi spariscono. Senza, la chiusura sarebbe un salto.
   String? _chiudo;
 
-  /// La lista dei figli dell'elenco, tenuta in memoria fra una ricostruzione e
-  /// l'altra, con la chiave dei dati che l'hanno prodotta.
-  ///
-  /// Perche': quando entra una rotta (un foglio o una pagina) Flutter
-  /// ricostruisce la pagina **sotto**, e con l'agenda di prova rifare tutte le
-  /// righe costava 10-32 ms di build (misurato). Riusando le **stesse istanze**
-  /// Flutter salta quei sottoalberi (`updateChild` esce subito se il figlio e'
-  /// identico): la ricostruzione torna a costare quasi niente.
-  ///
-  /// La chiave comprende tutto quello che le righe leggono davvero: i dati (id,
-  /// versione, fatto), i filtri, le fasce aperte, il giorno, e le cose che danno
-  /// i colori (palette, priorita', categorie). Senza quelle, cambiare palette
-  /// lascerebbe le righe vecchie.
+  // La generazione cambia con i dati. Le aperture delle fasce aggiornano
+  // solo le righe, senza ripassare tutti i To do ad ogni frame o selezione.
+  (TodoProvider, int, TodoFilter, DateTime)? _chiaveDati;
+  final _scaduti = <TodoEntry>[];
+  final _visibili = <TodoEntry>[];
+  final _completati = <TodoEntry>[];
+  (bool, bool, String?)? _chiaveFasce;
   List<RigaElenco>? _righe;
-  String _chiave = '';
 
-  /// Quanti completati si mostrano: gli ultimi. La storia intera non serve a
-  /// decidere cosa fare adesso.
   static const int _maxCompletati = 10;
+
+  void _aggiornaDati(TodoProvider provider, TodoFilter filtro, DateTime oggi) {
+    final chiave = (provider, provider.generazione, filtro, oggi);
+    if (_chiaveDati == chiave) return;
+    _chiaveDati = chiave;
+    _righe = null;
+    _scaduti.clear();
+    _visibili.clear();
+    _completati.clear();
+    for (final todo in provider.todos) {
+      final voce = TodoEntry.of(todo, provider);
+      final scadenza = voce.due;
+      if (voce.done) {
+        if (_completati.length < _maxCompletati &&
+            filtro.passesCategoriesAndPriorities(todo)) {
+          _completati.add(voce);
+        }
+      } else if (scadenza != null && isOverdue(scadenza, from: oggi)) {
+        _scaduti.add(voce);
+      } else if (filtro.matches(todo, done: false, today: oggi)) {
+        _visibili.add(voce);
+      }
+    }
+  }
 
   /// Apre o chiude una fascia. Chiudendola le prime righe si animano e **dopo** la
   /// lista si aggiorna senza di loro; le altre spariscono subito (non si vedono, e
@@ -82,79 +97,29 @@ class _TodoPageState extends State<TodoPage> {
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.read<TodoProvider>();
+    final filterController = context.read<TodoFilterController>();
     return Scaffold(
       // Intestazione vuota: il nome della sezione e' gia' nella barra di
       // navigazione in basso.
       appBar: AppBar(toolbarHeight: 0, elevation: 0),
-      body: Consumer2<TodoProvider, TodoFilterController>(
-        builder: (context, provider, filterController, _) {
-          final filter = filterController.filter;
-          final oggi = DateTime.now();
-
-          // Cosa legge una riga per disegnarsi: se cambia, la memoria va buttata.
-          final settings = context.watch<AppSettingsController>();
-          final categorie = context.watch<CategoryController>().all;
-
-          final voci = [
-            for (final todo in provider.todos) TodoEntry.of(todo, provider),
-          ];
-          final daFare = [
-            for (final voce in voci)
-              if (!voce.done) voce
-          ];
-          final fatte = [
-            for (final voce in voci)
-              if (voce.done) voce
-          ];
-
-          // Gli scaduti stanno in una fascia sola, in cima, da qualunque vista:
-          // e' la cosa che non si deve perdere.
-          final scaduti = [
-            for (final voce in daFare)
-              if (voce.due != null && isOverdue(voce.due!, from: oggi)) voce,
-          ];
-          // Nell'elenco resta quello che la vista chiede, senza gli scaduti (che
-          // hanno la fascia sopra) e senza i completati (che l'hanno sotto).
-          final visibili = [
-            for (final voce in daFare)
-              if (!(voce.due != null && isOverdue(voce.due!, from: oggi)) &&
-                  filter.matches(voce.todo, done: false, today: oggi))
-                voce,
-          ];
-          // I completati non dipendono dalla vista (riguarda cosa resta da
-          // fare), solo dai filtri fini. Si mostrano in piccolo: gli ultimi,
-          // non la storia.
-          final completati = [
-            for (final voce in fatte)
-              if (filter.passesCategoriesAndPriorities(voce.todo)) voce,
-          ].take(_maxCompletati).toList();
-
+      body: AscoltatoriSeAttivo(
+        notifiers: [provider, filterController],
+        builder: (context) {
+          final now = DateTime.now();
+          _aggiornaDati(
+            provider,
+            filterController.filter,
+            DateTime(now.year, now.month, now.day),
+          );
           final nienteDaMostrare =
-              visibili.isEmpty && scaduti.isEmpty && completati.isEmpty;
-
-          final chiave = [
-            filter.range.name,
-            (filter.categoryIds.toList()..sort()).join(','),
-            (filter.priorities.toList()..sort()).join(','),
-            '$_scadutiAperti/$_completatiAperti',
-            '$_chiudo',
-            settings.activePaletteId,
-            Theme.of(context).brightness.name,
-            settings.priorityColors.join(','),
-            [
-              for (final categoria in categorie)
-                '${categoria.id}:${categoria.version}',
-            ].join(','),
-            '${oggi.year}-${oggi.month}-${oggi.day}',
-            for (final voce in voci)
-              '${voce.todo.id}:${voce.todo.version}:${voce.done}',
-          ].join('|');
-
-          if (_righe == null || _chiave != chiave) {
-            _chiave = chiave;
-            _righe = _vociDellElenco(scaduti, visibili, completati);
+              _visibili.isEmpty && _scaduti.isEmpty && _completati.isEmpty;
+          final fasce = (_scadutiAperti, _completatiAperti, _chiudo);
+          if (_righe == null || _chiaveFasce != fasce) {
+            _chiaveFasce = fasce;
+            _righe = _vociDellElenco(_scaduti, _visibili, _completati);
           }
-
+          final righe = _righe!;
           // Chi e' selezionato: cambia la barra e basta — le righe hanno il loro
           // `Selector`, quindi qui non si ricostruiscono tutte a ogni tocco.
           final selezione = context.watch<SelezioneDeiTodo>();
@@ -168,12 +133,16 @@ class _TodoPageState extends State<TodoPage> {
               if (selezione.attiva)
                 TodoSelectionBar(
                   visibili: [
-                    for (final voce in [...scaduti, ...visibili, ...completati])
+                    for (final voce in [
+                      ..._scaduti,
+                      ..._visibili,
+                      ..._completati
+                    ])
                       voce.todo.id,
                   ],
                 )
               else ...[
-                TodoHeader(count: visibili.length),
+                TodoHeader(count: _visibili.length),
               ],
               Expanded(
                 // Lo stato vuoto sta **qui** e non dentro la lista: prende
@@ -184,15 +153,15 @@ class _TodoPageState extends State<TodoPage> {
                 child: nienteDaMostrare
                     ? EmptyState(
                         icon: Icons.checklist_outlined,
-                        message: voci.isEmpty
+                        message: provider.todos.isEmpty
                             ? 'Nessun To do'
                             : 'Nessun To do in questa vista',
                       )
                     : ListView.builder(
                         padding: const EdgeInsets.only(top: AppSpacing.xs),
-                        itemCount: _righe!.length,
+                        itemCount: righe.length,
                         itemBuilder: (context, indice) =>
-                            costruisciRiga(context, _righe![indice]),
+                            costruisciRiga(context, righe[indice]),
                       ),
               ),
             ],

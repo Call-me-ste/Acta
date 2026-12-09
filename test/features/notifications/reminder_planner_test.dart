@@ -173,6 +173,49 @@ void main() {
   });
 
   group('todo', () {
+    test('una scadenza alle 21 usa le 21 e non il ripiego delle 9', () {
+      final domani = DateTime(2026, 9, 18);
+      final scadenza = Todo(
+        id: 'deadline',
+        title: 'Consegna',
+        dueDate: domani,
+        endMinutes: 21 * 60,
+      );
+      final mattina = evento(inizio: DateTime(2026, 9, 18, 9));
+      final piano = planReminders(inputs(
+        eventi: [occorrenza(mattina)],
+        todo: [scadenza],
+        anticipoEventi: 0,
+        anticipoTodo: 15,
+      ));
+      expect(piano.map((voce) => voce.when), [
+        DateTime(2026, 9, 18, 9),
+        DateTime(2026, 9, 18, 21),
+      ]);
+      expect(piano.last.itemDate, DateTime(2026, 9, 18, 21));
+      expect(piano.last.hasTime, isTrue);
+    });
+
+    test('gli anticipi scelti si aggiungono all’ora esatta di inizio o fine',
+        () {
+      final giorno = DateTime(2026, 9, 18);
+      final scadenza = Todo(
+        id: 'deadline',
+        title: 'Consegna',
+        dueDate: giorno,
+        endMinutes: 21 * 60,
+        reminderLeads: const [0, 15, 60],
+      );
+      final conInizio = scadenza.copyWith(startMinutes: 19 * 60);
+      for (final (todo, ora) in [(scadenza, 21), (conInizio, 19)]) {
+        expect(planReminders(inputs(todo: [todo])).map((voce) => voce.when), [
+          DateTime(2026, 9, 18, ora - 1),
+          DateTime(2026, 9, 18, ora - 1, 45),
+          DateTime(2026, 9, 18, ora),
+        ]);
+      }
+    });
+
     test('avvisa all\'ora della scadenza meno l\'anticipo', () {
       final spesa = Todo(
         id: 't1',

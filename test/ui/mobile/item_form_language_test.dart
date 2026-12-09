@@ -63,7 +63,7 @@ void main() {
     await pumpForm(tester, ItemType.evento);
 
     expect(find.text('Come impostazioni'), findsNothing);
-    expect(find.text('15 min prima'), findsOneWidget);
+    expect(find.text("All'ora esatta"), findsOneWidget);
     expect(find.text('Suono'), findsNothing);
     // Ripetizione e avvisi sono una sezione sola, con righe della stessa
     // altezza: niente note che allungano solo il promemoria.
@@ -125,28 +125,27 @@ void main() {
     await pumpForm(tester, ItemType.evento);
     await apri(tester, 'Promemoria');
 
-    expect(find.text('Predefinito'), findsOneWidget);
-    expect(find.text('Nessun promemoria'), findsOneWidget);
-    expect(find.text('Minuti personalizzati…'), findsNothing);
-    await tester.tap(find.text('Personalizza'));
-    await tester.pumpAndSettle();
-    expect(find.text('Minuti personalizzati…'), findsOneWidget);
+    final esatta = find.byKey(const ValueKey('anticipo-0'));
+    expect(tester.widget<CheckboxListTile>(esatta).value, isTrue);
 
     await tester.tap(find.byKey(const ValueKey('anticipo-15')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('anticipo-30')));
     await tester.pumpAndSettle();
+    expect(tester.widget<CheckboxListTile>(esatta).value, isTrue);
     await tester.ensureVisible(find.widgetWithText(FilledButton, 'Fatto'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Fatto'));
     await tester.pumpAndSettle();
 
-    expect(find.text('15 min e 30 min prima'), findsOneWidget);
+    expect(find.text("All'ora esatta · 15 min prima · 30 min prima"),
+        findsOneWidget);
   });
 
   testWidgets('il suono si sceglie per nome', (tester) async {
     await pumpForm(tester, ItemType.evento);
     await apri(tester, 'Promemoria');
+    await tester.ensureVisible(find.text('Suono'));
     await tester.tap(find.text('Suono'));
     await tester.pumpAndSettle();
 

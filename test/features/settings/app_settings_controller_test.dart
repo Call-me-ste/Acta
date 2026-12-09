@@ -16,6 +16,26 @@ void main() {
 
   tearDown(() => db.close());
 
+  test('il promemoria Drive aspetta tre giorni e salva le scelte', () async {
+    final initial = settings.driveReminderDueAt(null);
+    expect(initial, isNotNull);
+    expect(
+        (AppSettingsController(db.settings)..load()).driveReminderDueAt(null),
+        initial);
+
+    final now = DateTime(2026, 12, 8, 10);
+    settings.remindAboutDriveLater(now);
+    await pumpEventQueue();
+    final reloaded = AppSettingsController(db.settings)..load();
+    expect(reloaded.driveReminderDueAt(null), now.add(const Duration(days: 3)));
+    expect(reloaded.driveReminderDueAt(now.add(const Duration(days: 1))),
+        now.add(const Duration(days: 4)));
+    reloaded.disableDriveReminder();
+    await pumpEventQueue();
+    expect((AppSettingsController(db.settings)..load()).driveReminderDueAt(now),
+        isNull);
+  });
+
   test('su un database vuoto valgono i default', () async {
     expect(settings.themeMode, AppSettingsController.themeSystem);
     expect(settings.activePaletteId, defaultPaletteId);

@@ -12,8 +12,7 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="0.53"
+        android:layout_height="143dp"
         android:baselineAligned="false"
         android:orientation="horizontal">
 
@@ -53,6 +52,29 @@
                 android:layout_marginTop="3dp"
                 android:importantForAccessibility="no"
                 android:scaleType="fitXY" />
+            <LinearLayout
+                android:id="@+id/mese_comandi_compatti"
+                android:layout_width="match_parent"
+                android:layout_height="36dp"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/mese_nuovo_compatto"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:contentDescription="@string/widget_aggiungi_evento"
+                    android:scaleType="centerInside" />
+
+                <ImageView
+                    android:id="@+id/mese_todo_compatto"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_weight="1"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
@@ -117,6 +139,7 @@
         android:importantForAccessibility="no" />
 
     <LinearLayout
+        android:id="@+id/mese_testata_giorno"
         android:layout_width="match_parent"
         android:layout_height="34dp"
         android:baselineAligned="false"
@@ -142,7 +165,7 @@
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="0.47">
+        android:layout_weight="1">
 
         <LinearLayout
             android:id="@+id/mese_eventi"

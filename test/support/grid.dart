@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:planner/features/calendar/month_grid_geometry.dart';
 import 'package:planner/ui/mobile/month_grid.dart';
 import 'package:planner/ui/mobile/month_grid_painter.dart';
 
@@ -30,6 +29,12 @@ GrigliaDelMese disegnoDellaGriglia(WidgetTester tester, DateTime mese) {
   return tester.widget<CustomPaint>(trova).painter! as GrigliaDelMese;
 }
 
+Rect rettangoloDellaGriglia(WidgetTester tester, DateTime mese) {
+  final griglia = tester.getRect(grigliaDelMese(mese));
+  final altezza = disegnoDellaGriglia(tester, mese).geometria.altezza;
+  return griglia.topLeft & Size(griglia.width, altezza);
+}
+
 /// Il rettangolo della cella di [giorno] **sullo schermo**.
 ///
 /// Con [nelMese] si guarda la griglia di quel mese: serve ai giorni che si
@@ -42,13 +47,7 @@ Rect cellaDelGiorno(
   final mese = nelMese ?? giorno;
   final trova = grigliaDelMese(mese);
   final rettangolo = tester.getRect(trova);
-  final griglia = tester.widget<MonthGrid>(trova);
-  final geometria = MonthGridGeometry(
-    month: griglia.month,
-    cellWidth: rettangolo.width / MonthGridGeometry.colonne,
-    rowHeight: griglia.rowHeight,
-    headerHeight: griglia.headerHeight,
-  );
+  final geometria = disegnoDellaGriglia(tester, mese).geometria;
   final indice = geometria.indiceDi(giorno);
   if (indice < 0) {
     throw StateError('il giorno $giorno non e\' nella griglia di $mese');

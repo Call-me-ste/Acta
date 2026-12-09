@@ -81,24 +81,32 @@ class _ItemDetail extends StatelessWidget {
     final t = todo!;
     if (t.dueDate == null) return 'Nessuna scadenza';
     final giorno = DateFormat('EEE d MMM y', 'it_IT').format(day ?? t.dueDate!);
-    if (t.startMinutes == null) return giorno;
-    final inizio = oraBreve(context, t.startMinutes!);
-    final fine =
-        t.endMinutes == null ? '' : '–${oraBreve(context, t.endMinutes!)}';
-    return '$giorno · $inizio$fine';
+    final orario = todoTimeLabel(
+      context,
+      startMinutes: t.startMinutes,
+      endMinutes: t.endMinutes,
+    );
+    return orario == null ? giorno : '$giorno · $orario';
   }
 
   String _promemoria(BuildContext context) {
     final leads = event?.reminderLeads ?? todo?.reminderLeads;
-    if (leads == null) {
-      final notifiche = context.read<NotificationSettingsController?>();
-      final predefinito = _isEvent
-          ? (notifiche?.anticipoEventi ?? 15)
-          : (notifiche?.anticipoTodo ?? 0);
-      return '${reminderSummary(null, predefinito)} (predefinito)';
+    if (leads?.isEmpty == true) return 'Nessuno';
+    final notifiche = context.read<NotificationSettingsController?>();
+    if (event?.allDay == true) {
+      final ora = notifiche?.oraTuttoIlGiorno ??
+          NotificationSettingsController.oraTuttoIlGiornoDefault;
+      return 'Alle ${oraBreve(context, ora)}';
     }
-    if (leads.isEmpty) return 'Nessuno';
-    return '${leads.map(leadPhrase).join(', ')} prima';
+    final soloScadenza = todo?.startMinutes == null && todo?.endMinutes != null;
+    final predefinito = _isEvent
+        ? (notifiche?.anticipoEventi ??
+            NotificationSettingsController.anticipoEventiDefault)
+        : (soloScadenza
+            ? 0
+            : notifiche?.anticipoTodo ??
+                NotificationSettingsController.anticipoTodoDefault);
+    return reminderSummary(leads, predefinito);
   }
 
   String? get _ricorrenza {

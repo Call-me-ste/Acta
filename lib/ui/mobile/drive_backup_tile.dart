@@ -16,7 +16,7 @@ class DriveBackupTile extends StatelessWidget {
                 : 'Non disponibile');
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.cloud_outlined),
+      leading: const SettingsIcon(Icons.cloud_outlined, SettingsIconTone.dati),
       title: const Text('Google Drive'),
       subtitle: Text(sync.isSignedIn && sync.pendingCount > 0
           ? '$status · ${sync.pendingCount} in attesa'

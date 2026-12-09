@@ -7,14 +7,115 @@ import 'package:planner/dev/stress_data.dart';
 import 'package:planner/features/events/event_provider.dart';
 import 'package:planner/features/todos/todo_provider.dart';
 import 'package:planner/ui/mobile/calendar_page.dart';
+import 'package:planner/ui/mobile/event_tile.dart';
 import 'package:planner/ui/mobile/month_grid.dart';
+import 'package:planner/ui/mobile/month_view.dart';
 
+import '../support/grid.dart';
 import '../support/theme_providers.dart';
 
 /// Il banco di prova del calendario con il carico **cattivo**: 300 eventi nello
 /// stesso giorno e 2.000 todo in un anno. Misura l'apertura e 15 tap rapidi fra
 /// le tre viste; e' il numero che T1.2 deve far scendere.
 void main() {
+  testWidgets('il primo scroll del mese costruisce solo gli eventi vicini',
+      (tester) async {
+    final db = DatabaseService();
+    await db.init(dbPath: ':memory:');
+    addTearDown(db.close);
+    final giorno = DateTime(2026, 9, 14);
+    await StressData.load(db, from: giorno);
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.65;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => EventProvider(db)),
+          ChangeNotifierProvider(create: (_) => TodoProvider(db)),
+          ...themeProviders(db),
+        ],
+        child: MaterialApp(home: CalendarPage(initialDay: giorno)),
+      ),
+    );
+    final scroll = find
+        .descendant(
+          of: find.byType(MonthView),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final position = tester.state<ScrollableState>(scroll).position;
+    final righe = find.byType(EventTile);
+    for (var i = 0; i < 3; i++) {
+      await tester.flingFrom(
+        const Offset(170, 655),
+        const Offset(0, -460),
+        3800,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widgetList(righe), isNotEmpty);
+      expect(tester.widgetList(righe).length, lessThan(30));
+    }
+
+    final fondo = position.pixels;
+    expect(fondo, greaterThan(2000));
+    await tester.flingFrom(
+      const Offset(170, 180),
+      const Offset(0, 460),
+      3800,
+    );
+    await tester.pumpAndSettle();
+    expect(position.pixels, lessThan(fondo));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ridimensionamenti ravvicinati con carico e schermo compatto',
+      (tester) async {
+    final db = DatabaseService();
+    await db.init(dbPath: ':memory:');
+    addTearDown(db.close);
+    final giorno = DateTime(2026, 8, 14); // Agosto ha sei righe.
+    await StressData.load(db, from: giorno);
+    tester.view.physicalSize = const Size(320, 560);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => EventProvider(db)),
+          ChangeNotifierProvider(create: (_) => TodoProvider(db)),
+          ...themeProviders(db),
+        ],
+        child: MaterialApp(home: CalendarPage(initialDay: giorno)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final griglia = grigliaDelMese(giorno);
+    final compatta = rettangoloDellaGriglia(tester, giorno).height;
+
+    for (var i = 0; i < 12; i++) {
+      final inizio = tester.getTopLeft(griglia) + const Offset(135, 95);
+      await tester.dragFrom(inizio, const Offset(0, 80));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(rettangoloDellaGriglia(tester, giorno).height,
+          greaterThan(compatta + 30));
+      await tester.dragFrom(inizio + const Offset(0, 60), const Offset(0, -80));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.takeException(), isNull);
+    }
+
+    await tester.pumpAndSettle();
+    expect(
+        rettangoloDellaGriglia(tester, giorno).height, closeTo(compatta, .01));
+    expect(tester.binding.transientCallbackCount, 0);
+  });
+
   testWidgets('calendario con dati stress: apertura e cambi rapidi',
       (tester) async {
     final db = DatabaseService();

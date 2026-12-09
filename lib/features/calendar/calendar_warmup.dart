@@ -1,5 +1,4 @@
 import '../events/event_provider.dart';
-import '../filters/filtro_condiviso.dart';
 import '../todos/todo_provider.dart';
 import '../todos/todo_windows.dart';
 import 'day_axis.dart';
@@ -30,19 +29,14 @@ void warmUpCalendar({
   required TodoProvider todos,
   required DateTime focusedDay,
   required DateTime selectedDay,
-  required FiltroCondiviso filtro,
 }) {
-  // Mese: la finestra della griglia (il mese più una settimana per parte) e i
-  // conteggi dei todo per giorno. Col filtro, perche' la finestra che si scalda
-  // deve essere **quella** che la griglia legge: una finestra senza filtro non la
-  // legge nessuno.
-  MonthWindow.of(
-    events: events,
-    todos: todos,
-    focusedDay: focusedDay,
-    selectedDay: selectedDay,
-    filtro: filtro,
+  // Le viste filtrano e raggruppano le finestre solo quando le usano.
+  final (inizio, fine) = MonthWindow.windowOf(focusedDay);
+  events.occurrencesBetween(
+    inizio,
+    DateTime(fine.year, fine.month, fine.day + 1),
   );
+  todos.todosByDay(inizio, fine);
 
   // Settimana: **la stessa** finestra che chiede la vista (`DayAxis.giorniAsseSettimana`,
   // cioè la settimana mostrata più la successiva). Chiedendone sette, il primo
