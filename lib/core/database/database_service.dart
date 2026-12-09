@@ -238,8 +238,8 @@ class DatabaseService {
 
   void insertTodo(Map<String, dynamic> todo) {
     _db.execute(
-      '''INSERT INTO todos (id, title, completed, priority, due_date, start_time, end_time, hidden_in_calendar, category_ids, color_index, recurrence_rule, reminder_leads, reminder_sound, location, note, version, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+      '''INSERT INTO todos (id, title, completed, priority, due_date, start_time, end_time, hidden_in_calendar, category_ids, color_index, color_hex, recurrence_rule, reminder_leads, reminder_sound, location, note, version, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
       [
         todo['id'],
         todo['title'],
@@ -251,6 +251,7 @@ class DatabaseService {
         todo['hidden_in_calendar'] ?? 0,
         todo['category_ids'] ?? '',
         todo['color_index'],
+        todo['color_hex'],
         todo['recurrence_rule'] ?? '',
         todo['reminder_leads'],
         todo['reminder_sound'],
@@ -264,7 +265,7 @@ class DatabaseService {
 
   void updateTodo(Map<String, dynamic> todo) {
     _db.execute(
-      '''UPDATE todos SET title=?, completed=?, priority=?, due_date=?, start_time=?, end_time=?, hidden_in_calendar=?, category_ids=?, color_index=?, recurrence_rule=?, reminder_leads=?, reminder_sound=?, location=?, note=?, version=?, updated_at=? WHERE id=?''',
+      '''UPDATE todos SET title=?, completed=?, priority=?, due_date=?, start_time=?, end_time=?, hidden_in_calendar=?, category_ids=?, color_index=?, color_hex=?, recurrence_rule=?, reminder_leads=?, reminder_sound=?, location=?, note=?, version=?, updated_at=? WHERE id=?''',
       [
         todo['title'],
         todo['completed'] ?? 0,
@@ -275,6 +276,7 @@ class DatabaseService {
         todo['hidden_in_calendar'] ?? 0,
         todo['category_ids'] ?? '',
         todo['color_index'],
+        todo['color_hex'],
         todo['recurrence_rule'] ?? '',
         todo['reminder_leads'],
         todo['reminder_sound'],

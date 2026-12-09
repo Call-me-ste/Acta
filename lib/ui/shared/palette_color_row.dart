@@ -61,18 +61,21 @@ class PaletteColorRow extends StatelessWidget {
             onTap: () => onIndex(i),
           ),
         if (onCustom != null)
-          _Swatch(
+          ChoiceChip(
             key: const ValueKey('event-color-custom'),
-            color: custom
-                ? ColorResolver.elementColor(
-                    palette: palette,
-                    brightness: brightness,
-                    customHex: customHex,
+            label: const Text('Personalizzato'),
+            avatar: custom
+                ? CircleAvatar(
+                    backgroundColor: ColorResolver.elementColor(
+                      palette: palette,
+                      brightness: brightness,
+                      customHex: customHex,
+                    ),
                   )
-                : null,
+                : const Icon(Icons.palette_outlined,
+                    size: AppSpacing.iconSmall),
             selected: custom,
-            icon: Icons.edit_outlined,
-            onTap: () async {
+            onSelected: (_) async {
               final hex = await showColorDialog(
                 context,
                 initialHex: customHex ?? EventPalette.at(selectedIndex),
@@ -80,12 +83,7 @@ class PaletteColorRow extends StatelessWidget {
               if (hex != null) onCustom!(hex);
             },
           ),
-        if (custom && onNone != null)
-          TextButton(
-            onPressed: onNone,
-            child: const Text('Torna alla palette'),
-          ),
-        if (onNone != null && !custom)
+        if (onNone != null)
           ChoiceChip(
             label: const Text('Nessuno'),
             selected: noneSelected,
@@ -101,16 +99,12 @@ class _Swatch extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onTap,
-    this.color,
-    this.icon,
+    required this.color,
   });
 
-  /// `null` = pastiglia senza colore scelto (il "personalizzato" vuoto): si
-  /// disegna l'icona, non un colore inventato.
-  final Color? color;
+  final Color color;
   final bool selected;
   final VoidCallback onTap;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -135,15 +129,6 @@ class _Swatch extends StatelessWidget {
               width: selected ? 3 : 1,
             ),
           ),
-          child: icon == null
-              ? null
-              : Icon(
-                  icon,
-                  size: AppSpacing.iconSmall,
-                  color: color == null
-                      ? theme.colorScheme.onSurfaceVariant
-                      : ColorResolver.onColor(color!),
-                ),
         ),
       ),
     );

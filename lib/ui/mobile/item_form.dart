@@ -77,7 +77,6 @@ class _ItemFormState extends State<ItemForm> {
   bool? _sound;
 
   late final List<String> _usedPlaces;
-
   String? _error;
   bool _saving = false;
 
@@ -99,7 +98,7 @@ class _ItemFormState extends State<ItemForm> {
       text: event?.title ?? todo?.title ?? widget.initialTitle ?? '',
     );
     _colorIndex = event?.colorIndex ?? todo?.colorIndex;
-    _colorHex = event?.colorHex;
+    _colorHex = event?.colorHex ?? todo?.colorHex;
     _coloreSceltoAMano = _colorHex != null;
     _rule = RecurrenceRule.tryParse(
       event?.recurrenceRule ?? todo?.recurrenceRule,
@@ -210,7 +209,9 @@ class _ItemFormState extends State<ItemForm> {
                   title: _title,
                   colorIndex: _colorIndex ?? 0,
                   colorHex: _colorHex,
-                  noneSelected: _type == ItemType.todo && _colorIndex == null,
+                  noneSelected: _type == ItemType.todo &&
+                      _colorIndex == null &&
+                      _colorHex == null,
                   rule: _rule,
                   anchor: _type == ItemType.evento
                       ? _day
@@ -223,15 +224,14 @@ class _ItemFormState extends State<ItemForm> {
                     _colorHex = null;
                     _coloreSceltoAMano = true;
                   }),
-                  onCustom: _type == ItemType.evento
-                      ? (hex) => setState(() {
-                            _colorHex = hex;
-                            _coloreSceltoAMano = true;
-                          })
-                      : null,
+                  onCustom: (hex) => setState(() {
+                    _colorHex = hex;
+                    _coloreSceltoAMano = true;
+                  }),
                   onNone: _type == ItemType.todo
                       ? () => setState(() {
                             _colorIndex = null;
+                            _colorHex = null;
                             _coloreSceltoAMano = true;
                           })
                       : null,

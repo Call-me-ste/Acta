@@ -52,6 +52,7 @@ class EntityStore {
       'hidden_in_calendar',
       'category',
       'color_index',
+      'color_hex',
       'recurrence_rule',
       'reminder_leads',
       'reminder_sound',

@@ -57,26 +57,40 @@ Color occurrenceColorFor(
 
 /// Il colore di un todo, o `null` se non ne ha uno: un todo senza colore resta
 /// neutro, non prende il primo della palette.
-Color? todoColor(BuildContext context, int? index) {
-  if (index == null) return null;
+Color? todoColorFor(Palette? palette, Brightness brightness, Todo todo) {
+  final index = todo.colorIndex;
+  final hex = todo.colorHex;
+  if (index == null && ColorResolver.hexToColor(hex) == null) return null;
   return ColorResolver.elementColor(
-    palette: activePalette(context),
-    brightness: Theme.of(context).brightness,
-    index: index,
+    palette: palette,
+    brightness: brightness,
+    index: index ?? 0,
+    customHex: hex,
   );
 }
 
-/// Prima categoria con colore valido, nell'ordine salvato. Il colore del To do
-/// rimane il ripiego quando nessuna delle categorie fornisce un colore.
-Color? todoCategoryColor(BuildContext context, Todo todo) {
-  if (todo.categoryIds.isNotEmpty) {
-    final categories = context.watch<CategoryController?>();
-    final palette = elementPalette(context);
-    for (final id in todo.categoryIds) {
-      final color =
-          storedElementColorFor(palette, categories?.byId(id)?.colorHex);
-      if (color != null && color.a > 0) return color;
-    }
+/// Tinta libera, prima categoria colorata oppure colore della tavolozza.
+Color? todoCategoryColorFor(
+  Palette? palette,
+  Brightness brightness,
+  CategoryController? categories,
+  Todo todo,
+) {
+  if (ColorResolver.hexToColor(todo.colorHex) != null) {
+    return todoColorFor(palette, brightness, todo);
   }
-  return todoColor(context, todo.colorIndex);
+  for (final id in todo.categoryIds) {
+    final color =
+        storedElementColorFor(palette, categories?.byId(id)?.colorHex);
+    if (color != null && color.a > 0) return color;
+  }
+  return todoColorFor(palette, brightness, todo);
 }
+
+Color? todoCategoryColor(BuildContext context, Todo todo) =>
+    todoCategoryColorFor(
+      elementPalette(context),
+      Theme.of(context).brightness,
+      todo.categoryIds.isEmpty ? null : context.watch<CategoryController?>(),
+      todo,
+    );

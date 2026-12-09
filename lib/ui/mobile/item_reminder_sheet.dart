@@ -171,15 +171,16 @@ class _ReminderSheetState extends State<_ReminderSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final fissa = widget.fixedReminderTime;
+    final scelti = _scelti;
     final tutti = fissa == null
-        ? ({0, _default, ...standardLeads, ..._scelti}.toList()..sort())
+        ? ({0, _default, ...standardLeads, ...scelti}.toList()..sort())
         : const [0];
     final righe = <Widget>[
       for (final minuti in tutti)
         CheckboxListTile(
           key: ValueKey('anticipo-$minuti'),
           contentPadding: EdgeInsets.zero,
-          value: _scelti.contains(minuti),
+          value: scelti.contains(minuti),
           onChanged: (on) => _toggle(minuti, on ?? false),
           title: Text(fissa ??
               (minuti == 0 ? "All'ora esatta" : '${leadPhrase(minuti)} prima')),
@@ -194,11 +195,6 @@ class _ReminderSheetState extends State<_ReminderSheet> {
           title: const Text('Minuti personalizzati…'),
           onTap: _aggiungiPersonalizzato,
         ),
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Nessun promemoria'),
-        onTap: _scelti.isEmpty ? null : () => _salvaScelte({}),
-      ),
     ];
 
     return SafeArea(
@@ -214,6 +210,13 @@ class _ReminderSheetState extends State<_ReminderSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('Promemoria', style: theme.textTheme.titleMedium),
+            CheckboxListTile(
+              key: const ValueKey('nessun-promemoria'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Nessun promemoria'),
+              value: scelti.isEmpty,
+              onChanged: (on) => _salvaScelte(on == true ? {} : {_default}),
+            ),
             const SizedBox(height: AppSpacing.s),
             Flexible(
               child: ListView.builder(

@@ -134,7 +134,8 @@ class ClusterBadge extends StatelessWidget {
   Widget _pallinoTodo(BuildContext context, List<Todo> todos) {
     final theme = Theme.of(context);
     final primo = todos.first;
-    final interno = todoColor(context, primo.colorIndex) ??
+    final interno = todoColorFor(
+            elementPalette(context), Theme.of(context).brightness, primo) ??
         priorityColor(context, primo.priority);
     // `CircleAvatar` e non un Container: il pallino e' un cerchio a sé, e i
     // test lo cercano per tipo senza ambiguity con il riquadro.

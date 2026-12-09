@@ -6,10 +6,7 @@ import 'domain/todo.dart';
 import 'domain/todo_order.dart';
 import 'todo_windows.dart';
 
-/// Stato dei todo.
-///
-/// Ogni scrittura accoda la sua operazione in outbox nella stessa transazione, e
-/// avanza il clock (`version` + `updated_at`) che il sync usa per i conflitti.
+/// Stato dei todo e scritture sincronizzate via outbox e clock di versione.
 ///
 /// Un todo ricorrente si comporta diversamente da uno singolo: la sua riga
 /// mostra **la prossima occorrenza**, e spuntarla segna **quella** occorrenza
@@ -112,6 +109,7 @@ class TodoProvider extends ChangeNotifier {
     int? endMinutes,
     List<String> categoryIds = const [],
     int? colorIndex,
+    String? colorHex,
     String recurrenceRule = '',
     String location = '',
     String note = '',
@@ -127,6 +125,7 @@ class TodoProvider extends ChangeNotifier {
       endMinutes: endMinutes,
       categoryIds: categoryIds,
       colorIndex: colorIndex,
+      colorHex: colorHex,
       recurrenceRule: recurrenceRule,
       location: location,
       note: note,

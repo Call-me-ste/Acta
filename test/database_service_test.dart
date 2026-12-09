@@ -313,6 +313,35 @@ void main() {
     expect(db.currentSchemaVersion, schemaVersion);
   });
 
+  test(
+      'la migrazione da schema 2 conserva la tinta della tavolozza delle To do',
+      () async {
+    final cartella = Directory.systemTemp.createTempSync('acta-todo-schema-2');
+    addTearDown(() => cartella.deleteSync(recursive: true));
+    final percorso = p.join(cartella.path, 'planner.db');
+    final prima = DatabaseService();
+    await prima.init(dbPath: percorso);
+    prima.insertTodo({'id': 't-vecchia', 'title': 'Spesa', 'color_index': 4});
+    prima.instance.execute('ALTER TABLE todos DROP COLUMN color_hex');
+    prima.instance.execute('PRAGMA user_version = 2');
+    prima.close();
+
+    final dopo = DatabaseService();
+    await dopo.init(dbPath: percorso);
+    addTearDown(dopo.close);
+    expect(dopo.schemaVersionAtOpen, 2);
+    expect(dopo.currentSchemaVersion, schemaVersion);
+    final riga = dopo.getTodos().single;
+    expect(riga['title'], 'Spesa');
+    expect(riga['color_index'], 4);
+    expect(riga['color_hex'], isNull);
+    dopo.entities.replace('todo', 't-vecchia', {
+      ...riga,
+      'color_hex': '#4db6ac',
+    });
+    expect(dopo.getTodos().single['color_hex'], '#4db6ac');
+  });
+
   test('un database esistente senza versione viene portato a quella corrente',
       () async {
     final cartella = Directory.systemTemp.createTempSync('planner-db-vecchio');

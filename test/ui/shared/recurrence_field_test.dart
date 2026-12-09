@@ -1,12 +1,11 @@
+import 'package:flutter/cupertino.dart' show CupertinoPicker;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:planner/features/recurrence/domain/recurrence_expansion.dart';
 import 'package:planner/features/recurrence/domain/recurrence_rule.dart';
 import 'package:planner/ui/shared/recurrence_field.dart';
 
-/// Il preset "Ogni 2 settimane" è l'unico punto in cui l'INTERVAL è
-/// raggiungibile dalla UI: il chip deve produrre la regola giusta e riconoscerla
-/// al ritorno (modifica di un evento già salvato).
 void main() {
   Future<void> pumpField(WidgetTester tester, RecurrenceRule? rule) async {
     await tester.pumpWidget(
@@ -79,5 +78,58 @@ void main() {
 
     expect(find.byType(CheckboxListTile), findsNWidgets(7));
     expect(find.byType(FilterChip), findsNothing);
+  });
+
+  testWidgets('Personalizzato è ultimo e salva più giorni ogni 7 settimane',
+      (tester) async {
+    RecurrenceRule? scelta;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (_, setState) => RecurrenceField(
+              rule: scelta,
+              anchor: DateTime(2026, 9, 14),
+              onChanged: (rule) => setState(() => scelta = rule),
+            ),
+          ),
+        ),
+      ),
+    );
+    final custom = find.byKey(const ValueKey('recurrence-custom'));
+    expect(tester.widgetList<ListTile>(find.byType(ListTile)).last.key,
+        const ValueKey('recurrence-custom'));
+    await tester.ensureVisible(custom);
+    await tester.tap(custom);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ripeti ogni'));
+    await tester.pumpAndSettle();
+    final ruota = tester.widget<CupertinoPicker>(find.byType(CupertinoPicker));
+    ruota.scrollController!.jumpToItem(6);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Conferma'));
+    await tester.pumpAndSettle();
+    final mercoledi = find.byKey(const ValueKey('recurrence-day-3'));
+    await tester.ensureVisible(mercoledi);
+    await tester.tap(mercoledi);
+    await tester.pumpAndSettle();
+    expect(scelta!.toRuleString(), 'FREQ=WEEKLY;BYDAY=MO,WE;INTERVAL=7');
+    final riletta = RecurrenceRule.tryParse(scelta!.toRuleString())!;
+    expect(riletta.weekdays, {1, 3});
+    expect(riletta.interval, 7);
+    expect(
+      expandOccurrences(
+        riletta,
+        start: DateTime(2026, 9, 14),
+        rangeStart: DateTime(2026, 9, 14),
+        rangeEnd: DateTime(2026, 11, 5),
+      ),
+      [
+        DateTime(2026, 9, 14),
+        DateTime(2026, 9, 16),
+        DateTime(2026, 11, 2),
+        DateTime(2026, 11, 4),
+      ],
+    );
   });
 }

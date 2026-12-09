@@ -2,8 +2,8 @@ import '../../features/categories/domain/category.dart';
 import '../../theme/event_palette.dart';
 
 /// Il colore della prima categoria con una tinta, adattato al tipo di elemento.
-/// Evento: hex libero. Todo: indice nella tavolozza standard (la sua tabella non
-/// ha un hex proprio).
+/// Gli eventi salvano la tinta iniziale. Le To do possono seguire la categoria
+/// anche quando il suo colore non corrisponde a un indice della tavolozza.
 ({int? index, String? hex})? coloreDellaCategoria({
   required bool evento,
   required Iterable<ItemCategory> categorie,

@@ -16,7 +16,7 @@ String leadLabel(int minutes) {
 }
 
 /// Gli anticipi che si possono scegliere, in ordine: i valori del piano.
-const List<int> standardLeads = [5, 10, 15, 30, 60, 1440];
+const List<int> standardLeads = [5, 15, 30, 60, 1440];
 
 /// Il tetto di un anticipo: una settimana. Oltre è un dato corrotto, non un
 /// promemoria — anche perché la pianificazione copre solo i prossimi 30 giorni.

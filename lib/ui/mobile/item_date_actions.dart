@@ -110,6 +110,7 @@ class ItemDateActions extends StatelessWidget {
         endMinutes: t.endMinutes,
         categoryIds: t.categoryIds,
         colorIndex: t.colorIndex,
+        colorHex: t.colorHex,
         location: t.location,
         note: t.note,
         reminderLeads: t.reminderLeads,

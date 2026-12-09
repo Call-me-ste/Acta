@@ -15,7 +15,7 @@ import 'note_attachment_schema.dart';
 ///
 /// Regola: si alza quando l'apertura **cambia** un database esistente
 /// (una colonna nuova, un indice in meno).
-const int schemaVersion = 2;
+const int schemaVersion = 3;
 
 /// La versione dello schema scritta nel database.
 ///
@@ -91,6 +91,7 @@ const List<String> _tables = [
       hidden_in_calendar INTEGER DEFAULT 0,
       category TEXT DEFAULT '',
       color_index INTEGER,
+      color_hex TEXT,
       recurrence_rule TEXT DEFAULT '',
       reminder_leads TEXT,
       reminder_sound INTEGER,
@@ -250,6 +251,7 @@ void _migrate(Database db) {
   // `color_index` sul todo serve ai puntini del mese.
   _ensureColumn(db, 'events', 'color_hex', 'TEXT');
   _ensureColumn(db, 'todos', 'color_index', 'INTEGER');
+  _ensureColumn(db, 'todos', 'color_hex', 'TEXT');
   // Punto D — promemoria, posizione e nota, sulle due tabelle che il form
   // unico riempie. `reminder_leads` è testo (`"15,60"`, vedi
   // core/reminders/reminder_leads.dart), `reminder_sound` è a tre stati

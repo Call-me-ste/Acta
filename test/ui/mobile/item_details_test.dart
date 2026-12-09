@@ -12,6 +12,7 @@ import 'package:planner/features/todos/domain/todo.dart';
 import 'package:planner/features/todos/todo_provider.dart';
 import 'package:planner/ui/mobile/item_form.dart';
 import 'package:planner/ui/mobile/item_type.dart';
+import 'package:planner/ui/shared/color_field.dart';
 
 /// Promemoria, posizione e note nel form: si **salvano davvero** e si
 /// **rileggono** dal database, «Nessuno» pulisce, i suggerimenti dei posti non
@@ -64,6 +65,58 @@ void main() {
     await tester.tap(find.text('Salva'));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('una To do salva, riapre e sostituisce la tinta personalizzata',
+      (tester) async {
+    final giorno = DateTime(2026, 9, 14);
+    Future<void> scegliTinta(String hex, {String? iniziale}) async {
+      await tester.tap(find.text('Colore'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('event-color-custom')));
+      await tester.pumpAndSettle();
+      if (iniziale != null) {
+        expect(tester.widget<ColorField>(find.byType(ColorField)).initialHex,
+            iniziale);
+      }
+      final campione = find.byKey(ValueKey('pronto-$hex'));
+      await tester.ensureVisible(campione);
+      await tester.tap(campione);
+      await tester.tap(find.text('Usa questo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fatto'));
+      await tester.pumpAndSettle();
+    }
+
+    await apri(tester, ItemForm(type: ItemType.todo, day: giorno));
+    await tester.enterText(find.widgetWithText(TextField, 'Titolo'), 'Spesa');
+    await scegliTinta('#4db6ac');
+    await salva(tester);
+    final creata = db.getTodos().map(Todo.fromRow).single;
+    expect(creata.colorHex, '#4db6ac');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await apri(
+        tester, ItemForm(type: ItemType.todo, day: giorno, todo: creata));
+    await scegliTinta('#f06292', iniziale: '#4db6ac');
+    await salva(tester);
+    final modificata = db.getTodos().map(Todo.fromRow).single;
+    expect(modificata.colorHex, '#f06292');
+    expect(modificata.id, creata.id);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await apri(
+        tester, ItemForm(type: ItemType.todo, day: giorno, todo: modificata));
+    await tester.tap(find.text('Colore'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Nessuno'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fatto'));
+    await tester.pumpAndSettle();
+    await salva(tester);
+    final senzaColore = db.getTodos().map(Todo.fromRow).single;
+    expect(senzaColore.colorHex, isNull);
+    expect(senzaColore.colorIndex, isNull);
+  });
 
   testWidgets('posizione, note e promemoria si salvano e si rileggono',
       (tester) async {
@@ -138,15 +191,26 @@ void main() {
 
     await tester.tap(find.text('Promemoria'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Nessun promemoria'),
-      120,
-      scrollable: find.descendant(
-        of: find.byKey(const ValueKey('elenco-promemoria')),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    await tester.tap(find.text('Nessun promemoria'));
+    final nessuno = find.byKey(const ValueKey('nessun-promemoria'));
+    final ora = find.byKey(const ValueKey('anticipo-60'));
+    bool spuntato(Finder finder) =>
+        tester.widget<CheckboxListTile>(finder).value!;
+    expect(nessuno.hitTestable(), findsOneWidget);
+    expect(find.text('10 minuti prima'), findsNothing);
+    expect(spuntato(ora), isTrue);
+    await tester.tap(nessuno);
+    await tester.pumpAndSettle();
+    expect(spuntato(nessuno), isTrue);
+    expect(spuntato(ora), isFalse);
+    await tester.ensureVisible(ora);
+    await tester.pumpAndSettle();
+    await tester.tap(ora);
+    await tester.pumpAndSettle();
+    expect(spuntato(nessuno), isFalse);
+    expect(spuntato(ora), isTrue);
+    await tester.tap(nessuno);
+    await tester.pumpAndSettle();
+    expect(spuntato(nessuno), isTrue);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.widgetWithText(FilledButton, 'Fatto'));
     await tester.pumpAndSettle();

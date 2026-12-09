@@ -19,6 +19,7 @@ class Todo {
     this.hiddenInCalendar = false,
     this.categoryIds = const [],
     this.colorIndex,
+    this.colorHex,
     this.recurrenceRule = '',
     this.reminderLeads,
     this.reminderSound,
@@ -75,6 +76,9 @@ class Todo {
   /// priorità ha i suoi colori semantici e non viene mappata sulla palette.
   final int? colorIndex;
 
+  /// La tinta personalizzata, se l'utente ne ha scelta una.
+  final String? colorHex;
+
   /// La regola di ricorrenza serializzata (`FREQ=WEEKLY;BYDAY=MO,WE`), vuota se
   /// il todo non ricorre. `dueDate` fa da data di partenza della serie.
   final String recurrenceRule;
@@ -107,6 +111,7 @@ class Todo {
       hiddenInCalendar: (row['hidden_in_calendar'] as int? ?? 0) == 1,
       categoryIds: decodeCategoryIds(row['category_ids']),
       colorIndex: row['color_index'] as int?,
+      colorHex: row['color_hex'] as String?,
       recurrenceRule: (row['recurrence_rule'] as String?) ?? '',
       reminderLeads: decodeReminderLeads(row['reminder_leads']),
       reminderSound: _boolOrNull(row['reminder_sound']),
@@ -129,6 +134,7 @@ class Todo {
       'hidden_in_calendar': hiddenInCalendar ? 1 : 0,
       'category_ids': encodeCategoryIds(categoryIds),
       'color_index': colorIndex,
+      'color_hex': colorHex,
       'recurrence_rule': recurrenceRule,
       'reminder_leads': encodeReminderLeads(reminderLeads),
       'reminder_sound': reminderSound == null ? null : (reminderSound! ? 1 : 0),
@@ -142,7 +148,6 @@ class Todo {
   }
 
   static const Object _unset = Object();
-  static const Object _unsetColor = Object();
 
   Todo copyWith({
     String? title,
@@ -153,7 +158,8 @@ class Todo {
     Object? endMinutes = _unset,
     bool? hiddenInCalendar,
     List<String>? categoryIds,
-    Object? colorIndex = _unsetColor,
+    Object? colorIndex = _unset,
+    Object? colorHex = _unset,
     String? recurrenceRule,
     Object? reminderLeads = _unset,
     Object? reminderSound = _unset,
@@ -175,9 +181,10 @@ class Todo {
           identical(endMinutes, _unset) ? this.endMinutes : endMinutes as int?,
       hiddenInCalendar: hiddenInCalendar ?? this.hiddenInCalendar,
       categoryIds: categoryIds ?? this.categoryIds,
-      colorIndex: identical(colorIndex, _unsetColor)
-          ? this.colorIndex
-          : colorIndex as int?,
+      colorIndex:
+          identical(colorIndex, _unset) ? this.colorIndex : colorIndex as int?,
+      colorHex:
+          identical(colorHex, _unset) ? this.colorHex : colorHex as String?,
       recurrenceRule: recurrenceRule ?? this.recurrenceRule,
       reminderLeads: identical(reminderLeads, _unset)
           ? this.reminderLeads

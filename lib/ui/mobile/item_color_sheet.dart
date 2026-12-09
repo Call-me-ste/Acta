@@ -31,6 +31,7 @@ Future<ColorChoice?> scegliColore(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (_) => _ColorSheet(
       index: index,
       hex: hex,
@@ -69,7 +70,7 @@ class _ColorSheetState extends State<_ColorSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.l,
           0,

@@ -18,6 +18,7 @@ import '../../features/todos/domain/todo.dart';
 import '../../features/widgets/domain/widget_payload.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/color_resolver.dart';
+import 'event_colors.dart';
 import 'formatters.dart';
 
 /// I due temi (chiaro e scuro) nei sei ruoli che il widget usa.
@@ -54,16 +55,8 @@ String coloreTodoDelWidget(
   required List<String> priorita,
   required Color ripiego,
 }) {
-  final indice = elemento.colorIndex;
-  if (indice != null) {
-    return ColorResolver.colorToHex(
-      ColorResolver.elementColor(
-        palette: palette,
-        brightness: intensita,
-        index: indice,
-      ),
-    );
-  }
+  final scelto = todoColorFor(palette, intensita, elemento);
+  if (scelto != null) return ColorResolver.colorToHex(scelto);
 
   final hex = priorita[elemento.priority.clamp(0, priorita.length - 1)];
   final base = ColorResolver.hexToColor(hex);

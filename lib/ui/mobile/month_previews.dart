@@ -7,7 +7,6 @@ import '../../features/categories/category_controller.dart';
 import '../../features/calendar/month_grid_geometry.dart';
 import '../../features/events/domain/event_occurrence.dart';
 import '../../features/todos/domain/todo.dart';
-import '../../theme/color_resolver.dart';
 import '../shared/event_colors.dart';
 
 part 'month_preview_row.dart';
@@ -80,18 +79,9 @@ class AnteprimeMese extends ChangeNotifier {
     final tenue = theme.colorScheme.onSurfaceVariant;
     Color coloreEvento(EventOccurrence evento) =>
         occurrenceColorFor(palette, theme.brightness, evento);
-    Color coloreTodo(Todo attivita) {
-      for (final id in attivita.categoryIds) {
-        final colore =
-            storedElementColorFor(palette, categorie?.byId(id)?.colorHex);
-        if (colore != null && colore.a > 0) return colore;
-      }
-      final indice = attivita.colorIndex;
-      return indice == null
-          ? tenue
-          : ColorResolver.elementColor(
-              palette: palette, brightness: theme.brightness, index: indice);
-    }
+    Color coloreTodo(Todo attivita) =>
+        todoCategoryColorFor(palette, theme.brightness, categorie, attivita) ??
+        tenue;
 
     _lavoro = _preparaGiorni(
       geometria,

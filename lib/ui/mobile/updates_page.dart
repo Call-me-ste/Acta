@@ -164,6 +164,9 @@ class _ReleaseNotes extends StatelessWidget {
   final List<String> notes;
 
   static const installed = [
+    'Anche le To do supportano i colori personalizzati. Apri Colore e scegli Personalizzato per creare o modificare la tinta.',
+    'In Ripetizione, Personalizzato permette di scegliere i giorni e ogni quante settimane ripeterli.',
+    'Nessun promemoria è visibile e ha una spunta esclusiva. Gli anticipi già salvati restano disponibili.',
     'Nel nuovo evento, Salva rimane sotto la barra di stato anche con la tastiera aperta.',
     'In Tema e colori puoi estendere il tono a categorie, eventi e To do. Il campione Lavoro mostra subito l’effetto.',
     'La conferma degli impegni passati riguarda di default le To do. Puoi attivarla anche per gli eventi nelle impostazioni.',

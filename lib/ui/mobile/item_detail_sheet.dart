@@ -141,10 +141,7 @@ class _ItemDetail extends StatelessWidget {
             index: event!.colorIndex,
             customHex: event!.colorHex,
           )
-        : (categoria == null
-            ? scheme.primary
-            : (storedElementColor(context, categoria.colorHex) ??
-                scheme.primary));
+        : todoCategoryColor(context, currentTodo!) ?? scheme.primary;
 
     return SafeArea(
       child: SingleChildScrollView(

@@ -149,15 +149,16 @@ Future<void> mostraSceltaAnticipo(
     context,
     titolo: titolo,
     attuale: attuale,
-    opzioni: const [
-      (valore: 0, etichetta: 'All\'ora esatta', nota: null),
-      (valore: 5, etichetta: '5 minuti prima', nota: null),
-      (valore: 10, etichetta: '10 minuti prima', nota: null),
-      (valore: 15, etichetta: '15 minuti prima', nota: null),
-      (valore: 30, etichetta: '30 minuti prima', nota: null),
-      (valore: 60, etichetta: '1 ora prima', nota: null),
-      (valore: 120, etichetta: '2 ore prima', nota: null),
-      (valore: 1440, etichetta: 'Il giorno prima', nota: null),
+    opzioni: [
+      const (valore: 0, etichetta: 'All\'ora esatta', nota: null),
+      const (valore: 5, etichetta: '5 minuti prima', nota: null),
+      if (attuale == 10)
+        const (valore: 10, etichetta: '10 minuti prima', nota: null),
+      const (valore: 15, etichetta: '15 minuti prima', nota: null),
+      const (valore: 30, etichetta: '30 minuti prima', nota: null),
+      const (valore: 60, etichetta: '1 ora prima', nota: null),
+      const (valore: 120, etichetta: '2 ore prima', nota: null),
+      const (valore: 1440, etichetta: 'Il giorno prima', nota: null),
     ],
     onScelta: onScelta,
   );
