@@ -2,20 +2,18 @@
 <!-- Un giorno della fascia del widget «Giorno»: nome, numero, cerchio. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/giorno_radice"
-    android:layout_width="52dp"
+    android:layout_width="0dp"
+    android:layout_weight="1"
     android:layout_height="48dp"
     android:gravity="center"
     android:orientation="vertical">
 
-    <TextView
+    <ImageView
         android:id="@+id/giorno_nome"
         android:layout_width="match_parent"
-        android:layout_height="10dp"
-        android:gravity="center"
+        android:layout_height="14dp"
         android:importantForAccessibility="no"
-        android:maxLines="1"
-        android:text="sab"
-        android:textSize="9sp" />
+        android:scaleType="fitXY" />
 
     <FrameLayout
         android:layout_width="30dp"
@@ -31,14 +29,11 @@
             android:src="@drawable/widget_cerchio"
             android:visibility="invisible" />
 
-        <TextView
+        <ImageView
             android:id="@+id/giorno_numero"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="24"
-            android:textSize="16sp" />
+        android:scaleType="fitXY" />
     </FrameLayout>
 
     <ImageView

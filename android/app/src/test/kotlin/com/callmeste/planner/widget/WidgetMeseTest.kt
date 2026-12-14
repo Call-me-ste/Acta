@@ -14,6 +14,35 @@ import java.util.TimeZone
  * silenziosamente sbagliato (un mese «2026-00», un countdown di un giorno).
  */
 class WidgetMeseTest {
+    @Test
+    fun `la lista libera la riga alla fine dell evento o della spunta`() {
+        fun riga(id: String, tipo: String, fine: Long = 0, fatto: Boolean = false) =
+            WidgetRow(id, tipo, id, "", "", "", false, fatto, "", false, fine)
+        val giorno = WidgetGiorno(
+            "2026-12-11", "Oggi", "ok",
+            listOf(riga("finito", "evento", 100), riga("dopo", "evento", 200),
+                riga("app", "todo", fatto = true), riga("widget", "todo", 105, true),
+                riga("aperto", "todo")),
+            eventi = 2, todo = 3, todoFatti = 2,
+        )
+        val durante = giorno.visibile(100)
+        assertEquals(listOf("dopo", "widget", "aperto"), durante.righe.map { it.id })
+        assertEquals(1, durante.eventi)
+        assertEquals(2, durante.todo)
+        assertEquals(listOf("dopo", "aperto"), giorno.visibile(105).righe.map { it.id })
+        assertEquals(listOf("aperto"), giorno.visibile(200).righe.map { it.id })
+        assertEquals(5, giorno.righe.size)
+    }
+
+    @Test
+    fun `le anteprime successive sostituiscono quelle scadute`() {
+        val giorno = WidgetMeseGiorno("2026-12-11", 11, false, 4,
+            (1..4).map { WidgetMeseAnteprima("Evento $it", "", "", it * 100L) }, true)
+        val attuale = giorno.visibile(200)
+        assertEquals(listOf("Evento 3", "Evento 4"), attuale.anteprime.map { it.titolo })
+        assertEquals(2, attuale.eventi)
+        assertEquals(0, giorno.visibile(400).eventi)
+    }
 
     @Test
     fun `l agenda usa il fondo solo per le righe complete o per gli altri impegni`() {
@@ -22,7 +51,35 @@ class WidgetMeseTest {
         assertEquals(3, WidgetMeseAgenda.capacita(174, 38, 3, 3))
         assertEquals(2, WidgetMeseAgenda.capacita(174, 38, 50, 50))
         assertEquals(0, WidgetMeseAgenda.capacita(95, 42, 3, 3))
+        assertEquals(38, WidgetMeseAgenda.altezzaRiga(0.85f))
+        assertEquals(44, WidgetMeseAgenda.altezzaRiga(2f))
+        assertEquals(2, WidgetMeseAgenda.capacita(174, 44, 3, 3))
         assertEquals(1, WidgetMeseAgenda.capacita(190, 42, 5, 1))
+    }
+
+    @Test
+    fun `il calendario affiancato riempie sei righe anche a dicembre`() {
+        val giorni = (0 until 35).map {
+            val data = WidgetPayload.dataDopo("2026-11-30", it)
+            WidgetMeseGiorno(data, data.takeLast(2).toInt(), !data.startsWith("2026-12"),
+                0, emptyList(), false)
+        }
+        val mese = WidgetMese(2026, 12, "Dicembre", 5, giorni)
+        val completato = WidgetVerticalSpace.meseCompleto(mese)
+        assertEquals(42, completato.giorni.size)
+        assertEquals(giorni, completato.giorni.take(35))
+        assertEquals("2027-01-10", completato.giorni.last().data)
+        assertTrue(completato.giorni.drop(35).all { it.fuoriMese })
+        assertEquals(completato, WidgetVerticalSpace.meseCompleto(completato))
+    }
+
+    @Test
+    fun `lo spazio piccolo non taglia righe e quello grande centra il contenuto`() {
+        assertEquals(0, WidgetVerticalSpace.righe(41, 42, 3))
+        assertEquals(2, WidgetVerticalSpace.righe(104, 42, 3))
+        assertEquals(3, WidgetVerticalSpace.righe(300, 42, 3))
+        assertEquals(33, WidgetVerticalSpace.margineCentrato(104, 38))
+        assertEquals(0, WidgetVerticalSpace.margineCentrato(104, 114))
     }
 
     @Test

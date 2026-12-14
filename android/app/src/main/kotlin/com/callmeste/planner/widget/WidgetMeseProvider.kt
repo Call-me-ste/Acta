@@ -96,8 +96,6 @@ abstract class MeseWidgetBase(
     ) {
         if (agendaLaterale) {
             WidgetMeseAgenda.aggiorna(context, manager, prefs, id)
-        } else if (variante == WidgetMeseRenderer.Variante.MESE_2X2) {
-            manager.updateAppWidget(id, disegnaSicuro(context, manager, prefs, id, variante))
         } else {
             WidgetMeseNuovoRenderer.aggiorna(context, manager, prefs, id, variante)
         }
@@ -203,11 +201,7 @@ class WidgetMeseReceiver : BroadcastReceiver() {
         val variante = intent.getStringExtra(EXTRA_VARIANTE)
             ?.let { runCatching { WidgetMeseRenderer.Variante.valueOf(it) }.getOrNull() }
             ?: WidgetMeseRenderer.Variante.MESE_4X2
-        if (variante == WidgetMeseRenderer.Variante.MESE_2X2) {
-            manager.updateAppWidget(id, disegnaSicuro(context, manager, prefs, id, variante))
-        } else {
-            WidgetMeseNuovoRenderer.aggiorna(context, manager, prefs, id, variante)
-        }
+        WidgetMeseNuovoRenderer.aggiorna(context, manager, prefs, id, variante)
     }
 
     private fun cambiaMese(prefs: SharedPreferences, id: Int, mese: String) {

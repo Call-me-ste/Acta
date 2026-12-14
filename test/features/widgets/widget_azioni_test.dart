@@ -102,7 +102,8 @@ void main() {
     expect(aggiornata.stato, StatoDelGiorno.tuttoFatto,
         reason: 'solo todo, tutti fatti: «nient\'altro in programma»');
     expect(aggiornata.righe.single.colore, '#222222',
-        reason: 'i colori non si ricalcolano: non cambiano toccando una spunta');
+        reason:
+            'i colori non si ricalcolano: non cambiano toccando una spunta');
     expect(ponte.aggiornamenti, 1);
     expect(ponte.fattoIl(), isNotNull,
         reason: 'l\'app che torna in primo piano deve sapere che il widget ha '
@@ -119,6 +120,21 @@ void main() {
     final aggiornata = await ponte.leggiGiorno(giorno);
     expect(aggiornata!.righe.single.fatto, isFalse);
     expect(aggiornata.todoFatti, 0);
+  });
+
+  test('la spunta resta visibile cinque secondi solo nel pacchetto del widget',
+      () {
+    final ora = DateTime(2026, 9, 24, 10);
+    final prima = pubblicato(righe: [riga('t1')]);
+    final conSpunta = conLaSpunta(prima, id: 't1', fatto: true, adesso: ora);
+    expect(conSpunta.righe.single.scadeIl,
+        ora.add(const Duration(seconds: 5)).millisecondsSinceEpoch);
+    final riletta = WidgetRow.fromJson(conSpunta.righe.single.toJson());
+    expect(riletta.scadeIl, conSpunta.righe.single.scadeIl);
+    final ripetuta = conLaSpunta(conSpunta, id: 't1', fatto: true);
+    expect(ripetuta.righe.single.scadeIl, riletta.scadeIl);
+    final riaperta = conLaSpunta(conSpunta, id: 't1', fatto: false);
+    expect(riaperta.righe.single.scadeIl, isNull);
   });
 
   test('un\'occorrenza ricorrente si segna e **non** si toglie', () async {
@@ -164,7 +180,8 @@ void main() {
     expect(esito, isTrue);
     expect(db.getTodos().single['completed'], 1);
     expect(ponte.aggiornamenti, 0,
-        reason: 'non c\'è niente da ridisegnare: il widget non ha il pacchetto');
+        reason:
+            'non c\'è niente da ridisegnare: il widget non ha il pacchetto');
   });
 
   test('gli eventi non hanno nessuna azione: solo i todo si spuntano', () {

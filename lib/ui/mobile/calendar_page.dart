@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/perf/frame_log.dart';
 import '../../features/calendar/giorno_richiesto.dart';
 import '../../features/calendar/day_axis.dart';
 import '../../features/calendar/calendar_warmup.dart';
@@ -73,7 +74,9 @@ class _CalendarPageState extends State<CalendarPage> {
     });
 
     // Sonda per le misure: vedi `switch_probe.dart`.
-    if (const bool.fromEnvironment('switchProbe')) probeViewSwitches(context);
+    if (qaDiagnosticsEnabled && const bool.fromEnvironment('switchProbe')) {
+      probeViewSwitches(context);
+    }
   }
 
   /// La richiesta di un giorno arrivata dal widget mensile.

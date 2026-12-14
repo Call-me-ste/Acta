@@ -181,10 +181,12 @@ class EventProvider extends ChangeNotifier {
     String recurrenceRule = '',
     bool allDay = false,
     String location = '',
+    String mapPin = '',
     String note = '',
     List<String> categoryIds = const [],
     List<int>? reminderLeads,
     bool? reminderSound,
+    void Function(String)? writeNoteLinks,
   }) async {
     final event = Event(
       id: _uuid.v4(),
@@ -197,6 +199,7 @@ class EventProvider extends ChangeNotifier {
       colorHex: colorHex,
       recurrenceRule: recurrenceRule,
       location: location,
+      mapPin: mapPin,
       note: note,
       categoryIds: categoryIds,
       reminderLeads: reminderLeads,
@@ -207,6 +210,7 @@ class EventProvider extends ChangeNotifier {
     _write(
       () => _db.insertEvent(event.toParams()),
       id: event.id,
+      writeNoteLinks: writeNoteLinks,
       version: event.version,
       updatedAt: event.updatedAt!,
       payload: event.toParams(),
@@ -215,9 +219,10 @@ class EventProvider extends ChangeNotifier {
     return event;
   }
 
-  Future<void> updateEvent(Event event) async {
-    // Ogni modifica avanza il clock: è quello che il sync confronta per capire
-    // chi ha l'ultima parola.
+  Future<void> updateEvent(
+    Event event, {
+    void Function(String)? writeNoteLinks,
+  }) async {
     final next = event.copyWith(
       version: event.version + 1,
       updatedAt: DateTime.now(),
@@ -226,6 +231,7 @@ class EventProvider extends ChangeNotifier {
     _write(
       () => _db.updateEvent(next.toParams()),
       id: next.id,
+      writeNoteLinks: writeNoteLinks,
       version: next.version,
       updatedAt: next.updatedAt!,
       payload: next.toParams(),
@@ -240,9 +246,7 @@ class EventProvider extends ChangeNotifier {
     _write(
       () => _db.deleteEvent(id),
       id: id,
-      // La cancellazione ha una versione **più alta** di quella della riga: è
-      // così che vince su un aggiornamento più vecchio arrivato da un altro
-      // dispositivo.
+      // La cancellazione supera le versioni precedenti.
       version: (clock?.$1 ?? 0) + 1,
       updatedAt: now,
       // payload null = cancellazione: nel record non viaggia nessun dato.
@@ -251,12 +255,7 @@ class EventProvider extends ChangeNotifier {
     _invalidate();
   }
 
-  /// Rimette un evento cancellato per sbaglio (l'undo dell'avviso).
-  ///
-  /// La versione sale di **due**: la cancellazione aveva già avanzato il clock
-  /// di uno, e il ripristino deve vincere su quel record — altrimenti un altro
-  /// dispositivo, con la cancellazione in mano, lo elimina di nuovo. Non si può
-  /// leggere il clock dalla riga: dopo la cancellazione la riga non c'è più.
+  /// Annulla la cancellazione con una versione superiore.
   Future<void> restoreEvent(Event event) async {
     final next = event.copyWith(
       version: event.version + 2,
@@ -279,6 +278,7 @@ class EventProvider extends ChangeNotifier {
     required int version,
     required DateTime updatedAt,
     required Map<String, Object?>? payload,
+    void Function(String)? writeNoteLinks,
   }) {
     _db.runInTransaction(() {
       apply();
@@ -291,6 +291,7 @@ class EventProvider extends ChangeNotifier {
         updatedAt: updatedAt.millisecondsSinceEpoch,
         payload: payload ?? const {},
       );
+      writeNoteLinks?.call(id);
     });
   }
 

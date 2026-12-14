@@ -7,17 +7,19 @@
 /// righe. Il renderer Kotlin legge i due pacchetti da chiavi diverse.
 library;
 
+import '../widget_contract.dart';
+
 /// Un'anteprima di evento dentro una cella del mese: il titolo e il colore nei
 /// **due** temi (chiaro e scuro), già risolti da Dart.
 ///
-/// Poche e non tutte: in una cella di un widget ci stanno due titoli, e quelli
-/// che non ci stanno si contano (`eventi` nel giorno). Il titolo può essere
+/// Il renderer seleziona le prime anteprime ancora valide. Il titolo può essere
 /// vuoto se l'evento non ne ha uno: la cella mostra allora solo il colore.
 class WidgetMeseAnteprima {
   const WidgetMeseAnteprima({
     required this.titolo,
     required this.colore,
     required this.coloreScuro,
+    this.scadeIl,
   });
 
   final String titolo;
@@ -26,18 +28,21 @@ class WidgetMeseAnteprima {
   /// widget della giornata.
   final String colore;
   final String coloreScuro;
+  final int? scadeIl;
 
   factory WidgetMeseAnteprima.fromJson(Map<String, Object?> json) =>
       WidgetMeseAnteprima(
         titolo: json['titolo'] as String? ?? '',
         colore: json['colore'] as String? ?? '',
         coloreScuro: json['coloreScuro'] as String? ?? '',
+        scadeIl: json['scadeIl'] as int?,
       );
 
   Map<String, Object?> toJson() => {
         'titolo': titolo,
         'colore': colore,
         'coloreScuro': coloreScuro,
+        if (scadeIl != null) 'scadeIl': scadeIl,
       };
 }
 
@@ -75,7 +80,8 @@ class WidgetMeseGiorno {
   final bool oggi;
 
   /// Quante anteprime **non** sono nel pacchetto: è il «+N» della cella.
-  int get altre => (eventi - anteprime.length).clamp(0, eventi);
+  int get altre =>
+      (eventi - anteprime.length.clamp(0, anteprimeNelMese)).clamp(0, eventi);
 
   factory WidgetMeseGiorno.fromJson(Map<String, Object?> json) {
     final anteprime = json['anteprime'] as List? ?? const [];

@@ -8,26 +8,20 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="8dp">
+    android:padding="12dp">
 
-    <TextView
+    <ImageView
         android:id="@+id/eventi_etichetta"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:fontFamily="sans-serif-medium"
-        android:maxLines="1"
-        android:text="Oggi"
-        android:textSize="12sp" />
+        android:layout_height="24dp"
+        android:scaleType="fitXY" />
 
-    <TextView
+    <ImageView
         android:id="@+id/eventi_conteggi"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="18dp"
         android:layout_marginTop="1dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="3 eventi"
-        android:textSize="9sp" />
+        android:scaleType="fitXY" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -39,7 +33,7 @@
             android:id="@+id/eventi_lista"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:clipToPadding="false"
+            android:clipToPadding="true"
             android:divider="@null"
             android:dividerHeight="0dp"
             android:scrollbars="vertical" />
@@ -52,23 +46,18 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <TextView
+            <ImageView
                 android:id="@+id/eventi_piu"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
+                android:layout_height="32dp"
                 android:importantForAccessibility="no"
-                android:text="+"
-                android:textSize="24sp" />
+        android:scaleType="fitXY" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/eventi_vuoto_testo"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:maxLines="1"
-                android:text="Aggiungi evento"
-                android:textSize="10sp" />
+                android:layout_height="22dp"
+        android:scaleType="fitXY" />
         </LinearLayout>
     </FrameLayout>
 </LinearLayout>

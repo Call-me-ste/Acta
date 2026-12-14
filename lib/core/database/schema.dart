@@ -5,17 +5,8 @@ import 'note_attachment_schema.dart';
 
 /// La **versione dello schema** del database.
 ///
-/// Sale a mano quando `_migrate` impara qualcosa di nuovo, e sta **dentro il
-/// database** (`PRAGMA user_version`), non in una tabella: serve a decidere cosa
-/// fare **prima** di sapere com'e' fatto il file, cioè a distinguere un database
-/// nuovo da uno di una versione precedente. Da quella distinzione dipendono due
-/// cose: la copia di sicurezza prima di toccare lo schema, e il rifiuto di un
-/// backup scritto da una versione **piu' nuova** di questa (aprire un file con
-/// colonne che non conosciamo e' il modo di perdere dati in silenzio).
-///
-/// Regola: si alza quando l'apertura **cambia** un database esistente
-/// (una colonna nuova, un indice in meno).
-const int schemaVersion = 3;
+/// Versione dello schema SQLite, migrata all'apertura.
+const int schemaVersion = 4;
 
 /// La versione dello schema scritta nel database.
 ///
@@ -67,6 +58,7 @@ const List<String> _tables = [
       reminder_leads TEXT,
       reminder_sound INTEGER,
       location TEXT DEFAULT '',
+      map_pin TEXT DEFAULT '',
       note TEXT DEFAULT '',
       category_ids TEXT DEFAULT '',
       version INTEGER DEFAULT 1,
@@ -96,6 +88,7 @@ const List<String> _tables = [
       reminder_leads TEXT,
       reminder_sound INTEGER,
       location TEXT DEFAULT '',
+      map_pin TEXT DEFAULT '',
       note TEXT DEFAULT '',
       category_ids TEXT DEFAULT '',
       version INTEGER DEFAULT 1,
@@ -260,6 +253,7 @@ void _migrate(Database db) {
     _ensureColumn(db, table, 'reminder_leads', 'TEXT');
     _ensureColumn(db, table, 'reminder_sound', 'INTEGER');
     _ensureColumn(db, table, 'location', "TEXT DEFAULT ''");
+    _ensureColumn(db, table, 'map_pin', "TEXT DEFAULT ''");
     _ensureColumn(db, table, 'note', "TEXT DEFAULT ''");
   }
   // Fase 2 — i quattro colori del modo **semplice** (fondo, superfici, testo,

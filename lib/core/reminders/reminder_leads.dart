@@ -12,6 +12,8 @@ String leadLabel(int minutes) {
         : '$hours h $rest min';
   }
   final days = minutes ~/ 1440;
+  final rest = minutes % 1440;
+  if (rest > 0) return '$days g ${leadLabel(rest)}';
   return '$days giorn${days == 1 ? 'o' : 'i'}';
 }
 

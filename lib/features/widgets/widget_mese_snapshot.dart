@@ -65,7 +65,8 @@ WidgetMese meseDelWidget(DateTime mese, MaterialeDelMese materiale) {
   // 42 domande, è una.
   final perGiorno = <DateTime, List<EventOccurrence>>{};
   for (final evento in materiale.eventiIntervallo(inizio, fine)) {
-    final giorno = DateTime(evento.date.year, evento.date.month, evento.date.day);
+    final giorno =
+        DateTime(evento.date.year, evento.date.month, evento.date.day);
     (perGiorno[giorno] ??= []).add(evento);
   }
 
@@ -89,13 +90,14 @@ WidgetMese meseDelWidget(DateTime mese, MaterialeDelMese materiale) {
         fuoriMese: data.month != primo.month || data.year != primo.year,
         eventi: eventi.length,
         anteprime: [
-          for (final evento in ordinati.take(anteprimeNelMese))
+          for (final evento in ordinati)
             WidgetMeseAnteprima(
               // Un evento senza titolo non è un errore: la cella mostra il
               // colore e basta.
               titolo: evento.title,
               colore: materiale.coloreEvento(evento, Brightness.light),
               coloreScuro: materiale.coloreEvento(evento, Brightness.dark),
+              scadeIl: evento.end.millisecondsSinceEpoch,
             ),
         ],
         oggi: data == oggi,

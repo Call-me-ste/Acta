@@ -8,7 +8,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="6dp">
+    android:padding="12dp">
 
     <LinearLayout
         android:id="@+id/widget_intestazione"
@@ -17,26 +17,18 @@
         android:orientation="vertical"
         android:paddingBottom="2dp">
 
-        <TextView
+        <ImageView
             android:id="@+id/widget_titolo"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:fontFamily="sans-serif-medium"
-            android:maxLines="1"
-            android:text="Oggi · Sab 24 ott"
-            android:textSize="18sp" />
+            android:layout_height="24dp"
+        android:scaleType="fitXY" />
 
-        <TextView
+        <ImageView
             android:id="@+id/widget_conteggi"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="16dp"
             android:layout_marginTop="1dp"
-            android:ellipsize="end"
-            android:fontFamily="sans-serif"
-            android:maxLines="1"
-            android:text="1 evento · 5 To do"
-            android:textSize="12sp" />
+        android:scaleType="fitXY" />
     </LinearLayout>
 
     <LinearLayout
@@ -56,7 +48,8 @@
         <LinearLayout
             android:id="@+id/widget_righe"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
             android:orientation="vertical" />
 
         <LinearLayout
@@ -67,23 +60,18 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_stato_icon"
                 android:layout_width="40dp"
                 android:layout_height="32dp"
-                android:gravity="center"
                 android:importantForAccessibility="no"
-                android:text="＋"
-                android:textSize="24sp" />
+        android:scaleType="fitXY" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_stato"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:maxLines="2"
-                android:text="Niente in programma per oggi."
-                android:textSize="13sp" />
+                android:layout_height="24dp"
+        android:scaleType="fitXY" />
         </LinearLayout>
     </FrameLayout>
 </LinearLayout>

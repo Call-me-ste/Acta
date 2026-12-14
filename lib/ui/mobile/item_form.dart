@@ -3,9 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../../features/categories/category_controller.dart';
 import '../../features/events/domain/event.dart';
+import '../../features/notes/item_note_draft.dart';
 import '../../features/notes/note_provider.dart';
 import '../../features/notifications/notification_settings_controller.dart';
 import '../../features/recurrence/domain/recurrence_rule.dart';
+import '../../features/recurrence/domain/recurrence_move.dart';
+import '../../features/recurrence/move_recurring_item.dart';
 import '../../features/todos/domain/todo.dart';
 import '../../core/database/database_service.dart';
 import '../../core/storage_failure.dart';
@@ -17,17 +20,17 @@ import 'item_delete.dart';
 import 'item_form_color.dart';
 import 'item_form_header.dart';
 import 'item_form_viewport.dart';
+import 'item_note_links.dart';
 import 'item_picking.dart';
 import 'item_details_fields.dart';
 import 'item_save.dart';
-import 'note_links_indicator.dart';
 import 'item_todo_part.dart';
 import 'item_type.dart';
 import 'item_type_section.dart';
+import 'recurring_date_action.dart';
 
 part 'item_form_actions.dart';
 
-/// Il form condiviso conserva i campi compilati quando cambia il tipo.
 class ItemForm extends StatefulWidget {
   const ItemForm({
     super.key,
@@ -35,6 +38,7 @@ class ItemForm extends StatefulWidget {
     required this.day,
     this.event,
     this.todo,
+    this.occurrenceDay,
     this.noteProvider,
     this.initialTitle,
     this.initialNote,
@@ -44,6 +48,7 @@ class ItemForm extends StatefulWidget {
   final DateTime day;
   final Event? event;
   final Todo? todo;
+  final DateTime? occurrenceDay;
   final String? initialTitle;
   final String? initialNote;
   final NoteProvider? noteProvider;
@@ -52,7 +57,6 @@ class ItemForm extends StatefulWidget {
 }
 
 class _ItemFormState extends State<ItemForm> {
-  // Conserva il campo attivo quando la tastiera cambia la disposizione.
   final _fieldsKey = GlobalKey();
   late final TextEditingController _title;
   late ItemType _type;
@@ -61,6 +65,7 @@ class _ItemFormState extends State<ItemForm> {
   String? _colorHex;
   bool _coloreSceltoAMano = false;
   RecurrenceRule? _rule;
+  DateTime? _occurrenceDay;
   late List<String> _categoryIds;
 
   late DateTime _day;
@@ -72,15 +77,15 @@ class _ItemFormState extends State<ItemForm> {
   late ParteTodo _todo;
 
   late String _location;
+  late String _mapPin;
   late String _note;
   List<int>? _leads;
   bool? _sound;
-
   late final List<String> _usedPlaces;
   String? _error;
   bool _saving = false;
+  late final ItemNoteDraft _noteLinks = _draftNoteLinks();
 
-  /// Ponte per l'estensione in item_form_actions.dart.
   void aggiorna(VoidCallback fn) => setState(fn);
 
   @override
@@ -107,16 +112,13 @@ class _ItemFormState extends State<ItemForm> {
       event?.categoryIds ?? todo?.categoryIds ?? const <String>[],
     );
 
-    _day = dateOnly(event?.start ?? widget.day);
-    _endDay = dateOnly(event?.end ?? _day);
+    _initDates(event, todo);
     final (inizio, fine) = orarioEventoPredefinito(_day, DateTime.now());
     _start = event == null ? inizio : TimeOfDay.fromDateTime(event.start);
     _end = event == null ? fine : TimeOfDay.fromDateTime(event.end);
     _allDay = event?.allDay ?? false;
-
-    _todo = ParteTodo.da(todo, giorno: widget.day);
-
     _location = event?.location ?? todo?.location ?? '';
+    _mapPin = event?.mapPin ?? todo?.mapPin ?? '';
     _note = widget.initialNote ?? event?.note ?? todo?.note ?? '';
     _leads = event?.reminderLeads ?? todo?.reminderLeads;
     _sound = event?.reminderSound ?? todo?.reminderSound;
@@ -127,6 +129,7 @@ class _ItemFormState extends State<ItemForm> {
   @override
   void dispose() {
     _title.dispose();
+    _noteLinks.dispose();
     super.dispose();
   }
 
@@ -242,9 +245,11 @@ class _ItemFormState extends State<ItemForm> {
                     onLeads: (leads) => setState(() => _leads = leads),
                     onSound: (sound) => setState(() => _sound = sound),
                     place: _location,
+                    mapPin: _mapPin,
                     note: _note,
                     usedPlaces: _usedPlaces,
                     onPlace: (place) => _location = place,
+                    onMapPin: (pin) => _mapPin = pin,
                     onNote: (note) => _note = note,
                     defaultLeadMinutes: defaultLead,
                     exactTime: soloScadenza
@@ -271,12 +276,7 @@ class _ItemFormState extends State<ItemForm> {
                     onTodo: (parte) => setState(() => _todo = parte),
                   ),
                 ),
-                if (editing && widget.noteProvider != null)
-                  NoteLinksIndicator(
-                    noteProvider: widget.noteProvider!,
-                    entityType: widget.event != null ? 'event' : 'todo',
-                    entityId: widget.event?.id ?? widget.todo!.id,
-                  ),
+                if (widget.noteProvider != null) _noteLinksField(),
                 if (editing)
                   Align(
                     alignment: Alignment.centerLeft,

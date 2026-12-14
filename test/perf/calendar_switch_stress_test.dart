@@ -98,6 +98,9 @@ void main() {
     await tester.pumpAndSettle();
     final griglia = grigliaDelMese(giorno);
     final compatta = rettangoloDellaGriglia(tester, giorno).height;
+    final scorrimento = tester.widget<CustomScrollView>(find
+        .ancestor(of: griglia, matching: find.byType(CustomScrollView))
+        .first);
 
     for (var i = 0; i < 12; i++) {
       final inizio = tester.getTopLeft(griglia) + const Offset(135, 95);
@@ -105,8 +108,16 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
       expect(rettangoloDellaGriglia(tester, giorno).height,
           greaterThan(compatta + 30));
-      await tester.dragFrom(inizio + const Offset(0, 60), const Offset(0, -80));
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pumpAndSettle();
+      final chiudi = find.byKey(const ValueKey('compatta-celle-mese'),
+          skipOffstage: false);
+      await Scrollable.ensureVisible(tester.element(chiudi), alignment: .6);
+      await tester.pumpAndSettle();
+      expect(chiudi.hitTestable(), findsOneWidget);
+      await tester.drag(chiudi, const Offset(0, -80));
+      await tester.pumpAndSettle();
+      scorrimento.controller!.jumpTo(0);
+      await tester.pump();
       expect(tester.takeException(), isNull);
     }
 

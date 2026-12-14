@@ -65,7 +65,7 @@ class _ReminderGuardState extends State<ReminderGuard>
 
     // Chi, cambiando, cambia gli avvisi: gli eventi, i todo, e le impostazioni
     // (accendere un tipo pianifica, spegnerlo annulla).
-    _eventi = context.read<EventProvider>()..addListener(_qualcosaECambiato);
+    _eventi = context.read<EventProvider>()..addListener(_eventoCambiato);
     _todo = context.read<TodoProvider>()..addListener(_qualcosaECambiato);
     _notifiche = context.read<NotificationSettingsController>()
       ..addListener(_qualcosaECambiato);
@@ -92,6 +92,11 @@ class _ReminderGuardState extends State<ReminderGuard>
     context.read<NotificationScheduler>().programma();
   }
 
+  void _eventoCambiato() {
+    if (!mounted) return;
+    context.read<NotificationScheduler>().aggiornaInApp();
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!mounted) return;
@@ -113,7 +118,7 @@ class _ReminderGuardState extends State<ReminderGuard>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _eventi?.removeListener(_qualcosaECambiato);
+    _eventi?.removeListener(_eventoCambiato);
     _todo?.removeListener(_qualcosaECambiato);
     _notifiche?.removeListener(_qualcosaECambiato);
     _settings?.removeListener(_preferenzeConfermeCambiate);

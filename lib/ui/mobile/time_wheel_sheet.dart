@@ -1,11 +1,11 @@
-import 'package:flutter/cupertino.dart' show CupertinoPicker;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../features/settings/app_settings_controller.dart';
 import '../../theme/design_tokens.dart';
-import '../shared/acta_time_format.dart';
+import '../shared/acta_time_format.dart' show use24HourTime;
 import '../shared/motion.dart';
+import 'acta_wheel.dart';
 
 Future<TimeOfDay?> showActaTimeWheel(
   BuildContext context, {
@@ -43,7 +43,7 @@ class _TimeWheelSheet extends StatefulWidget {
 }
 
 class _TimeWheelSheetState extends State<_TimeWheelSheet> {
-  late final _selected = ValueNotifier(widget.initial);
+  late TimeOfDay _selected = widget.initial;
   late final _hours =
       FixedExtentScrollController(initialItem: widget.initial.hour);
   late final _minutes =
@@ -54,17 +54,16 @@ class _TimeWheelSheetState extends State<_TimeWheelSheet> {
 
   void _selectHour(int index) {
     if (widget.use24Hours) {
-      _selected.value = _selected.value.replacing(hour: index);
+      _selected = _selected.replacing(hour: index);
       return;
     }
     // Scrolling through 11 ↔ 12 changes AM/PM. Choosing AM/PM directly
     // preserves the visible hour and changes how the next region is read.
     final region = index ~/ 12;
-    final period = _selected.value.hour ~/ 12;
+    final period = _selected.hour ~/ 12;
     final nextPeriod = region == _hourRegion ? period : 1 - period;
     _hourRegion = region;
-    _selected.value =
-        _selected.value.replacing(hour: index % 12 + 12 * nextPeriod);
+    _selected = _selected.replacing(hour: index % 12 + 12 * nextPeriod);
     if (nextPeriod != period && _period.hasClients) {
       _period.jumpToItem(nextPeriod);
     }
@@ -75,7 +74,6 @@ class _TimeWheelSheetState extends State<_TimeWheelSheet> {
     _hours.dispose();
     _minutes.dispose();
     _period.dispose();
-    _selected.dispose();
     super.dispose();
   }
 
@@ -131,7 +129,7 @@ class _TimeWheelSheetState extends State<_TimeWheelSheet> {
                       child: Row(
                         children: [
                           Expanded(
-                            child: _wheel(
+                            child: ActaWheel(
                               label: 'Ore',
                               controller: _hours,
                               height: rowHeight,
@@ -156,7 +154,7 @@ class _TimeWheelSheetState extends State<_TimeWheelSheet> {
                             ),
                           ),
                           Expanded(
-                            child: _wheel(
+                            child: ActaWheel(
                               label: 'Minuti',
                               controller: _minutes,
                               height: rowHeight,
@@ -164,8 +162,8 @@ class _TimeWheelSheetState extends State<_TimeWheelSheet> {
                               count: 60,
                               looping: true,
                               text: (i) => i.toString().padLeft(2, '0'),
-                              onChange: (i) => _selected.value =
-                                  _selected.value.replacing(minute: i),
+                              onChange: (i) =>
+                                  _selected = _selected.replacing(minute: i),
                             ),
                           ),
                           if (!widget.use24Hours)
@@ -173,17 +171,16 @@ class _TimeWheelSheetState extends State<_TimeWheelSheet> {
                               width: (scaler.scale(36) + 18)
                                   .clamp(58.0, 90.0)
                                   .toDouble(),
-                              child: _wheel(
+                              child: ActaWheel(
                                 label: 'AM o PM',
                                 controller: _period,
                                 height: rowHeight,
                                 style: periodStyle,
                                 count: 2,
                                 text: (i) => i == 0 ? 'AM' : 'PM',
-                                onChange: (i) => _selected.value =
-                                    _selected.value.replacing(
-                                        hour:
-                                            _selected.value.hour % 12 + 12 * i),
+                                onChange: (i) => _selected =
+                                    _selected.replacing(
+                                        hour: _selected.hour % 12 + 12 * i),
                               ),
                             ),
                         ],
@@ -194,16 +191,9 @@ class _TimeWheelSheetState extends State<_TimeWheelSheet> {
               ),
             ),
             const SizedBox(height: AppSpacing.m),
-            ValueListenableBuilder<TimeOfDay>(
-              valueListenable: _selected,
-              builder: (context, time, _) {
-                final label =
-                    actaTimeLabel(time, use24Hours: widget.use24Hours);
-                return FilledButton(
-                  onPressed: () => Navigator.pop(context, time),
-                  child: Text('Conferma $label'),
-                );
-              },
+            FilledButton(
+              onPressed: () => Navigator.pop(context, _selected),
+              child: const Text('Conferma'),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context),
@@ -214,32 +204,4 @@ class _TimeWheelSheetState extends State<_TimeWheelSheet> {
       ),
     );
   }
-
-  Widget _wheel({
-    required String label,
-    required FixedExtentScrollController controller,
-    required double height,
-    required TextStyle style,
-    required int count,
-    required String Function(int) text,
-    required ValueChanged<int> onChange,
-    bool looping = false,
-  }) =>
-      Semantics(
-        label: label,
-        child: CupertinoPicker(
-          scrollController: controller,
-          itemExtent: height,
-          diameterRatio: 2,
-          squeeze: 1,
-          selectionOverlay: null,
-          looping: looping,
-          onSelectedItemChanged: onChange,
-          children: List.generate(
-            count,
-            (i) => Center(child: Text(text(i), style: style)),
-            growable: false,
-          ),
-        ),
-      );
 }

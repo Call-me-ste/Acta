@@ -3,6 +3,38 @@ part of 'item_form.dart';
 /// Le azioni del form, estratte per tenere `item_form.dart` sotto le 300 righe.
 /// La part condivide lo stato: qui si legge e si scrive lo stesso `_ItemFormState`.
 extension _ItemFormActions on _ItemFormState {
+  void _initDates(Event? event, Todo? todo) {
+    final anchor = event?.start ?? todo?.dueDate;
+    final rule = _rule;
+    if (rule != null && anchor != null) {
+      _occurrenceDay =
+          recurrenceDay(rule, anchor, widget.occurrenceDay ?? anchor);
+    }
+    _day = _occurrenceDay ?? dateOnly(event?.start ?? widget.day);
+    _endDay = event == null
+        ? _day
+        : moveDay(_day, calendarDayDifference(event.start, event.end));
+    _todo = ParteTodo.da(todo, giorno: widget.day);
+    if (todo != null && _occurrenceDay != null) {
+      _todo = _todo.conScadenza(_occurrenceDay);
+    }
+  }
+
+  ItemNoteDraft _draftNoteLinks() {
+    final id = widget.event?.id ?? widget.todo?.id;
+    return ItemNoteDraft(id == null
+        ? const []
+        : widget.noteProvider
+                ?.linksOfEntity(widget.event != null ? 'event' : 'todo', id) ??
+            const []);
+  }
+
+  Widget _noteLinksField() => ItemNoteLinks(
+        draft: _noteLinks,
+        provider: widget.noteProvider!,
+        recurring: _rule != null,
+      );
+
   Future<void> _pickDay({required bool isStart}) async {
     final picked = await askItemDay(context, isStart ? _day : _endDay);
     if (picked == null || !mounted) return;
@@ -29,10 +61,10 @@ extension _ItemFormActions on _ItemFormState {
     });
   }
 
-  bool _sameEventBounds(Event? event) =>
+  bool _sameEventBounds(Event? event, DateTime day, DateTime endDay) =>
       event != null &&
-      _day == dateOnly(event.start) &&
-      _endDay == dateOnly(event.end) &&
+      day == dateOnly(event.start) &&
+      endDay == dateOnly(event.end) &&
       _start == TimeOfDay.fromDateTime(event.start) &&
       _end == TimeOfDay.fromDateTime(event.end) &&
       _allDay == event.allDay;
@@ -57,19 +89,42 @@ extension _ItemFormActions on _ItemFormState {
       _saving = true;
       _error = null;
     });
+    final isEvent = _type == ItemType.evento;
+    final origin = _occurrenceDay;
+    final target = isEvent ? _day : _todo.dueDate;
+    RecurrenceMoveScope? scope;
+    var daysToAnchor = 0;
+    if (origin != null && target != null && _rule != null) {
+      if (calendarDayDifference(origin, target) != 0) {
+        scope = await askRecurrenceMoveScope(context);
+        if (!mounted) return;
+        if (scope == null) {
+          aggiorna(() => _saving = false);
+          return;
+        }
+      } else {
+        final anchor = widget.event?.start ?? widget.todo?.dueDate ?? origin;
+        daysToAnchor = calendarDayDifference(origin, anchor);
+      }
+    }
+    final startDay = moveDay(_day, daysToAnchor);
+    final endDay = moveDay(_endDay, daysToAnchor);
+    final dueDate = _todo.dueDate;
     final error = await saveItem(
       context,
       ItemDraft(
-        isEvent: _type == ItemType.evento,
+        isEvent: isEvent,
         title: title,
-        day: _day,
-        endDay: _endDay,
-        keepEventBounds: _sameEventBounds(widget.event),
+        day: startDay,
+        endDay: endDay,
+        keepEventBounds: _sameEventBounds(widget.event, startDay, endDay),
         startMinutes: minutesOfDay(_start),
         endMinutes: minutesOfDay(_end),
         allDay: _allDay,
         priority: _todo.priority,
-        dueDate: _todo.dueDate,
+        dueDate: dueDate == null || daysToAnchor == 0
+            ? dueDate
+            : moveDay(dueDate, daysToAnchor),
         todoStartMinutes: _todo.startMinutes,
         todoEndMinutes: _todo.endMinutes,
         colorIndex: _colorIndex,
@@ -77,13 +132,22 @@ extension _ItemFormActions on _ItemFormState {
         recurrenceRule: _rule?.toRuleString() ?? '',
         categoryIds: _categoryIds,
         location: _location,
+        mapPin: _mapPin,
         note: _note,
         reminderLeads: _leads,
         reminderSound: _sound,
       ),
       event: widget.event,
       todo: widget.todo,
+      noteProvider: widget.noteProvider,
+      noteDraft: _noteLinks,
+      moveOrigin: origin,
+      moveScope: scope,
     ).catchError((Object error) {
+      if (error is LinkedItemUnavailable) return error.message;
+      if (error is RecurringItemChanged) {
+        return 'La serie è cambiata. Riaprila e riprova.';
+      }
       return isDeviceStorageFull(error)
           ? deviceStorageFullMessage
           : 'Impossibile salvare. Riprova.';

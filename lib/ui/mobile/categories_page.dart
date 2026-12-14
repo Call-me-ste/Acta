@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/storage_failure.dart';
 import '../shared/motion.dart';
 import '../../features/categories/category_controller.dart';
 import '../../features/categories/domain/category.dart';
@@ -28,11 +29,26 @@ class CategoriesPage extends StatelessWidget {
               message: 'Nessuna categoria.\n'
                   'Creane una per ritrovare gli elementi a colpo d\'occhio.',
             )
-          : ListView.builder(
+          : ReorderableListView.builder(
               padding: const EdgeInsets.only(bottom: 88),
+              buildDefaultDragHandles: false,
               itemCount: categories.length,
-              itemBuilder: (context, index) =>
-                  _CategoryTile(category: categories[index]),
+              itemBuilder: (context, index) => _CategoryTile(
+                key: ValueKey(categories[index].id),
+                category: categories[index],
+                index: index,
+              ),
+              onReorderItem: (from, to) {
+                try {
+                  context.read<CategoryController>().reorder(from, to);
+                } catch (error) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(isDeviceStorageFull(error)
+                        ? deviceStorageFullMessage
+                        : 'Impossibile salvare il nuovo ordine.'),
+                  ));
+                }
+              },
             ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showCategoryEditor(context),
@@ -44,9 +60,10 @@ class CategoriesPage extends StatelessWidget {
 }
 
 class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({required this.category});
+  const _CategoryTile({super.key, required this.category, required this.index});
 
   final ItemCategory category;
+  final int index;
 
   Future<void> _elimina(BuildContext context, int quanti) async {
     final controller = context.read<CategoryController>();
@@ -89,15 +106,33 @@ class _CategoryTile extends StatelessWidget {
       leading: CategoryDot(category: category),
       title: Text(category.name),
       subtitle: Text(quanti == 0 ? 'Nessun elemento' : '$quanti elementi'),
-      trailing: PopupMenuButton<String>(
-        popUpAnimationStyle: menuMotion(context),
-        onSelected: (value) {
-          if (value == 'edit') showCategoryEditor(context, category: category);
-          if (value == 'delete') _elimina(context, quanti);
-        },
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'edit', child: Text('Modifica')),
-          PopupMenuItem(value: 'delete', child: Text('Elimina')),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PopupMenuButton<String>(
+            popUpAnimationStyle: menuMotion(context),
+            onSelected: (value) {
+              if (value == 'edit') {
+                showCategoryEditor(context, category: category);
+              }
+              if (value == 'delete') _elimina(context, quanti);
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'edit', child: Text('Modifica')),
+              PopupMenuItem(value: 'delete', child: Text('Elimina')),
+            ],
+          ),
+          ReorderableDragStartListener(
+            index: index,
+            child: Tooltip(
+              message: 'Sposta ${category.name}',
+              child: const SizedBox(
+                width: 48,
+                height: 48,
+                child: Icon(Icons.drag_handle),
+              ),
+            ),
+          ),
         ],
       ),
       onTap: () => showCategoryEditor(context, category: category),

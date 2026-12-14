@@ -42,18 +42,29 @@ WidgetGiorno conLaSpunta(
   WidgetGiorno giorno, {
   required String id,
   required bool fatto,
+  DateTime? adesso,
 }) {
   final righe = <WidgetRow>[];
 
   for (final riga in giorno.righe) {
     righe.add(
-      riga.isTodo && riga.id == id ? riga.copyWith(fatto: fatto) : riga,
+      riga.isTodo && riga.id == id && riga.fatto != fatto
+          ? riga.copyWith(
+              fatto: fatto,
+              scadeIl: (adesso ?? DateTime.now())
+                  .add(const Duration(seconds: 5))
+                  .millisecondsSinceEpoch,
+            )
+          : riga,
     );
   }
 
   // La riga può anche non essere fra quelle pubblicate (la giornata è più lunga
   // del pacchetto): la spunta è cambiata lo stesso, e il conteggio la segue.
-  final fatti = (giorno.todoFatti + (fatto ? 1 : -1)).clamp(0, giorno.todo);
+  final prima =
+      giorno.righe.where((riga) => riga.isTodo && riga.id == id).firstOrNull;
+  final scarto = prima?.fatto == fatto ? 0 : (fatto ? 1 : -1);
+  final fatti = (giorno.todoFatti + scarto).clamp(0, giorno.todo);
 
   return WidgetGiorno(
     data: giorno.data,

@@ -269,7 +269,7 @@ void main() {
     await tester.tap(find.text('Promemoria'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Minuti personalizzati…'),
+      find.text('Anticipo personalizzato…'),
       120,
       scrollable: find.descendant(
         of: find.byKey(const ValueKey('elenco-promemoria')),
@@ -277,12 +277,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Minuti personalizzati…'));
+    await tester.tap(find.text('Anticipo personalizzato…'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('anticipo-personalizzato')),
-      '45',
-    );
+    final wheels = find.byType(ListWheelScrollView);
+    final unit = tester.widget<ListWheelScrollView>(wheels.last);
+    await tester.drag(wheels.last, Offset(0, -unit.itemExtent * 2));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Aggiungi'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.widgetWithText(FilledButton, 'Fatto'));
@@ -290,7 +290,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Fatto'));
     await tester.pumpAndSettle();
 
-    expect(find.text("All'ora esatta · 45 min prima"), findsOneWidget);
+    expect(find.text("All'ora esatta · 5 giorni prima"), findsOneWidget);
   });
 
   testWidgets('Suono si trova nel promemoria', (tester) async {
@@ -347,5 +347,25 @@ void main() {
 
     final salvato = db.getEvents().map(Event.fromRow).last;
     expect(salvato.location, startsWith('Piazza numero'));
+  });
+
+  testWidgets('il nome del luogo rimane quando si rimuove il pin', (tester) async {
+    final event = await events.addEvent(
+      title: 'Riunione',
+      start: DateTime(2026, 9, 14, 9),
+      end: DateTime(2026, 9, 14, 10),
+      location: 'Piazza',
+      mapPin: '41.902800,12.496400',
+    );
+    await apri(tester, ItemForm(type: ItemType.evento, day: event.start, event: event));
+    final remove = find.byTooltip('Rimuovi posizione dalla mappa');
+    await tester.ensureVisible(remove);
+    await tester.pumpAndSettle();
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    await salva(tester);
+    final saved = events.events.single;
+    expect(saved.location, 'Piazza');
+    expect(saved.mapPin, isEmpty);
   });
 }

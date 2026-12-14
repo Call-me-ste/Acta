@@ -11,9 +11,6 @@ import 'todo_windows.dart';
 /// Un todo ricorrente si comporta diversamente da uno singolo: la sua riga
 /// mostra **la prossima occorrenza**, e spuntarla segna **quella** occorrenza
 /// (una riga per data in `occurrence_overrides`), non l'intera serie.
-///
-/// Gli scaduti da confermare stanno in `todo_overdue.dart` (un'estensione): questo
-/// file è già il posto della coda, della ricorrenza, della cache e dello stato.
 class TodoProvider extends ChangeNotifier {
   TodoProvider(this._db) {
     _loadTodos();
@@ -25,13 +22,7 @@ class TodoProvider extends ChangeNotifier {
 
   List<Todo> _todos = [];
 
-  /// Le occorrenze fatte, per todo: una query sola, non una per giorno. La
-  /// griglia del mese chiede 44 giorni × i ricorrenti, quindi senza questa
-  /// cache erano centinaia di SELECT per disegnare un mese (misurato: 337 ms).
-  /// Si azzera a ogni scrittura: si ricarica alla prima lettura successiva.
-  ///
-  /// Pubblica perche' la usano le estensioni che stanno in altri file
-  /// (`todo_recurrence.dart`, `todo_overdue.dart`): fuori da li' non si usa.
+  /// La cache delle occorrenze fatte evita una query per ogni giorno e To do.
   Map<String, Set<int>>? doneDays;
 
   /// Finestre del calendario, gestite dall'estensione in `todo_windows.dart`.
@@ -41,14 +32,7 @@ class TodoProvider extends ChangeNotifier {
   /// Quante finestre si tengono in memoria.
   static const int maxWindows = 3;
 
-  /// Le prossime occorrenze gia' calcolate, per todo.
-  ///
-  /// Perche' serve: la scheda chiede la prossima occorrenza di **ogni** todo a
-  /// ogni ricostruzione, e calcolarla vuol dire espandere la regola su un anno.
-  /// Misurato con l'agenda di prova: era il costo piu' grosso del build. Si
-  /// azzera a ogni scrittura, come le finestre.
-  ///
-  /// Pubblica perche' la usa l'estensione `todo_recurrence.dart`.
+  /// Le prossime occorrenze, memorizzate per evitare espansioni ripetute.
   final Map<String, DateTime?> prossime = {};
 
   /// Il database, per le estensioni che scrivono o leggono fuori dal provider
@@ -112,9 +96,11 @@ class TodoProvider extends ChangeNotifier {
     String? colorHex,
     String recurrenceRule = '',
     String location = '',
+    String mapPin = '',
     String note = '',
     List<int>? reminderLeads,
     bool? reminderSound,
+    void Function(String)? writeNoteLinks,
   }) async {
     final todo = Todo(
       id: _uuid.v4(),
@@ -128,6 +114,7 @@ class TodoProvider extends ChangeNotifier {
       colorHex: colorHex,
       recurrenceRule: recurrenceRule,
       location: location,
+      mapPin: mapPin,
       note: note,
       reminderLeads: reminderLeads,
       reminderSound: reminderSound,
@@ -137,6 +124,7 @@ class TodoProvider extends ChangeNotifier {
     _write(
       () => _db.insertTodo(todo.toParams()),
       id: todo.id,
+      writeNoteLinks: writeNoteLinks,
       version: todo.version,
       updatedAt: todo.updatedAt!,
       payload: todo.toParams(),
@@ -145,7 +133,11 @@ class TodoProvider extends ChangeNotifier {
     _dopoScrittura(id: todo.id);
   }
 
-  Future<void> updateTodo(Todo todo) async => _aggiornaTodo(todo);
+  Future<void> updateTodo(
+    Todo todo, {
+    void Function(String)? writeNoteLinks,
+  }) async =>
+      _aggiornaTodo(todo, writeNoteLinks: writeNoteLinks);
 
   Future<void> toggleTodo(String id) async {
     final indice = _todos.indexWhere((todo) => todo.id == id);
@@ -154,7 +146,11 @@ class TodoProvider extends ChangeNotifier {
     _aggiornaTodo(todo.copyWith(completed: !todo.completed), soloSpunta: true);
   }
 
-  void _aggiornaTodo(Todo todo, {bool soloSpunta = false}) {
+  void _aggiornaTodo(
+    Todo todo, {
+    bool soloSpunta = false,
+    void Function(String)? writeNoteLinks,
+  }) {
     final next = todo.copyWith(
       version: todo.version + 1,
       updatedAt: DateTime.now(),
@@ -163,6 +159,7 @@ class TodoProvider extends ChangeNotifier {
     _write(
       () => _db.updateTodo(next.toParams()),
       id: next.id,
+      writeNoteLinks: writeNoteLinks,
       version: next.version,
       updatedAt: next.updatedAt!,
       payload: next.toParams(),
@@ -281,6 +278,7 @@ class TodoProvider extends ChangeNotifier {
     required int version,
     required DateTime updatedAt,
     required Map<String, Object?>? payload,
+    void Function(String)? writeNoteLinks,
   }) {
     _db.runInTransaction(() {
       apply();
@@ -293,6 +291,7 @@ class TodoProvider extends ChangeNotifier {
         updatedAt: updatedAt.millisecondsSinceEpoch,
         payload: payload ?? const {},
       );
+      writeNoteLinks?.call(id);
     });
   }
 }

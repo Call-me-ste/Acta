@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoPicker;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:planner/core/database/database_service.dart';
@@ -59,7 +58,8 @@ void main() {
 
     await tester.tap(find.text('Orario'));
     await tester.pumpAndSettle();
-    final wheels = find.byType(CupertinoPicker);
+    final wheels = find.byType(ListWheelScrollView);
+    final confirm = find.widgetWithText(FilledButton, 'Conferma');
     final separator = find.text(':');
     expect(wheels, findsNWidgets(2));
     expect(separator, findsOneWidget);
@@ -73,7 +73,14 @@ void main() {
     }
 
     expectCentredSeparator();
-    expect(find.text('Conferma 17:07'), findsOneWidget);
+    expect(confirm, findsOneWidget);
+    final button = tester.widget<FilledButton>(confirm);
+    final hourWheel = tester.widget<ListWheelScrollView>(wheels.first);
+    final rowHeight = hourWheel.itemExtent;
+    await tester.drag(wheels.at(1), Offset(0, -rowHeight * 3));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(confirm), same(button));
+    expect(tester.widget<ListWheelScrollView>(wheels.first), same(hourWheel));
     await tester.tap(find.text('Annulla'));
     await tester.pumpAndSettle();
     expect(result, isNull);
@@ -86,11 +93,10 @@ void main() {
     expectCentredSeparator();
     expect(tester.getCenter(wheels.last).dx,
         greaterThan(tester.getCenter(wheels.at(1)).dx));
-    expect(find.text('Conferma 5:07 PM'), findsOneWidget);
-    final row = tester.widget<CupertinoPicker>(wheels.last).itemExtent;
+    final row = tester.widget<ListWheelScrollView>(wheels.last).itemExtent;
     await tester.drag(wheels.last, Offset(0, row));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Conferma 5:07 AM'));
+    await tester.tap(confirm);
     await tester.pumpAndSettle();
     expect(result, const TimeOfDay(hour: 5, minute: 7));
     expect(tester.takeException(), isNull);
@@ -107,10 +113,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.drag(wheels.at(0), Offset(0, -row));
     await tester.pumpAndSettle();
-    expect(find.text('Conferma 12:59 AM'), findsOneWidget);
     await tester.drag(wheels.at(1), Offset(0, -row));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Conferma 12:00 AM'));
+    await tester.tap(confirm);
     await tester.pumpAndSettle();
     expect(result, const TimeOfDay(hour: 0, minute: 0));
   });

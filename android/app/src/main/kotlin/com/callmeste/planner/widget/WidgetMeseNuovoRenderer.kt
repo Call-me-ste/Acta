@@ -62,14 +62,43 @@ object WidgetMeseNuovoRenderer {
         return when (variante) {
             WidgetMeseRenderer.Variante.MESE_4X2 -> disegna4x2(context, prefs, appWidgetId)
             WidgetMeseRenderer.Variante.MESE_4X4 -> disegna4x4(context, prefs, appWidgetId)
-            WidgetMeseRenderer.Variante.MESE_2X2 -> WidgetMeseRenderer.disegna(
-                context,
-                prefs,
-                appWidgetId,
-                WidgetKit.altezza(AppWidgetManager.getInstance(context), appWidgetId),
-                variante,
-            )
+            WidgetMeseRenderer.Variante.MESE_2X2 -> disegnaCompatto(context, prefs, appWidgetId)
         }
+    }
+
+    private fun disegnaCompatto(context: Context, prefs: SharedPreferences, id: Int): RemoteViews {
+        val vista = RemoteViews(context.packageName, R.layout.widget_mese_compatto_bitmap)
+        val colori = WidgetKit.colori(context, prefs)
+        val (larghezza, altezza) = misura(context, id, 150, 150)
+        val interno = (larghezza - 24).coerceAtLeast(1)
+        val annoMese = WidgetMeseStato.vista(prefs, id)
+        val giorno = WidgetMeseStato.scelto(prefs, id)
+        val mese = WidgetPayload.leggiMese(prefs, annoMese)
+        val disponibili = WidgetPayload.mesiPubblicati(prefs)
+        val variante = WidgetMeseRenderer.Variante.MESE_2X2
+        val etichetta = WidgetPayload.etichettaMese(annoMese).replaceFirstChar { it.titlecase() }
+        val titolo = if (interno < 175) etichetta.substringBefore(' ').take(3) else etichetta
+        vista.setInt(R.id.mese_radice, "setBackgroundColor", colori.sfondo)
+        WidgetText.scrivi(context, vista, R.id.mese_titolo, titolo, 18f, WidgetText.SEMIBOLD,
+            colori.accento, interno - 72, 26, Paint.Align.CENTER)
+        vista.setContentDescription(R.id.mese_titolo, etichetta)
+        vista.setOnClickPendingIntent(R.id.mese_titolo, WidgetKit.apriGiorno(context, giorno))
+        vista.setImageViewBitmap(R.id.mese_indietro, freccia(context, true, 22, colori.tenue))
+        vista.setImageViewBitmap(R.id.mese_avanti, freccia(context, false, 22, colori.tenue))
+        collegaFrecce(context, vista, R.id.mese_indietro, R.id.mese_avanti, id, annoMese, disponibili, variante)
+        vista.setImageViewBitmap(R.id.mese_compatto_settimana,
+            testataSettimana(context, interno, 14, interno / 7, 7, colori.tenue, iniziali = true))
+        val riga = ((altezza - 24 - 50) / WidgetVerticalSpace.SETTIMANE).coerceAtLeast(1)
+        val pieno = griglia(context, prefs, vista, id, variante, mese, giorno, interno / 7, riga,
+            colori, disponibili, celleProporzionate = true)
+        WidgetKit.setVisibile(vista, R.id.mese_nota, !pieno)
+        if (!pieno) {
+            WidgetText.scrivi(context, vista, R.id.mese_nota, "Apri Acta", 13.5f, WidgetText.MEDIO,
+                colori.tenue, interno, 36, Paint.Align.CENTER)
+            vista.setContentDescription(R.id.mese_nota, "Apri Acta")
+            vista.setOnClickPendingIntent(R.id.mese_nota, WidgetKit.apriGiorno(context, giorno))
+        }
+        return vista
     }
 
     // ---------------------------------------------------------------- 4x2
@@ -291,7 +320,7 @@ object WidgetMeseNuovoRenderer {
         val haTodo = mode != TodoMode.NESSUNO && todoRighe.isNotEmpty()
         val barraInFondo = haTodo && mode == TodoMode.COMPATTI && !compatto
         val mostraTodo = haTodo && mode == TodoMode.COMPATTI && aperto
-        val capacita = ((areaRighe - if (barraInFondo) 36 else 0) / 42).coerceAtLeast(1)
+        val capacita = WidgetVerticalSpace.righe(areaRighe - if (barraInFondo) 36 else 0, 42, 3)
         val eventiRighe = completo?.righe?.filter { !it.isTodo }.orEmpty()
         vista.removeAllViews(R.id.mese_eventi)
         if (eventiRighe.isEmpty()) {
@@ -308,7 +337,7 @@ object WidgetMeseNuovoRenderer {
                         ),
                     )
                 } else {
-                    anteprime.take(minOf(2, capacita)).forEach { a ->
+                    anteprime.take(capacita).forEach { a ->
                         vista.addView(
                             R.id.mese_eventi,
                             rigaAnteprima(
@@ -325,7 +354,7 @@ object WidgetMeseNuovoRenderer {
                 )
             }
         } else {
-            eventiRighe.take(minOf(2, capacita)).forEachIndexed { indice, riga ->
+            eventiRighe.take(capacita).forEachIndexed { indice, riga ->
                 vista.addView(
                     R.id.mese_eventi,
                     rigaEvento(context, riga, scelto, contenuto, colori, indice, id),
@@ -342,6 +371,10 @@ object WidgetMeseNuovoRenderer {
         WidgetKit.setVisibile(vista, R.id.mese_todo_compatto, compatto && haTodo && mode == TodoMode.COMPATTI)
         vista.setViewPadding(
             R.id.mese_eventi, 0, 0, 0,
+            if (barraInFondo) WidgetText.px(context, 36) else 0,
+        )
+        vista.setViewPadding(
+            R.id.mese_todo_righe, 0, 0, 0,
             if (barraInFondo) WidgetText.px(context, 36) else 0,
         )
         vista.setInt(R.id.mese_todo_righe, "setBackgroundColor", colori.sfondo)
@@ -373,7 +406,7 @@ object WidgetMeseNuovoRenderer {
                 pendenteTodo(context, id, WidgetMeseRenderer.Variante.MESE_4X4),
             )
             if (aperto) {
-                todoRighe.take(minOf(3, capacita)).forEach { riga ->
+                todoRighe.take(capacita).forEach { riga ->
                     vista.addView(
                         R.id.mese_todo_righe,
                         rigaTodo(context, riga, scelto, contenuto, colori),
@@ -383,7 +416,7 @@ object WidgetMeseNuovoRenderer {
         } else {
             // Una riga resta disponibile per i To do anche nel formato minimo.
             vista.removeAllViews(R.id.mese_eventi)
-            val eventiVisibili = if (capacita > 1) eventiRighe.take(1) else emptyList()
+            val eventiVisibili = eventiRighe.take((capacita - 1).coerceIn(0, 1))
             eventiVisibili.forEachIndexed { indice, riga ->
                 vista.addView(
                     R.id.mese_eventi,
@@ -749,11 +782,12 @@ object WidgetMeseNuovoRenderer {
             vista.removeAllViews(R.id.mese_griglia)
             return false
         }
-        for (settimana in 0 until 6) {
+        val giorni = WidgetVerticalSpace.meseCompleto(mese).giorni
+        for (settimana in 0 until WidgetVerticalSpace.SETTIMANE) {
             val contenitore = RemoteViews(context.packageName, RIGHE[settimana])
             for (colonna in 0 until 7) {
                 val indice = settimana * 7 + colonna
-                val giorno = mese.giorni.getOrNull(indice) ?: continue
+                val giorno = giorni.getOrNull(indice) ?: continue
                 contenitore.addView(
                     ID_RIGHE[settimana],
                     cellaGiorno(

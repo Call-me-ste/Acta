@@ -24,6 +24,7 @@ class Todo {
     this.reminderLeads,
     this.reminderSound,
     this.location = '',
+    this.mapPin = '',
     this.note = '',
     this.version = 1,
     this.updatedAt,
@@ -92,6 +93,7 @@ class Todo {
 
   /// Dove va fatto (`Esselunga`), con gli stessi suggerimenti degli eventi.
   final String location;
+  final String mapPin;
 
   /// Nota libera dell'elemento.
   final String note;
@@ -116,6 +118,7 @@ class Todo {
       reminderLeads: decodeReminderLeads(row['reminder_leads']),
       reminderSound: _boolOrNull(row['reminder_sound']),
       location: (row['location'] as String?) ?? '',
+      mapPin: (row['map_pin'] as String?) ?? '',
       note: (row['note'] as String?) ?? '',
       version: row['version'] as int? ?? 1,
       updatedAt: _dateTimeOrNull(row['updated_at']),
@@ -139,6 +142,7 @@ class Todo {
       'reminder_leads': encodeReminderLeads(reminderLeads),
       'reminder_sound': reminderSound == null ? null : (reminderSound! ? 1 : 0),
       'location': location,
+      'map_pin': mapPin,
       'note': note,
       'version': version,
       // Il clock viaggia col record: serve al sync, e per un insert resta fuori
@@ -164,6 +168,7 @@ class Todo {
     Object? reminderLeads = _unset,
     Object? reminderSound = _unset,
     String? location,
+    String? mapPin,
     String? note,
     int? version,
     DateTime? updatedAt,
@@ -193,6 +198,7 @@ class Todo {
           ? this.reminderSound
           : reminderSound as bool?,
       location: location ?? this.location,
+      mapPin: mapPin ?? this.mapPin,
       note: note ?? this.note,
       version: version ?? this.version,
       updatedAt: updatedAt ?? this.updatedAt,

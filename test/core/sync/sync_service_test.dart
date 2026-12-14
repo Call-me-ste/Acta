@@ -16,6 +16,7 @@ import 'package:planner/core/sync/sync_service.dart';
 import 'package:planner/features/events/domain/event.dart';
 import 'package:planner/features/events/event_provider.dart';
 import 'package:planner/features/notes/domain/note.dart';
+import 'package:planner/features/notes/item_note_draft.dart';
 import 'package:planner/features/notes/note_provider.dart';
 import 'package:planner/features/todos/domain/todo.dart';
 import 'package:planner/features/todos/todo_provider.dart';
@@ -361,18 +362,58 @@ void main() {
 
   // ─── Export / import ──────────────────────────────────
 
+  test(
+      'un collegamento salvato con il To do si sincronizza e si può ripristinare',
+      () async {
+    final other = DatabaseService();
+    await other.init(dbPath: ':memory:');
+    addTearDown(other.close);
+    final replica = SyncService(other)..useGateway(gateway);
+    final notes = NoteProvider(db);
+    final todos = TodoProvider(db);
+    final note = await notes.addNote(title: 'Documenti');
+    final create = ItemNoteDraft([])..link(note.id);
+    addTearDown(create.dispose);
+    await todos.addTodo(
+      title: 'Viaggio',
+      writeNoteLinks: (id) => notes.writeItemLinks(create, 'todo', id),
+    );
+    final todo = todos.todos.single;
+    await sync.pushPending();
+    await replica.pullChanges();
+    expect(other.notes.linksOfNote(note.id).single['entity_id'], todo.id);
+
+    final remove = ItemNoteDraft(notes.linksOfNote(note.id))..unlink(note.id);
+    addTearDown(remove.dispose);
+    await todos.updateTodo(todo,
+        writeNoteLinks: (id) => notes.writeItemLinks(remove, 'todo', id));
+    await sync.pushPending();
+    await replica.pullChanges();
+    expect(other.notes.linksOfNote(note.id), isEmpty);
+    expect(other.notes.byId(note.id), isNotNull);
+
+    await todos.updateTodo(todos.todos.single,
+        writeNoteLinks: (id) => notes.writeItemLinks(create, 'todo', id));
+    await sync.pushPending();
+    await replica.pullChanges();
+    expect(other.notes.linksOfNote(note.id).single['version'], 3);
+  });
+
   test('export e import rimettono gli stessi dati, con i tipi giusti',
       () async {
     await EventProvider(db).addEvent(
       title: 'Dentista',
       start: DateTime(2026, 9, 14, 9),
       end: DateTime(2026, 9, 14, 10),
+      location: 'Ambulatorio',
+      mapPin: '41.902800,12.496400',
     );
     final todoProvider = TodoProvider(db);
     await todoProvider.addTodo(
       title: 'Spesa',
       priority: 2,
       dueDate: DateTime(2026, 9, 20),
+      mapPin: '45.464200,9.190000',
     );
     final noteProvider = NoteProvider(db);
     final folder = await noteProvider.addFolder(name: 'Lavoro');
@@ -397,6 +438,9 @@ void main() {
     expect(await otherSync.importFrom(gateway), 5);
 
     expect(other.getEvents().single['title'], 'Dentista');
+    expect(other.getEvents().single['location'], 'Ambulatorio');
+    expect(other.getEvents().single['map_pin'], '41.902800,12.496400');
+    expect(other.getTodos().single['map_pin'], '45.464200,9.190000');
     expect(other.getTodos().single['title'], 'Spesa');
     expect(other.notes.all().single['content'], 'planner');
     expect(other.notes.all().single['folder_id'], folder.id);

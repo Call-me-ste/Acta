@@ -36,6 +36,7 @@ Future<void> showItemForm(
   required DateTime day,
   Event? event,
   Todo? todo,
+  DateTime? occurrenceDay,
   String? initialTitle,
   String? initialNote,
 }) {
@@ -56,6 +57,7 @@ Future<void> showItemForm(
       day: day,
       event: event,
       todo: todo,
+      occurrenceDay: occurrenceDay,
       noteProvider: noteProvider,
       initialTitle: initialTitle,
       initialNote: initialNote,

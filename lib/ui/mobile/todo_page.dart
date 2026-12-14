@@ -57,6 +57,7 @@ class _TodoPageState extends State<TodoPage> {
     _completati.clear();
     for (final todo in provider.todos) {
       final voce = TodoEntry.of(todo, provider);
+      if (voce.pastSegment) continue;
       final scadenza = voce.due;
       if (voce.done) {
         if (_completati.length < _maxCompletati &&

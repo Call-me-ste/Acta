@@ -13,24 +13,18 @@
         android:layout_height="24dp"
         android:layout_marginEnd="6dp" />
 
-    <TextView
+    <ImageView
         android:id="@+id/evento_riga_ora"
-        android:layout_width="36dp"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="10:00"
-        android:textSize="9sp" />
+        android:layout_width="48dp"
+        android:layout_height="20dp"
+        android:scaleType="fitXY" />
 
-    <TextView
+    <ImageView
         android:id="@+id/evento_riga_titolo"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="24dp"
         android:layout_weight="1"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:textSize="11sp"
-        android:textStyle="bold" />
+        android:scaleType="fitXY" />
 
     <ImageView
         android:id="@+id/evento_riga_todo"

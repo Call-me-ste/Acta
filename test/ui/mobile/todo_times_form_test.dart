@@ -59,7 +59,7 @@ void main() {
     }
     await tester.tap(find.text(etichetta));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining(RegExp(r'^Conferma ')));
+    await tester.tap(find.text('Conferma'));
     await tester.pumpAndSettle();
   }
 

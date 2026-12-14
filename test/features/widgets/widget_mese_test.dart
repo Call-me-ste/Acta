@@ -153,7 +153,7 @@ void main() {
     expect(ultimeChiamate.single.$2, DateTime(2026, 10, 5));
   });
 
-  test('due anteprime al massimo, il conteggio resta vero', () {
+  test('le anteprime successive e le scadenze arrivano al launcher', () {
     final eventi = [
       for (var ora = 9; ora <= 12; ora++)
         occorrenza('e$ora', DateTime(2026, 9, 3), ora: ora, titolo: 'E$ora'),
@@ -162,9 +162,10 @@ void main() {
     final giorno = mese.giorni.firstWhere((g) => g.data == '2026-09-03');
 
     expect(giorno.eventi, 4);
-    expect(giorno.anteprime, hasLength(2));
-    // Le prime due della giornata, non le prime capitate.
-    expect([for (final a in giorno.anteprime) a.titolo], ['E9', 'E10']);
+    expect([for (final a in giorno.anteprime) a.titolo],
+        ['E9', 'E10', 'E11', 'E12']);
+    expect(giorno.anteprime.first.scadeIl,
+        eventi.first.end.millisecondsSinceEpoch);
     expect(giorno.altre, 2, reason: '«+2» è la differenza vera');
     expect(giorno.anteprime.first.colore, '#eeeeee');
     expect(giorno.anteprime.first.coloreScuro, '#111111');

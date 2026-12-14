@@ -120,6 +120,20 @@ void main() {
 
     await tester.dragFrom(cella.center, const Offset(4, -105));
     await tester.pumpAndSettle();
+    final scorsa = cellaDelGiorno(tester, giorno);
+    expect(scorsa.height, closeTo(estesa.height, .1));
+    expect(scorsa.top, lessThan(cella.top));
+    final chiudi =
+        find.byKey(const ValueKey('compatta-celle-mese'), skipOffstage: false);
+    await Scrollable.ensureVisible(tester.element(chiudi), alignment: .6);
+    await tester.pumpAndSettle();
+    expect(
+      cellaDelGiorno(tester, DateTime(2026, 9, 30)).bottom,
+      lessThanOrEqualTo(tester.getTopLeft(chiudi).dy),
+    );
+    expect(chiudi.hitTestable(), findsOneWidget);
+    await tester.tap(chiudi);
+    await tester.pumpAndSettle();
     expect(cellaDelGiorno(tester, giorno).height, closeTo(prima.height, .1));
     expect(tester.widget<MonthView>(vista).selectedDay, giorno);
     expect(disegnoDellaGriglia(tester, giorno).sfondoSettimane, isNull);
@@ -180,16 +194,22 @@ void main() {
     await tester.pump(const Duration(milliseconds: 45));
     final assestamento = rettangoloDellaGriglia(tester, giorno);
     expect(assestamento.height, greaterThan(durante.height));
-    final up = await tester.startGesture(cellaDelGiorno(tester, giorno).center);
+    await tester.pumpAndSettle();
+    final chiudi =
+        find.byKey(const ValueKey('compatta-celle-mese'), skipOffstage: false);
+    await Scrollable.ensureVisible(tester.element(chiudi), alignment: .6);
+    await tester.pumpAndSettle();
+    final aperta = rettangoloDellaGriglia(tester, giorno).height;
+    final up = await tester.startGesture(tester.getCenter(chiudi));
     await up.moveBy(const Offset(0, -55));
     await tester.pump();
     expect(rettangoloDellaGriglia(tester, giorno).height,
-        closeTo(assestamento.height - 55, .01));
+        closeTo(aperta - 55, .01));
     expect(tester.element(griglia), same(stato));
     await up.up();
     await tester.pumpAndSettle();
-    expect(rettangoloDellaGriglia(tester, giorno), grigliaPrima);
-    expect(tester.getTopLeft(divider).dy, closeTo(listaPrima, .01));
+    expect(rettangoloDellaGriglia(tester, giorno).height,
+        closeTo(grigliaPrima.height, .01));
     expect(disegnoDellaGriglia(tester, giorno).sfondoSettimane, isNull);
     expect(tester.takeException(), isNull);
   });
@@ -247,8 +267,11 @@ void main() {
     expect(secondo.emoji?.text?.toPlainText(), '💼');
     expect(giornoDisegnato.altre?.text?.toPlainText(), '+2');
 
-    await tester.dragFrom(
-        cellaDelGiorno(tester, giorno).center, const Offset(0, -110));
+    final chiudi =
+        find.byKey(const ValueKey('compatta-celle-mese'), skipOffstage: false);
+    await Scrollable.ensureVisible(tester.element(chiudi), alignment: .6);
+    await tester.pumpAndSettle();
+    await tester.tap(chiudi);
     await tester.pumpAndSettle();
     expect(disegnoDellaGriglia(tester, giorno).anteprime, isEmpty);
     expect(tester.takeException(), isNull);

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../features/places/domain/map_pin.dart';
 import '../../features/places/domain/place_suggestions.dart';
 import '../../theme/design_tokens.dart';
 import '../shared/deferred_build.dart';
 import '../shared/form_section_title.dart';
 import '../shared/picker_tile.dart';
 import 'item_reminder_sheet.dart';
+import 'place_map_page.dart';
 
 /// I dettagli dell'elemento: **promemoria**, **posizione** e **note**.
 ///
@@ -31,9 +33,11 @@ class ItemDetailsFields extends StatefulWidget {
     required this.onLeads,
     required this.onSound,
     required this.place,
+    this.mapPin = '',
     required this.note,
     required this.usedPlaces,
     required this.onPlace,
+    this.onMapPin,
     required this.onNote,
     required this.defaultLeadMinutes,
     required this.defaultSound,
@@ -52,12 +56,14 @@ class ItemDetailsFields extends StatefulWidget {
   final ValueChanged<bool?> onSound;
 
   final String place;
+  final String mapPin;
   final String note;
 
   /// I posti già usati, letti dal database **una volta** all'apertura del form.
   final List<String> usedPlaces;
 
   final ValueChanged<String> onPlace;
+  final ValueChanged<String>? onMapPin;
   final ValueChanged<String> onNote;
 
   /// Il default delle impostazioni per questo tipo di elemento, mostrato nella
@@ -76,6 +82,7 @@ class _ItemDetailsFieldsState extends State<ItemDetailsFields> {
       TextEditingController(text: widget.place);
   late final TextEditingController _note =
       TextEditingController(text: widget.note);
+  late MapPin? _pin = MapPin.tryParse(widget.mapPin);
 
   @override
   void dispose() {
@@ -89,6 +96,15 @@ class _ItemDetailsFieldsState extends State<ItemDetailsFields> {
     widget.onPlace(place);
     // I suggerimenti seguono il testo: scelto il posto, spariscono.
     setState(() {});
+  }
+
+  Future<void> _pickOnMap() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final chosen = await openPlaceMap(context, name: _place.text, pin: _pin);
+    if (!mounted || chosen == null) return;
+    _pin = chosen.pin;
+    widget.onMapPin?.call(chosen.pin.encode());
+    _use(chosen.name.isEmpty ? _place.text : chosen.name);
   }
 
   @override
@@ -137,19 +153,42 @@ class _ItemDetailsFieldsState extends State<ItemDetailsFields> {
             controller: _place,
             onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Posizione',
               filled: false,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
               border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(vertical: AppSpacing.s),
+              contentPadding:
+                  const EdgeInsets.symmetric(vertical: AppSpacing.s),
+              suffixIcon: widget.onMapPin == null
+                  ? null
+                  : IconButton(
+                      tooltip: 'Scegli sulla mappa',
+                      onPressed: _pickOnMap,
+                      icon: const Icon(Icons.map_outlined),
+                    ),
             ),
             onChanged: (value) {
               widget.onPlace(value);
               setState(() {});
             },
           ),
+          if (_pin case final pin?)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Posizione sulla mappa'),
+              subtitle: Text(pin.label),
+              onTap: _pickOnMap,
+              trailing: IconButton(
+                tooltip: 'Rimuovi posizione dalla mappa',
+                onPressed: () {
+                  widget.onMapPin?.call('');
+                  setState(() => _pin = null);
+                },
+                icon: const Icon(Icons.location_off_outlined),
+              ),
+            ),
           if (suggerimenti.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.s),
             Wrap(
@@ -159,7 +198,13 @@ class _ItemDetailsFieldsState extends State<ItemDetailsFields> {
                 for (final place in suggerimenti)
                   ActionChip(
                     label: Text(place),
-                    onPressed: () => _use(place),
+                    onPressed: () {
+                      if (_pin != null) {
+                        _pin = null;
+                        widget.onMapPin?.call('');
+                      }
+                      _use(place);
+                    },
                   ),
               ],
             ),

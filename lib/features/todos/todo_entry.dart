@@ -1,4 +1,5 @@
 import '../recurrence/domain/recurrence_rule.dart';
+import '../recurrence/domain/recurrence_move.dart';
 import 'domain/todo.dart';
 import 'todo_provider.dart';
 import 'todo_recurrence.dart';
@@ -10,16 +11,27 @@ import 'todo_recurrence.dart';
 /// la riga, ognuno per conto suo — e per un ricorrente "e' fatto?" costa una
 /// query sulle occorrenze.
 class TodoEntry {
-  const TodoEntry({required this.todo, required this.next, required this.done});
+  const TodoEntry({
+    required this.todo,
+    required this.next,
+    required this.done,
+    this.pastSegment = false,
+  });
 
   factory TodoEntry.of(Todo todo, TodoProvider provider) {
     final rule = RecurrenceRule.tryParse(todo.recurrenceRule);
     // La riga mostra la prossima occorrenza: cosi' un todo che ricorre compare
     // una volta sola, nel giorno in cui va fatto.
     final next = rule == null ? null : provider.nextOccurrence(todo);
+    final lastDay = rule?.until;
     return TodoEntry(
       todo: todo,
       next: next,
+      pastSegment: rule?.splitEnd == true &&
+          lastDay != null &&
+          next == null &&
+          moveDay(lastDay, rule!.offsetDays)
+              .isBefore(moveDay(DateTime.now(), 0)),
       done: next != null
           ? provider.isOccurrenceDone(todo.id, next)
           : todo.completed,
@@ -33,6 +45,7 @@ class TodoEntry {
 
   /// Fatto: per un ricorrente e' **quella** occorrenza, per gli altri il todo.
   final bool done;
+  final bool pastSegment;
 
   /// La data che la riga deve mostrare (l'occorrenza per un ricorrente).
   DateTime? get due => next ?? todo.dueDate;

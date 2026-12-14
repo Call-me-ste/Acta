@@ -128,11 +128,7 @@ class DatabaseService {
   late final NoteStore notes = NoteStore(_db);
   late final CategoryStore categories = CategoryStore(_db);
 
-  /// Esegue `action` in una transazione: o passa tutto, o non passa niente.
-  ///
-  /// Serve a tenere insieme "scrivo il dato" e "accodo l'operazione di sync":
-  /// senza transazione un errore del secondo lascerebbe il primo scritto, e la
-  /// modifica non partirebbe mai.
+  /// Tiene insieme scritture e operazioni di sync nella stessa transazione.
   void runInTransaction(void Function() action) {
     _db.execute('BEGIN IMMEDIATE');
     try {
@@ -174,8 +170,8 @@ class DatabaseService {
     // `updated_at` esplicito quando c'è: così la riga e la voce in outbox
     // portano lo **stesso** clock, invece di differire di qualche millisecondo.
     _db.execute(
-      '''INSERT INTO events (id, title, description, start_time, end_time, all_day, color_index, color_hex, recurrence_rule, reminder_leads, reminder_sound, location, note, category_ids, version, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+      '''INSERT INTO events (id, title, description, start_time, end_time, all_day, color_index, color_hex, recurrence_rule, reminder_leads, reminder_sound, location, map_pin, note, category_ids, version, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
       [
         event['id'],
         event['title'],
@@ -189,6 +185,7 @@ class DatabaseService {
         event['reminder_leads'],
         event['reminder_sound'],
         event['location'] ?? '',
+        event['map_pin'] ?? '',
         event['note'] ?? '',
         event['category_ids'] ?? '',
         event['version'] ?? 1,
@@ -201,7 +198,7 @@ class DatabaseService {
     // `version` e `updated_at` si aggiornano insieme: sono il clock con cui il
     // sync decide chi vince fra due dispositivi.
     _db.execute(
-      '''UPDATE events SET title=?, description=?, start_time=?, end_time=?, all_day=?, color_index=?, color_hex=?, recurrence_rule=?, reminder_leads=?, reminder_sound=?, location=?, note=?, category_ids=?, version=?, updated_at=? WHERE id=?''',
+      '''UPDATE events SET title=?, description=?, start_time=?, end_time=?, all_day=?, color_index=?, color_hex=?, recurrence_rule=?, reminder_leads=?, reminder_sound=?, location=?, map_pin=?, note=?, category_ids=?, version=?, updated_at=? WHERE id=?''',
       [
         event['title'],
         event['description'] ?? '',
@@ -214,6 +211,7 @@ class DatabaseService {
         event['reminder_leads'],
         event['reminder_sound'],
         event['location'] ?? '',
+        event['map_pin'] ?? '',
         event['note'] ?? '',
         event['category_ids'] ?? '',
         event['version'] ?? 1,
@@ -238,8 +236,8 @@ class DatabaseService {
 
   void insertTodo(Map<String, dynamic> todo) {
     _db.execute(
-      '''INSERT INTO todos (id, title, completed, priority, due_date, start_time, end_time, hidden_in_calendar, category_ids, color_index, color_hex, recurrence_rule, reminder_leads, reminder_sound, location, note, version, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+      '''INSERT INTO todos (id, title, completed, priority, due_date, start_time, end_time, hidden_in_calendar, category_ids, color_index, color_hex, recurrence_rule, reminder_leads, reminder_sound, location, map_pin, note, version, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
       [
         todo['id'],
         todo['title'],
@@ -256,6 +254,7 @@ class DatabaseService {
         todo['reminder_leads'],
         todo['reminder_sound'],
         todo['location'] ?? '',
+        todo['map_pin'] ?? '',
         todo['note'] ?? '',
         todo['version'] ?? 1,
         todo['updated_at'] ?? DateTime.now().millisecondsSinceEpoch
@@ -265,7 +264,7 @@ class DatabaseService {
 
   void updateTodo(Map<String, dynamic> todo) {
     _db.execute(
-      '''UPDATE todos SET title=?, completed=?, priority=?, due_date=?, start_time=?, end_time=?, hidden_in_calendar=?, category_ids=?, color_index=?, color_hex=?, recurrence_rule=?, reminder_leads=?, reminder_sound=?, location=?, note=?, version=?, updated_at=? WHERE id=?''',
+      '''UPDATE todos SET title=?, completed=?, priority=?, due_date=?, start_time=?, end_time=?, hidden_in_calendar=?, category_ids=?, color_index=?, color_hex=?, recurrence_rule=?, reminder_leads=?, reminder_sound=?, location=?, map_pin=?, note=?, version=?, updated_at=? WHERE id=?''',
       [
         todo['title'],
         todo['completed'] ?? 0,
@@ -281,6 +280,7 @@ class DatabaseService {
         todo['reminder_leads'],
         todo['reminder_sound'],
         todo['location'] ?? '',
+        todo['map_pin'] ?? '',
         todo['note'] ?? '',
         todo['version'] ?? 1,
         todo['updated_at'] ?? DateTime.now().millisecondsSinceEpoch,

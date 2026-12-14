@@ -30,12 +30,8 @@ library;
 ///
 /// È quello che rende i widget corretti anche se l'app non si apre per giorni:
 /// il Kotlin sceglie la chiave del giorno che serve senza chiedere niente a
-/// Flutter. Otto giorni sono ~20 KB di preferenze.
+/// Flutter. Il launcher sceglie dopo avere eliminato le righe scadute.
 const int giorniNelPacchetto = 8;
-
-/// Quante righe di un giorno stanno nel pacchetto. I **conteggi** veri viaggiano
-/// a parte, così «+N altri» non mente quando il giorno è pieno.
-const int righeNelPacchetto = 12;
 
 /// Quanti mesi porta il pacchetto **mensile**: quello corrente e i due adiacenti.
 ///

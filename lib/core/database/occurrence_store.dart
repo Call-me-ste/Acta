@@ -40,6 +40,13 @@ class OccurrenceStore {
     return rows.isNotEmpty;
   }
 
+  Iterable<DateTime> doneDays(String itemId) => _db.select(
+        'SELECT occurrence_date FROM occurrence_overrides '
+        'WHERE item_id = ? AND state = ?',
+        [itemId, 'done'],
+      ).map((row) =>
+          DateTime.fromMillisecondsSinceEpoch(row['occurrence_date'] as int));
+
   /// Tutte le occorrenze segnate «fatte», raggruppate per item: **una query**
   /// invece di una per (item, giorno).
   ///

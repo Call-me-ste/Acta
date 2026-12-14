@@ -13,15 +13,12 @@
         android:layout_height="16dp"
         android:layout_marginEnd="6dp" />
 
-    <TextView
+    <ImageView
         android:id="@+id/evento_riga_titolo"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="24dp"
         android:layout_weight="1"
-        android:ellipsize="end"
-        android:fontFamily="sans-serif"
-        android:maxLines="1"
-        android:textSize="11sp" />
+        android:scaleType="fitXY" />
 
     <ImageView
         android:id="@+id/evento_riga_todo"

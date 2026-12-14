@@ -10,6 +10,7 @@ import '../shared/form_section_title.dart';
 import '../shared/top_inset.dart';
 import 'category_editor.dart';
 import 'category_chips.dart';
+import 'categories_page.dart';
 
 /// Il selettore delle categorie: quelle scelte, piu' il tasto per aggiungerne.
 ///
@@ -24,6 +25,19 @@ class CategoryField extends StatelessWidget {
 
   /// La voce del foglio che apre l'editor invece di scegliere.
   static const String _nuova = '__nuova__';
+  static const String _personalizza = '__personalizza__';
+
+  Future<void> _personalizzaLista(BuildContext context) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    // The form route stays underneath the settings page with the entire draft.
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => const CategoriesPage()),
+    );
+    if (!context.mounted) return;
+    final controller = context.read<CategoryController>();
+    final remaining = ids.where((id) => controller.byId(id) != null).toList();
+    if (remaining.length != ids.length) onChanged(remaining);
+  }
 
   Future<void> _scegli(BuildContext context) async {
     // Il foglio non puo' arrivare nella zona delle notifiche: lo spazio della
@@ -40,9 +54,14 @@ class CategoryField extends StatelessWidget {
     );
     if (scegli == null || !context.mounted) return;
 
+    if (scegli == _personalizza) {
+      await _personalizzaLista(context);
+      return;
+    }
+
     if (scegli == _nuova) {
       final creata = await showCategoryEditor(context);
-      if (creata != null) onChanged([...ids, creata.id]);
+      if (creata != null && context.mounted) onChanged([...ids, creata.id]);
       return;
     }
 
@@ -85,6 +104,11 @@ class CategoryField extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s),
               ),
             ),
+            if (pieno)
+              TextButton(
+                onPressed: () => _personalizzaLista(context),
+                child: const Text('Personalizza lista'),
+              ),
           ],
         ),
       ],
@@ -169,6 +193,11 @@ class _CategorySheet extends StatelessWidget {
             leading: const Icon(Icons.add),
             title: const Text('Nuova categoria'),
             onTap: () => Navigator.pop(context, CategoryField._nuova),
+          ),
+          ListTile(
+            leading: const Icon(Icons.reorder),
+            title: const Text('Personalizza lista'),
+            onTap: () => Navigator.pop(context, CategoryField._personalizza),
           ),
         ],
       ),

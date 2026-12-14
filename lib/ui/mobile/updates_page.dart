@@ -164,6 +164,13 @@ class _ReleaseNotes extends StatelessWidget {
   final List<String> notes;
 
   static const installed = [
+    'Nelle impostazioni vedi la data dell’ultima copia locale verificata e puoi crearne una nuova quando serve.',
+    'Quando sposti un evento o una To do ricorrente, scegli se cambiare solo quella data, anche le successive o tutta la serie.',
+    'La ripetizione personalizzata mostra le prossime date prima di applicare la regola.',
+    'Puoi cercare un indirizzo sulla mappa o scegliere un punto per un evento o una To do.',
+    'Puoi creare una nota completa dal modulo di un evento o di una To do e ritrovarla tra le note collegate.',
+    'I widget usano meglio lo spazio verticale e l’agenda lascia spazio agli impegni successivi.',
+    'Spostare un evento in corso aggiorna i promemoria. La copia prima dell’aggiornamento riprova se il database è momentaneamente occupato.',
     'Anche le To do supportano i colori personalizzati. Apri Colore e scegli Personalizzato per creare o modificare la tinta.',
     'In Ripetizione, Personalizzato permette di scegliere i giorni e ogni quante settimane ripeterli.',
     'Nessun promemoria è visibile e ha una spunta esclusiva. Gli anticipi già salvati restano disponibili.',

@@ -24,6 +24,7 @@ class Event {
     this.reminderLeads,
     this.reminderSound,
     this.location = '',
+    this.mapPin = '',
     this.note = '',
     this.categoryIds = const [],
     this.version = 1,
@@ -58,6 +59,7 @@ class Event {
   /// Dove succede (`Via Roma 1`). Serve all'utente, e alimenta i suggerimenti
   /// dei posti già usati.
   final String location;
+  final String mapPin;
 
   /// Nota libera dell'elemento. È distinta da [description], che è il testo
   /// lungo dell'evento (importato) e non si modifica dal form.
@@ -85,6 +87,7 @@ class Event {
       reminderLeads: decodeReminderLeads(row['reminder_leads']),
       reminderSound: _boolOrNull(row['reminder_sound']),
       location: (row['location'] as String?) ?? '',
+      mapPin: (row['map_pin'] as String?) ?? '',
       note: (row['note'] as String?) ?? '',
       categoryIds: decodeCategoryIds(row['category_ids']),
       version: row['version'] as int? ?? 1,
@@ -106,6 +109,7 @@ class Event {
       'reminder_leads': encodeReminderLeads(reminderLeads),
       'reminder_sound': reminderSound == null ? null : (reminderSound! ? 1 : 0),
       'location': location,
+      'map_pin': mapPin,
       'note': note,
       'category_ids': encodeCategoryIds(categoryIds),
       'version': version,
@@ -127,6 +131,7 @@ class Event {
     Object? reminderLeads = _unset,
     Object? reminderSound = _unset,
     String? location,
+    String? mapPin,
     String? note,
     List<String>? categoryIds,
     int? version,
@@ -152,6 +157,7 @@ class Event {
           ? this.reminderSound
           : reminderSound as bool?,
       location: location ?? this.location,
+      mapPin: mapPin ?? this.mapPin,
       note: note ?? this.note,
       categoryIds: categoryIds ?? this.categoryIds,
       version: version ?? this.version,

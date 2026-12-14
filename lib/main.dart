@@ -96,6 +96,7 @@ Future<void> _startApp() async {
     cartella: await BackupService.cartellaPredefinita(),
   );
   DateTime? copiaPreAggiornamento;
+  String? problemaCopia;
   try {
     await database.init(
       appVersion: AppVersion.full,
@@ -111,13 +112,14 @@ Future<void> _startApp() async {
           debugPrint(
               '[copie] la copia prima dell\'aggiornamento non è riuscita: '
               '$errore');
+          problemaCopia = errore is BackupFallito ? errore.messaggio : null;
           return false;
         }
       },
     );
   } on MigrationBackupRequired {
     giornoRichiesto.dispose();
-    runApp(const MigrationBackupPage(retry: _startApp));
+    runApp(MigrationBackupPage(retry: _startApp, problem: problemaCopia));
     return;
   }
 

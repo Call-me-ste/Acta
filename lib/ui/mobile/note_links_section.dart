@@ -8,6 +8,8 @@ import '../../features/notes/note_link_suggestions.dart';
 import '../../features/notes/note_provider.dart';
 import '../../features/todos/todo_provider.dart';
 import '../../theme/design_tokens.dart';
+import 'item_detail_sheet.dart';
+import 'note_editor_navigation.dart';
 import 'note_link_picker.dart';
 
 /// I collegamenti di una nota, con il picker «Collega a…» e **un solo**
@@ -36,20 +38,30 @@ class _NoteLinksSectionState extends State<NoteLinksSection> {
 
   bool get _disponibile => widget.eventi != null && widget.todos != null;
 
-  String _titolo(NoteLink link, NoteProvider provider) {
+  (String, VoidCallback?) _destinazione(NoteLink link, NoteProvider provider) {
     if (link.entityType == 'event') {
       for (final evento in widget.eventi?.events ?? const []) {
-        if (evento.id == link.entityId) return evento.title;
+        if (evento.id == link.entityId) {
+          return (evento.title, () => showItemDetail(context, event: evento));
+        }
       }
     } else if (link.entityType == 'todo') {
       for (final todo in widget.todos?.todos ?? const []) {
-        if (todo.id == link.entityId) return todo.title;
+        if (todo.id == link.entityId) {
+          return (todo.title, () => showItemDetail(context, todo: todo));
+        }
       }
     } else if (link.entityType == 'note') {
       final altra = link.noteId == widget.noteId ? link.entityId : link.noteId;
-      return provider.byId(altra)?.title ?? 'Nota';
+      final nota = provider.byId(altra);
+      if (nota != null) {
+        return (
+          nota.title.trim().isEmpty ? 'Senza titolo' : nota.title,
+          () => openNoteEditor(context, provider, nota),
+        );
+      }
     }
-    return 'Elemento non disponibile';
+    return ('Elemento non disponibile', null);
   }
 
   LinkSuggestion? _suggerimento(NoteProvider provider) {
@@ -144,26 +156,29 @@ class _NoteLinksSectionState extends State<NoteLinksSection> {
               runSpacing: AppSpacing.xs,
               children: [
                 for (final link in links)
-                  InputChip(
-                    key: ValueKey('link-${link.id}'),
-                    avatar: Icon(
-                      switch (link.entityType) {
-                        'event' => Icons.event_outlined,
-                        'todo' => Icons.check_circle_outline,
-                        _ => Icons.sticky_note_2_outlined,
-                      },
-                      size: AppSpacing.iconSmall,
-                    ),
-                    label: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 180),
-                      child: Text(
-                        _titolo(link, provider),
-                        overflow: TextOverflow.ellipsis,
+                  if (_destinazione(link, provider)
+                      case (final titolo, final open))
+                    InputChip(
+                      key: ValueKey('link-${link.id}'),
+                      avatar: Icon(
+                        switch (link.entityType) {
+                          'event' => Icons.event_outlined,
+                          'todo' => Icons.check_circle_outline,
+                          _ => Icons.sticky_note_2_outlined,
+                        },
+                        size: AppSpacing.iconSmall,
                       ),
+                      label: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 180),
+                        child: Text(
+                          titolo,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      onPressed: open,
+                      onDeleted: () =>
+                          context.read<NoteProvider>().unlinkNote(link.id),
                     ),
-                    onDeleted: () =>
-                        context.read<NoteProvider>().unlinkNote(link.id),
-                  ),
               ],
             ),
         ],

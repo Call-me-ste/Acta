@@ -1,5 +1,7 @@
 // Solo ChangeNotifier: `foundation` esporta anche una `Category` sua,
 // e il nostro modello si chiama ItemCategory per non scontrarsi.
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:uuid/uuid.dart';
 
@@ -42,6 +44,7 @@ class CategoryController extends ChangeNotifier {
   final DatabaseService _db;
   static const _uuid = Uuid();
   static const String _entity = 'category';
+  static const _orderKey = 'categoryListOrder';
 
   List<ItemCategory> _categories = [];
 
@@ -78,7 +81,34 @@ class CategoryController extends ChangeNotifier {
   }
 
   void load() {
-    _categories = _db.categories.all().map(ItemCategory.fromRow).toList();
+    final byId = {
+      for (final row in _db.categories.all())
+        row['id'] as String: ItemCategory.fromRow(row),
+    };
+    final order = _db.settings.get(_orderKey);
+    final ordered = <ItemCategory>[];
+    if (order != null) {
+      try {
+        if (jsonDecode(order) case final List<dynamic> ids) {
+          for (final id in ids.whereType<String>()) {
+            if (byId.remove(id) case final category?) ordered.add(category);
+          }
+        }
+      } on FormatException {
+        // A missing or unreadable preference leaves the default order.
+      }
+    }
+    _categories = [...ordered, ...byId.values];
+    notifyListeners();
+  }
+
+  void reorder(int from, int to) {
+    if (from == to) return;
+    final next = List<ItemCategory>.of(_categories);
+    next.insert(to, next.removeAt(from));
+    _db.settings.set(
+        _orderKey, jsonEncode(next.map((category) => category.id).toList()));
+    _categories = next;
     notifyListeners();
   }
 

@@ -2,6 +2,7 @@ package com.callmeste.planner.widget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
+import android.graphics.Paint
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -62,19 +63,13 @@ object WidgetRenderer {
         val giorno = WidgetPayload.leggiGiorno(prefs, scelto)
 
         vista.setInt(R.id.widget_radice, "setBackgroundColor", colori.sfondo)
-        vista.setTextColor(R.id.widget_titolo, colori.testo)
-        vista.setTextColor(R.id.widget_conteggi, colori.tenue)
-        vista.setTextColor(R.id.widget_stato_icon, colori.tenue)
-        vista.setTextColor(R.id.widget_stato, colori.tenue)
-        vista.setTextViewText(
-            R.id.widget_titolo,
-            giorno?.etichetta?.ifEmpty { etichettaLunga(scelto, oggi) }
-                ?: etichettaLunga(scelto, oggi),
-        )
-        vista.setTextViewText(
-            R.id.widget_conteggi,
-            WidgetKit.conteggi(context, giorno, contenuto, todoMode),
-        )
+        val (larghezza, _) = WidgetMeseNuovoRenderer.misura(context, appWidgetId, 340, 340)
+        val interno = larghezza - 24
+        val titolo = giorno?.etichetta?.ifEmpty { etichettaLunga(scelto, oggi) }
+            ?: etichettaLunga(scelto, oggi)
+        val conteggio = WidgetKit.conteggi(context, giorno, contenuto, todoMode)
+        testo(context, vista, R.id.widget_titolo, titolo, 18f, colori.testo, interno, 24)
+        testo(context, vista, R.id.widget_conteggi, conteggio, 12.5f, colori.tenue, interno, 16)
         vista.setOnClickPendingIntent(
             R.id.widget_intestazione,
             WidgetKit.apriGiorno(context, scelto),
@@ -89,11 +84,11 @@ object WidgetRenderer {
         )
 
         disegnaGiorni(
-            context, vista, appWidgetId, scelto, oggi, contenuto, colori,
+            context, vista, appWidgetId, scelto, oggi, contenuto, colori, interno / CELLE_GIORNI,
         )
 
         val capacita = if (altezzaDp > 0) {
-            ((altezzaDp - 12 - 44 - 48 - 2) / 48).coerceIn(1, RIGHE_MASSIME)
+            WidgetVerticalSpace.righe(altezzaDp - 24 - 44 - 48 - 2, 48, RIGHE_MASSIME)
         } else {
             RIGHE_MASSIME
         }
@@ -105,18 +100,17 @@ object WidgetRenderer {
         for (riga in righe) {
             vista.addView(
                 R.id.widget_righe,
-                riga(context, todoMode, riga, colori, scelto),
+                riga(context, todoMode, riga, colori, scelto, interno),
             )
         }
 
         if (righe.isEmpty()) {
             WidgetKit.setVisibile(vista, R.id.widget_righe, false)
             WidgetKit.setVisibile(vista, R.id.widget_stato_riga, true)
-            vista.setTextViewText(R.id.widget_stato_icon, "â—‹")
-            vista.setTextViewText(
-                R.id.widget_stato,
-                WidgetKit.vuoto(context, giorno, contenuto, todoMode),
-            )
+            testo(context, vista, R.id.widget_stato_icon, "○", 22f,
+                colori.tenue, 40, 32, Paint.Align.CENTER)
+            testo(context, vista, R.id.widget_stato, WidgetKit.vuoto(context, giorno, contenuto, todoMode),
+                13.5f, colori.tenue, interno, 24, Paint.Align.CENTER)
         } else {
             WidgetKit.setVisibile(vista, R.id.widget_righe, true)
             WidgetKit.setVisibile(vista, R.id.widget_stato_riga, false)
@@ -133,6 +127,7 @@ object WidgetRenderer {
         oggi: String,
         contenuto: Contenuto,
         colori: WidgetKit.Colori,
+        larghezza: Int,
     ) {
         vista.removeAllViews(R.id.widget_giorni)
         val inizio = WidgetPayload.dataDopo(scelto, -(CELLE_GIORNI / 2))
@@ -141,16 +136,10 @@ object WidgetRenderer {
             val cella = RemoteViews(context.packageName, R.layout.widget_giorno_cella)
             val selezionato = data == scelto
             val eOggi = data == oggi
-            cella.setTextViewText(R.id.giorno_nome, nomeGiorno(data))
-            cella.setTextViewText(R.id.giorno_numero, numero(data))
-            cella.setTextColor(
-                R.id.giorno_nome,
-                if (selezionato) colori.accento else colori.tenue,
-            )
-            cella.setTextColor(
-                R.id.giorno_numero,
-                if (selezionato || eOggi) colori.accento else colori.testo,
-            )
+            testo(context, cella, R.id.giorno_nome, nomeGiorno(data), 10.5f,
+                if (selezionato) colori.accento else colori.tenue, larghezza, 14, Paint.Align.CENTER)
+            testo(context, cella, R.id.giorno_numero, numero(data), 14f,
+                if (selezionato || eOggi) colori.accento else colori.testo, 30, 30, Paint.Align.CENTER)
             cella.setViewVisibility(
                 R.id.giorno_cerchio,
                 if (selezionato) View.VISIBLE else View.INVISIBLE,
@@ -212,34 +201,29 @@ object WidgetRenderer {
         riga: WidgetRow,
         colori: WidgetKit.Colori,
         data: String,
+        larghezza: Int,
     ): RemoteViews {
         if (todoMode == TodoMode.COMPATTI && riga.isTodo) {
-            return rigaCompatta(context, riga, colori, data)
+            return rigaCompatta(context, riga, colori, data, larghezza)
         }
         val vista = RemoteViews(context.packageName, R.layout.widget_riga)
         val colore = WidgetKit.coloreRiga(riga, WidgetKit.isNotte(context), colori.tenue)
-        vista.setTextViewText(R.id.riga_titolo, riga.titolo)
-        vista.setTextColor(
-            R.id.riga_titolo,
+        val ora = riga.ora.ifBlank { if (riga.isTodo) "oggi" else "" }
+        testo(context, vista, R.id.riga_titolo, riga.titolo, 15f,
             if (riga.fatto) colori.tenue else colori.testo,
-        )
+            larghezza - (if (riga.isTodo) 52 else 11) - (if (ora.isBlank()) 0 else 70), 24)
+        if (ora.isNotBlank()) {
+            testo(context, vista, R.id.riga_ora, ora, 12.5f, colori.tenue, 62, 22)
+        }
+        WidgetKit.setVisibile(vista, R.id.riga_ora, ora.isNotBlank())
+        WidgetKit.setVisibile(vista, R.id.riga_segno, false)
+        WidgetKit.setVisibile(vista, R.id.riga_in_corso, false)
+        WidgetKit.setVisibile(vista, R.id.riga_barretta, !riga.isTodo)
+        vista.setInt(R.id.riga_barretta, "setBackgroundColor", colore)
+        WidgetKit.setVisibile(vista, R.id.riga_spunta, riga.isTodo)
         if (riga.isTodo) {
-            // Un To-Do ha un solo segno a sinistra: la spunta. Niente emoji,
-            // barretta o etichetta «todo» ripetuta a destra.
-            vista.setViewVisibility(R.id.riga_segno, View.GONE)
-            vista.setViewVisibility(R.id.riga_barretta, View.GONE)
-            vista.setViewVisibility(R.id.riga_ora, View.VISIBLE)
-            vista.setTextColor(R.id.riga_ora, colori.tenue)
-            vista.setTextViewText(
-                R.id.riga_ora,
-                if (riga.ora.isEmpty()) "oggi" else riga.ora,
-            )
-            vista.setViewVisibility(R.id.riga_in_corso, View.GONE)
-            vista.setViewVisibility(R.id.riga_spunta, View.VISIBLE)
-            vista.setImageViewResource(
-                R.id.riga_spunta,
-                if (riga.fatto) R.drawable.widget_spunta_fatta else R.drawable.widget_spunta_vuota,
-            )
+            vista.setImageViewResource(R.id.riga_spunta,
+                if (riga.fatto) R.drawable.widget_spunta_fatta else R.drawable.widget_spunta_vuota)
             vista.setInt(R.id.riga_spunta, "setColorFilter", colore)
             vista.setOnClickPendingIntent(
                 R.id.riga_spunta,
@@ -248,33 +232,6 @@ object WidgetRenderer {
                     Uri.parse("planner://spunta?tipo=todo&id=${Uri.encode(riga.id)}&giorno=$data"),
                 ),
             )
-        } else {
-            vista.setViewVisibility(R.id.riga_segno, View.VISIBLE)
-            vista.setViewVisibility(R.id.riga_barretta, View.VISIBLE)
-            vista.setViewVisibility(R.id.riga_ora, View.VISIBLE)
-            vista.setViewVisibility(R.id.riga_spunta, View.GONE)
-            vista.setTextColor(R.id.riga_ora, colori.tenue)
-            vista.setTextViewText(
-                R.id.riga_ora,
-                if (riga.ora.isEmpty()) "Tutto il giorno" else riga.ora,
-            )
-            if (riga.emoji.isEmpty()) {
-                vista.setTextViewText(R.id.riga_segno, "•")
-                vista.setTextColor(R.id.riga_segno, colore)
-            } else {
-                vista.setTextViewText(R.id.riga_segno, riga.emoji)
-            }
-            if (riga.inCorso) {
-                // Un solo segno colorato: la barretta «in corso» sostituisce
-                // quella della categoria, non si somma a essa.
-                vista.setViewVisibility(R.id.riga_in_corso, View.VISIBLE)
-                vista.setInt(R.id.riga_in_corso, "setBackgroundColor", colore)
-                vista.setViewVisibility(R.id.riga_barretta, View.GONE)
-            } else {
-                vista.setViewVisibility(R.id.riga_in_corso, View.GONE)
-                vista.setViewVisibility(R.id.riga_barretta, View.VISIBLE)
-                vista.setInt(R.id.riga_barretta, "setBackgroundColor", colore)
-            }
         }
 
         vista.setOnClickPendingIntent(
@@ -290,14 +247,12 @@ object WidgetRenderer {
         riga: WidgetRow,
         colori: WidgetKit.Colori,
         data: String,
+        larghezza: Int,
     ): RemoteViews {
         val vista = RemoteViews(context.packageName, R.layout.widget_riga_compatta)
         val colore = WidgetKit.coloreRiga(riga, WidgetKit.isNotte(context), colori.tenue)
-        vista.setTextViewText(R.id.riga_titolo, riga.titolo)
-        vista.setTextColor(
-            R.id.riga_titolo,
-            if (riga.fatto) colori.tenue else colori.testo,
-        )
+        testo(context, vista, R.id.riga_titolo, riga.titolo, 15f,
+            if (riga.fatto) colori.tenue else colori.testo, larghezza - 36, 24)
         vista.setViewVisibility(R.id.riga_barretta, View.GONE)
         vista.setViewVisibility(R.id.riga_spunta, View.VISIBLE)
         vista.setImageViewResource(
@@ -317,6 +272,15 @@ object WidgetRenderer {
             WidgetKit.apriElemento(context, riga.tipo, riga.id, data),
         )
         return vista
+    }
+
+    private fun testo(
+        context: Context, vista: RemoteViews, id: Int, valore: String, sp: Float,
+        colore: Int, larghezza: Int, altezza: Int, align: Paint.Align = Paint.Align.LEFT,
+    ) {
+        WidgetText.scrivi(context, vista, id, valore, sp, WidgetText.SEMIBOLD,
+            colore, larghezza, altezza, align)
+        vista.setContentDescription(id, valore)
     }
 
     private fun etichettaLunga(data: String, oggi: String): String =

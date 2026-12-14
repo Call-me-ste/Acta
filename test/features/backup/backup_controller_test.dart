@@ -75,6 +75,24 @@ void main() {
     expect(impostazioni.lastBackupAt, isNull);
   });
 
+  test('mostra la copia integra se quella più recente è danneggiata', () async {
+    evento('e1');
+    final prima = await controller.servizio.snapshot();
+    quando = quando.add(const Duration(days: 1));
+    final nuova = await controller.servizio.snapshot();
+    await File(p.join(cartella.path, nuova.name)).writeAsString('interrotta');
+    await controller.carica();
+
+    expect(controller.ultimaVerificata, prima.createdAt);
+    expect(controller.serveIntervento, isTrue);
+    await controller.adesso();
+    expect(controller.ultimaVerificata, quando);
+    expect(controller.serveIntervento, isFalse);
+
+    quando = quando.add(const Duration(days: 3));
+    expect(controller.serveIntervento, isTrue);
+  });
+
   // ─── Il cambio di build ─────────────────────────────────
   //
   // I dati passano da una build all'altra con `adb install -r`: stesso

@@ -6,7 +6,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import android.util.Log
-import android.view.View
+import android.graphics.Paint
 import android.widget.RemoteViews
 import com.callmeste.planner.MainActivity
 import com.callmeste.planner.R
@@ -62,60 +62,46 @@ internal object CountdownRenderer {
         val colori = WidgetKit.colori(context, prefs)
         val vista = RemoteViews(context.packageName, R.layout.widget_countdown)
         vista.setInt(R.id.countdown_radice, "setBackgroundColor", colori.sfondo)
-        vista.setTextColor(R.id.countdown_titolo, colori.testo)
-        vista.setTextColor(R.id.countdown_numero, colori.accento)
-        vista.setTextColor(R.id.countdown_sotto, colori.tenue)
-        vista.setTextColor(R.id.countdown_frase, colori.tenue)
-        vista.setTextColor(R.id.countdown_piu, colori.accento)
-
+        val (larghezza, altezza) = WidgetMeseNuovoRenderer.misura(context, appWidgetId, 150, 150)
+        val interno = larghezza - 24
+        val spazioHero = (altezza - 70).coerceAtLeast(1)
         val selettore = WidgetKit.apriCountdown(context, appWidgetId)
         val scelto = countdownScelto(prefs, appWidgetId)
+
+        fun testo(id: Int, valore: String, sp: Float, colore: Int, altezzaDp: Int) {
+            WidgetText.scrivi(context, vista, id, valore, sp, WidgetText.SEMIBOLD,
+                colore, interno, altezzaDp, Paint.Align.CENTER)
+            vista.setContentDescription(id, valore)
+        }
+
+        testo(R.id.countdown_titolo, scelto?.titolo ?: "Countdown", 16f, colori.testo, 24)
+        WidgetKit.setVisibile(vista, R.id.countdown_numero, scelto != null)
+        WidgetKit.setVisibile(vista, R.id.countdown_piu, scelto == null)
         if (scelto == null) {
-            vista.setTextViewText(R.id.countdown_titolo, "Countdown")
-            vista.setViewVisibility(R.id.countdown_numero, View.GONE)
-            vista.setViewVisibility(R.id.countdown_sotto, View.GONE)
-            vista.setViewVisibility(R.id.countdown_frase, View.VISIBLE)
-            vista.setTextViewText(R.id.countdown_frase, "Scegli evento")
-            vista.setViewVisibility(R.id.countdown_piu, View.VISIBLE)
+            vista.setImageViewBitmap(R.id.countdown_piu, WidgetMeseNuovoRenderer.piu(context, 36, colori))
+            testo(R.id.countdown_sotto, "Scegli evento", 12.5f, colori.tenue, 22)
+            vista.setOnClickPendingIntent(R.id.countdown_sotto, selettore)
             vista.setOnClickPendingIntent(R.id.countdown_radice, selettore)
             return vista
         }
 
         val mancanti = WidgetKit.giorniTra(WidgetPayload.dataOggi(prefs), scelto.data)
-        vista.setViewVisibility(R.id.countdown_frase, View.GONE)
-        vista.setViewVisibility(R.id.countdown_piu, View.GONE)
-        // ColorOS riusa la view gonfiata fra i disegni: le visibility del ramo
-        // vuoto sopravvivono se non si ridicono VISIBLE.
-        vista.setViewVisibility(R.id.countdown_numero, View.VISIBLE)
-        vista.setViewVisibility(R.id.countdown_sotto, View.VISIBLE)
-        vista.setTextViewText(R.id.countdown_titolo, scelto.titolo)
-
-        when {
-            mancanti == 0 -> {
-                vista.setTextViewText(R.id.countdown_numero, "Oggi")
-                vista.setTextViewText(R.id.countdown_sotto, WidgetKit.etichettaBreve(scelto.data))
-            }
-            mancanti == 1 -> {
-                vista.setTextViewText(R.id.countdown_numero, "Domani")
-                vista.setTextViewText(R.id.countdown_sotto, WidgetKit.etichettaBreve(scelto.data))
-            }
-            mancanti > 1 -> {
-                vista.setTextViewText(R.id.countdown_numero, "$mancanti")
-                vista.setTextViewText(
-                    R.id.countdown_sotto,
-                    "giorni Â· ${WidgetKit.etichettaBreve(scelto.data)}",
-                )
-            }
-            else -> {
-                vista.setViewVisibility(R.id.countdown_numero, View.GONE)
-                vista.setViewVisibility(R.id.countdown_frase, View.VISIBLE)
-                vista.setTextViewText(R.id.countdown_frase, "Concluso")
-                vista.setTextViewText(
-                    R.id.countdown_sotto,
-                    "il ${WidgetKit.etichettaBreve(scelto.data)}",
-                )
-            }
+        val numero = when (mancanti) {
+            0 -> "Oggi"
+            1 -> "Domani"
+            in 2..Int.MAX_VALUE -> mancanti.toString()
+            else -> "Concluso"
         }
+        val etichetta = WidgetKit.etichettaBreve(scelto.data)
+        val sotto = when {
+            mancanti > 1 -> "giorni · $etichetta"
+            mancanti < 0 -> "il $etichetta"
+            else -> etichetta
+        }
+        val dimensione = if (mancanti > 1) minOf(60f, spazioHero * 0.86f, interno / (numero.length * 0.66f))
+            .coerceAtLeast(10f) else 22f
+        testo(R.id.countdown_numero, numero, dimensione, colori.accento, spazioHero)
+        testo(R.id.countdown_sotto, sotto, 12.5f, colori.tenue, 22)
 
         vista.setOnClickPendingIntent(R.id.countdown_radice, selettore)
         vista.setOnClickPendingIntent(

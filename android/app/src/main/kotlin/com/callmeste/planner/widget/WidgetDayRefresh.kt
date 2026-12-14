@@ -16,6 +16,7 @@ internal object WidgetDayRefresh {
     private const val TIMEOUT = 10 * 60 * 1000L
     private const val EXPIRE = "widget_selection_expire"
     private const val MIDNIGHT = "widget_midnight"
+    private const val ROWS = "widget_rows_expire"
     private const val ID = AppWidgetManager.EXTRA_APPWIDGET_ID
 
     fun touched(context: Context, prefs: SharedPreferences, id: Int) {
@@ -66,6 +67,18 @@ internal object WidgetDayRefresh {
     fun scheduleMidnight(context: Context) {
         schedule(context, AlarmManager.RTC_WAKEUP, nextMidnight(Calendar.getInstance()),
             pending(context, MIDNIGHT, AppWidgetManager.INVALID_APPWIDGET_ID))
+        scheduleRows(context)
+    }
+
+    private fun scheduleRows(context: Context) {
+        val prefs = es.antonborri.home_widget.HomeWidgetPlugin.getData(context)
+        val intent = pending(context, ROWS, AppWidgetManager.INVALID_APPWIDGET_ID)
+        val next = WidgetPayload.prossimaScadenza(prefs, System.currentTimeMillis())
+        if (next == null) {
+            context.getSystemService(AlarmManager::class.java).cancel(intent)
+        } else {
+            schedule(context, AlarmManager.RTC_WAKEUP, next, intent)
+        }
     }
 
     private fun pending(context: Context, action: String, id: Int) = PendingIntent.getBroadcast(

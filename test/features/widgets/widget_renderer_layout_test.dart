@@ -10,8 +10,12 @@ void main() {
     expect(riga, contains('android:layout_height="48dp"'));
     expect(riga, contains('@+id/riga_spunta'));
     expect(riga, contains('android:layout_width="48dp"'));
-    expect(riga, contains('android:textSize="16sp"'));
-    expect(riga, contains('android:textSize="14sp"'));
+    expect(riga, isNot(contains('<TextView')));
+    final renderer = File(
+      'android/app/src/main/kotlin/com/callmeste/planner/widget/WidgetRenderer.kt',
+    ).readAsStringSync();
+    expect(renderer, contains('riga.titolo, 15f'));
+    expect(renderer, contains('ora, 12.5f'));
 
     final planner = File('android/app/src/main/res/layout/widget_planner.xml')
         .readAsStringSync();
@@ -27,8 +31,9 @@ void main() {
     }
     expect(planner, contains('android:layout_height="44dp"'));
     expect(planner, contains('android:layout_height="48dp"'));
-    expect(planner, contains('android:textSize="18sp"'));
-    expect(planner, contains('android:textSize="12sp"'));
+    expect(planner, isNot(contains('<TextView')));
+    expect(renderer, contains('titolo, 18f'));
+    expect(renderer, contains('conteggio, 12.5f'));
   });
 
   test('il mese ha tre vestiti, tutti a righe pesate', () {
@@ -48,7 +53,9 @@ void main() {
     ).readAsStringSync();
     expect(nuovo, contains('WidgetText.scrivi'));
     expect(nuovo, contains('WidgetText.SEMIBOLD'));
-    expect(nuovo, contains('for (settimana in 0 until 6)'));
+    expect(nuovo,
+        contains('for (settimana in 0 until WidgetVerticalSpace.SETTIMANE)'));
+    expect(nuovo, contains('WidgetVerticalSpace.meseCompleto(mese)'));
     expect(nuovo, contains('mese_eventi'));
 
     final testo = File(
@@ -73,9 +80,10 @@ void main() {
     expect(cellaBitmap, isNot(contains('android:text=')));
 
     final mini =
-        File('android/app/src/main/res/layout/widget_mese_cella_mini.xml')
+        File('android/app/src/main/res/layout/widget_mese_compatto_bitmap.xml')
             .readAsStringSync();
-    expect(mini, contains('android:textSize="8sp"'));
+    expect(mini, isNot(contains('<TextView')));
+    expect(mini, contains('@id/mese_griglia'));
 
     final quattroPerDue =
         File('android/app/src/main/res/layout/widget_mese.xml')
@@ -239,7 +247,7 @@ void main() {
     expect(layout, contains('@+id/eventi_lista'));
     expect(layout, contains('@+id/eventi_vuoto'));
     expect(layout, contains('@+id/eventi_etichetta'));
-    expect(layout, contains('Aggiungi evento'));
+    expect(layout, isNot(contains('<TextView')));
 
     final riga = File(
       'android/app/src/main/res/layout/widget_eventi_riga.xml',
@@ -254,6 +262,8 @@ void main() {
     expect(service, contains('RemoteViewsFactory'));
     expect(service, contains('setRemoteAdapter'));
     expect(service, contains('notifyAppWidgetViewDataChanged'));
+    expect(service, contains('R.string.widget_aggiungi_evento'));
+    expect(service, contains('WidgetVerticalSpace.margineCentrato'));
 
     final info = File('android/app/src/main/res/xml/widget_eventi_info.xml')
         .readAsStringSync();
@@ -270,6 +280,8 @@ void main() {
     expect(countdown, contains('@+id/countdown_numero'));
     expect(countdown, contains('@+id/countdown_sotto'));
     expect(countdown, contains('@+id/countdown_piu'));
+    expect(countdown, contains('android:layout_weight="1"'));
+    expect(countdown, isNot(contains('<TextView')));
 
     final info = File('android/app/src/main/res/xml/widget_countdown_info.xml')
         .readAsStringSync();

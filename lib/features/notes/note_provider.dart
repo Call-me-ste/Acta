@@ -5,8 +5,10 @@ import '../../core/database/database_service.dart';
 import 'domain/note.dart';
 import 'domain/note_folder.dart';
 import 'domain/note_link.dart';
+import 'item_note_draft.dart';
 
 part 'note_provider_cache.dart';
+part 'note_provider_links.dart';
 
 /// Stato delle note, con scrittura + outbox e clock di sync.
 class NoteProvider extends ChangeNotifier {
@@ -36,6 +38,7 @@ class NoteProvider extends ChangeNotifier {
     _notes = _db.notes.all().map(Note.fromRow).toList()..sort(_compareNotes);
     if (notifica) notifyListeners();
   }
+
   void _refreshNote(String id) {
     final row = _db.notes.byId(id);
     _notes = _withNote(_notes, id, row == null ? null : Note.fromRow(row));
@@ -225,50 +228,17 @@ class NoteProvider extends ChangeNotifier {
   }) async {
     final id = NoteLink.idFor(noteId, entityType, entityId);
     if (_db.notes.linkById(id) != null) return;
-
-    final now = DateTime.now();
-    final link = NoteLink(
-      id: id,
-      noteId: noteId,
-      entityType: entityType,
-      entityId: entityId,
-      createdAt: now,
-      updatedAt: now,
-    );
-    _db.runInTransaction(() {
-      _db.notes.insertLink(link.toParams());
-      _db.outbox.enqueue(
-        operationId: _uuid.v4(),
-        entity: 'note_link',
-        entityId: id,
-        operation: 'upsert',
-        version: link.version,
-        updatedAt: now.millisecondsSinceEpoch,
-        payload: link.toParams(),
-      );
-    });
+    _db.runInTransaction(() => _insertLink(noteId, entityType, entityId));
     notifyListeners();
   }
 
   Future<void> unlinkNote(String linkId) async {
-    final row = _db.notes.linkById(linkId);
-    if (row == null) return;
-    final version = (row['version'] as int? ?? 1) + 1;
-    final now = DateTime.now();
-    _db.runInTransaction(() {
-      _db.notes.deleteLink(linkId);
-      _db.outbox.enqueue(
-        operationId: _uuid.v4(),
-        entity: 'note_link',
-        entityId: linkId,
-        operation: 'delete',
-        version: version,
-        updatedAt: now.millisecondsSinceEpoch,
-        payload: const {},
-      );
-    });
+    if (_db.notes.linkById(linkId) == null) return;
+    _db.runInTransaction(() => _deleteLink(linkId));
     notifyListeners();
   }
+
+  void refreshItemLinks() => notifyListeners();
 
   Note? byId(String id) {
     for (final note in _notes) {
@@ -286,15 +256,20 @@ class NoteProvider extends ChangeNotifier {
   }) {
     _db.runInTransaction(() {
       apply();
-      _db.outbox.enqueue(
-        operationId: _uuid.v4(),
-        entity: _entity,
-        entityId: id,
-        operation: payload == null ? 'delete' : 'upsert',
-        version: version,
-        updatedAt: updatedAt.millisecondsSinceEpoch,
-        payload: payload ?? const {},
-      );
+      _enqueueNote(id, version, updatedAt, payload);
     });
+  }
+
+  void _enqueueNote(String id, int version, DateTime updatedAt,
+      Map<String, Object?>? payload) {
+    _db.outbox.enqueue(
+      operationId: _uuid.v4(),
+      entity: _entity,
+      entityId: id,
+      operation: payload == null ? 'delete' : 'upsert',
+      version: version,
+      updatedAt: updatedAt.millisecondsSinceEpoch,
+      payload: payload ?? const {},
+    );
   }
 }

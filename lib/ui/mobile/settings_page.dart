@@ -6,7 +6,7 @@ import '../../features/palette/palette_controller.dart';
 import '../../features/settings/app_settings_controller.dart';
 import '../../theme/design_tokens.dart';
 import '../../theme/color_resolver.dart';
-import 'backup_page.dart';
+import 'backup_status_row.dart';
 import 'colore_sheet.dart';
 import 'demo_section.dart';
 import 'import_events_page.dart';
@@ -62,15 +62,7 @@ class SettingsPage extends StatelessWidget {
       SettingsSection(
         title: 'Dati e backup',
         children: [
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const SettingsIcon(
-                Icons.settings_backup_restore, SettingsIconTone.dati),
-            title: const Text('Copie di sicurezza'),
-            subtitle: const Text('Backup, Google Drive e recupero'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _apri(context, const BackupPage()),
-          ),
+          const BackupStatusRow(),
           ListTile(
             key: const ValueKey('impostazioni-importa-eventi'),
             contentPadding: EdgeInsets.zero,

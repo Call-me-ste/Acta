@@ -42,12 +42,10 @@ class MonthView extends StatefulWidget {
   final DateTime selectedDay;
   final ValueChanged<DateTime> onDaySelected;
   final ValueChanged<DateTime> onPageChanged;
-
   final ValueChanged<DateTime> onJumpToMonth;
   final ValueChanged<DateTime> onOpenDay;
   final TodoInCalendario modo;
   final FiltroCondiviso filtro;
-
   @override
   State<MonthView> createState() => _MonthViewState();
 }
@@ -58,11 +56,8 @@ class _MonthViewState extends State<MonthView>
   late final AnimationController _altezza = AnimationController(vsync: this);
   final _esteso = ValueNotifier(false);
   late final _giornoScelto = ValueNotifier(dateOnly(widget.selectedDay));
-
   static const double _eventRowHeight = 76;
-
   late final ScrollToTopOnChange _inCima = ScrollToTopOnChange(_scroll);
-
   late final PrecaricoDeiMesi _precarico = PrecaricoDeiMesi(
     scalda: _scalda,
     inMovimento: () =>
@@ -72,7 +67,6 @@ class _MonthViewState extends State<MonthView>
   final FinestreDeiMesi _finestre = FinestreDeiMesi();
   final _celle = CelleDeiMesi();
   final CachePerMese<MonthGrid> _pagine = CachePerMese();
-
   @override
   void didUpdateWidget(MonthView vecchio) {
     super.didUpdateWidget(vecchio);
@@ -125,13 +119,11 @@ class _MonthViewState extends State<MonthView>
     final focusedDay = widget.focusedDay;
     final selectedDay = widget.selectedDay;
     final animazioni = animationsOn(context);
-
     _inCima.aggiorna(
       selectedDay: selectedDay,
       focusedDay: focusedDay,
       animate: animazioni,
     );
-
     final eventProvider = context.read<EventProvider>();
     final todoProvider = context.read<TodoProvider>();
     final filtro = widget.filtro;
@@ -148,10 +140,9 @@ class _MonthViewState extends State<MonthView>
         : giorno.isBefore(inizio) || giorno.isAfter(fine)
             ? filtro.filtraEventi(eventProvider.occurrencesForDate(giorno))
             : finestra.eventsByDay[giorno] ?? const [];
-    final todos = widget.modo == TodoInCalendario.compatta && filtro.mostraTodo
+    final todos = widget.modo != TodoInCalendario.nascosta && filtro.mostraTodo
         ? filtro.filtraTodo(todoProvider.todosForDate(giorno))
         : const <Never>[];
-
     final cellWidth =
         MediaQuery.sizeOf(context).width / MonthGridGeometry.colonne;
     final misure = MisureMese.di(context, cellWidth: cellWidth);
@@ -230,23 +221,29 @@ class _MonthViewState extends State<MonthView>
     double altezzaGriglia(double progresso) =>
         misure.headerHeight + righe * (misure.rowHeight + extra * progresso);
 
+    Widget gesto(Widget child, {bool fineGriglia = false}) =>
+        MonthResizeGesture(
+          expanded: _esteso,
+          fineGriglia: fineGriglia,
+          inMovimento: () => _altezza.value > 0 && _altezza.value < 1,
+          scroll: _scroll,
+          onStart: _altezza.stop,
+          onUpdate: (delta) {
+            if (animazioni) {
+              _altezza.value =
+                  (_altezza.value + delta / escursione).clamp(0.0, 1.0);
+            }
+          },
+          onSettle: (esteso) => _assestaAltezza(esteso, anima: animazioni),
+          child: child,
+        );
+
     return CustomScrollView(
       controller: _scroll,
       slivers: [
         SliverToBoxAdapter(
-          child: MonthResizeGesture(
-            expanded: _esteso,
-            inMovimento: () => _altezza.value > 0 && _altezza.value < 1,
-            scroll: _scroll,
-            onStart: _altezza.stop,
-            onUpdate: (delta) {
-              if (animazioni) {
-                _altezza.value =
-                    (_altezza.value + delta / escursione).clamp(0.0, 1.0);
-              }
-            },
-            onSettle: (esteso) => _assestaAltezza(esteso, anima: animazioni),
-            child: Column(
+          child: gesto(
+            Column(
               children: [
                 intestazione,
                 MonthResizeViewport(
@@ -273,14 +270,19 @@ class _MonthViewState extends State<MonthView>
             ),
           ),
         ),
+        MonthResizeHandle(
+          expanded: _esteso,
+          gesture: (child) => gesto(child, fineGriglia: true),
+          onClose: () => _assestaAltezza(false, anima: animazioni),
+        ),
         SliverToBoxAdapter(
-          child:
-              MonthResizeDivider(progresso: _altezza, colore: coloreDivisore),
+          child: MonthResizeDivider(progresso: _altezza, colore: coloreDivisore),
         ),
         ...impegniSottoIlMese(
           giorno: selectedDay,
           eventi: occurrences,
           todo: todos,
+          compatta: widget.modo == TodoInCalendario.compatta,
         ),
         SliverToBoxAdapter(
           child: MonthResizeSpacer(

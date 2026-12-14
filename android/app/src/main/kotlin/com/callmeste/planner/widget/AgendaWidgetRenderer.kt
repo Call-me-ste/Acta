@@ -98,7 +98,7 @@ object AgendaWidgetRenderer {
         val haTodo = mode != TodoMode.NESSUNO && todoRighe.isNotEmpty()
         val conBarra = haTodo && mode == TodoMode.COMPATTI
         val areaRighe = altezza - 2 * PAD - 34 - CELLA_ALTEZZA - 7
-        val capacita = ((areaRighe - if (conBarra) 36 else 0) / 42).coerceIn(1, 3)
+        val capacita = WidgetVerticalSpace.righe(areaRighe - if (conBarra) 36 else 0, 42, 3)
         vista.removeAllViews(R.id.agenda_eventi)
         if (eventiRighe.isEmpty()) {
             if (completo == null) {
@@ -158,6 +158,10 @@ object AgendaWidgetRenderer {
             R.id.agenda_eventi, 0, 0, 0,
             if (conBarra) WidgetText.px(context, 36) else 0,
         )
+        vista.setViewPadding(
+            R.id.agenda_todo_righe, 0, 0, 0,
+            if (conBarra) WidgetText.px(context, 36) else 0,
+        )
         vista.setInt(R.id.agenda_todo_righe, "setBackgroundColor", colori.sfondo)
         vista.removeAllViews(R.id.agenda_todo_righe)
         if (!haTodo) return vista
@@ -185,7 +189,7 @@ object AgendaWidgetRenderer {
             }
         } else {
             vista.removeAllViews(R.id.agenda_eventi)
-            val eventiVisibili = eventiRighe.take(minOf(2, capacita - 1))
+            val eventiVisibili = eventiRighe.take((capacita - 1).coerceAtLeast(0))
             eventiVisibili.forEachIndexed { indice, riga ->
                 vista.addView(
                     R.id.agenda_eventi,
@@ -247,15 +251,6 @@ object AgendaWidgetRenderer {
                 raggio,
                 Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colori.accento },
             )
-        } else if (data == oggi) {
-            canvas.drawCircle(
-                centroX,
-                centroY,
-                raggio,
-                Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = WidgetMeseNuovoRenderer.accentoConAlpha(colori.accento, 0x22)
-                },
-            )
         }
 
         val nome = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -278,7 +273,11 @@ object AgendaWidgetRenderer {
                 if (selezionato) WidgetText.SEMIBOLD else WidgetText.MEDIO,
             )
             textSize = 15f * densita
-            color = if (selezionato) scuroSu(colori.accento) else colori.testo
+            color = when {
+                selezionato -> scuroSu(colori.accento)
+                data == oggi -> colori.accento
+                else -> colori.testo
+            }
             textAlign = Paint.Align.CENTER
         }
         val metriche = numero.fontMetrics

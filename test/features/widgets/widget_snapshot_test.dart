@@ -246,20 +246,21 @@ void main() {
     expect(giorno.righe[1].emoji, '🏠');
   });
 
-  test('oltre le righe del pacchetto i conteggi restano quelli veri', () {
+  test('anche le righe successive hanno una scadenza per il launcher', () {
     final eventi = [
-      for (var i = 0; i < righeNelPacchetto + 5; i++)
-        evento('e$i', 'Evento $i', ora: 8 + i),
+      for (var i = 0; i < 17; i++) evento('e$i', 'Evento $i', ora: 8 + i),
     ];
     final giorno = giornoDelWidget(
       DateTime(2026, 9, 24),
       materiale(eventi, const [], fatto: (_) => false),
     );
 
-    expect(giorno.righe, hasLength(righeNelPacchetto));
-    expect(giorno.eventi, righeNelPacchetto + 5,
-        reason: '«+N altri» conta dal conteggio vero, non da quello che è '
-            'arrivato');
+    expect(giorno.righe, hasLength(17));
+    expect(giorno.eventi, 17);
+    final scadenze = {
+      for (final e in eventi) e.event.id: e.end.millisecondsSinceEpoch
+    };
+    expect({for (final r in giorno.righe) r.id: r.scadeIl}, scadenze);
   });
 
   test('il pacchetto copre otto giorni con le chiavi giuste', () {

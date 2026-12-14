@@ -3,11 +3,13 @@ import 'dart:io';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../core/database/database_files.dart';
+import '../../core/database/schema.dart';
 import '../../core/sync/hash.dart';
 
 /// L'esito della verifica di una copia.
 class EsitoVerifica {
-  const EsitoVerifica._(this.ok, this.problema, this.conteggi, this.checksum);
+  const EsitoVerifica._(
+      this.ok, this.problema, this.conteggi, this.checksum, this.schemaVersion);
 
   final bool ok;
 
@@ -19,9 +21,10 @@ class EsitoVerifica {
 
   /// `fnv1a64` del file: cambia se cambia un solo byte.
   final String checksum;
+  final int? schemaVersion;
 
   static EsitoVerifica nonVa(String problema, [String checksum = '']) =>
-      EsitoVerifica._(false, problema, const {}, checksum);
+      EsitoVerifica._(false, problema, const {}, checksum, null);
 }
 
 /// Verifica un file di copia: si apre, e' integro, e dice quante righe ha.
@@ -55,7 +58,8 @@ Future<EsitoVerifica> verificaCopia(File file) async {
       conteggi[tabella] =
           copia.select('SELECT COUNT(*) AS n FROM $tabella').first['n'] as int;
     }
-    return EsitoVerifica._(true, null, conteggi, checksum);
+    return EsitoVerifica._(
+        true, null, conteggi, checksum, readSchemaVersion(copia));
   } on SqliteException catch (errore) {
     return EsitoVerifica.nonVa('non si apre: ${errore.message}', checksum);
   } finally {

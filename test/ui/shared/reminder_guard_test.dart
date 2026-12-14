@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 
 import 'package:planner/core/database/database_service.dart';
 import 'package:planner/features/events/event_provider.dart';
+import 'package:planner/features/notifications/domain/reminder_plan.dart';
+import 'package:planner/features/notifications/domain/reminder_planner.dart';
 import 'package:planner/features/notifications/notification_scheduler.dart';
 import 'package:planner/features/notifications/notification_settings_controller.dart';
 import 'package:planner/features/settings/app_settings_controller.dart';
@@ -139,6 +141,34 @@ void main() {
     final giri = sink.preparazioni;
     await tester.pump(const Duration(milliseconds: 100));
     expect(sink.preparazioni, giri);
+  });
+
+  testWidgets('spostare un evento in corso annulla subito l’avviso vecchio',
+      (tester) async {
+    final old = await eventi.addEvent(
+      title: 'Riunione',
+      start: DateTime(2026, 9, 24, 11),
+      end: DateTime(2026, 9, 24, 13),
+    );
+    final stale = ScheduledReminder(
+      id: reminderIdFor(old.id, old.start, 0),
+      itemId: old.id,
+      when: old.start,
+      title: old.title,
+      kind: ReminderKind.evento,
+      sound: true,
+      quiet: false,
+    );
+    await monta(tester);
+    await sink.pianifica(stale, notifiche);
+    final start = DateTime(2026, 9, 25, 11);
+    await eventi.updateEvent(old.copyWith(
+      start: start,
+      end: DateTime(2026, 9, 25, 13),
+    ));
+    await tester.pump();
+    expect(sink.avvisi, isNot(contains(stale.id)));
+    expect(sink.avvisi.values.single.when, start);
   });
 
   testWidgets('cambiare le conferme aggiorna il riepilogo già in coda',

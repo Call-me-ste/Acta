@@ -37,13 +37,11 @@
         android:scaleType="centerInside"
         android:visibility="gone" />
 
-    <TextView
+    <ImageView
         android:id="@+id/riga_segno"
         android:layout_width="24dp"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:maxLines="1"
-        android:textSize="14sp" />
+        android:layout_height="20dp"
+        android:scaleType="fitXY" />
 
     <ImageView
         android:id="@+id/riga_barretta"
@@ -51,20 +49,17 @@
         android:layout_height="18dp"
         android:layout_marginEnd="8dp" />
 
-    <TextView
+    <ImageView
         android:id="@+id/riga_titolo"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="24dp"
         android:layout_weight="1"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textSize="16sp" />
+        android:scaleType="fitXY" />
 
-    <TextView
+    <ImageView
         android:id="@+id/riga_ora"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="62dp"
+        android:layout_height="22dp"
         android:layout_marginStart="8dp"
-        android:maxLines="1"
-        android:textSize="14sp" />
+        android:scaleType="fitXY" />
 </LinearLayout>

@@ -127,16 +127,62 @@ void main() {
     expect(find.byType(DayTodoSection), findsOneWidget);
   });
 
-  testWidgets('in «pieni» il Mese non ha la fascia, ma i pallini restano',
+  testWidgets('in «pieni» il Mese mostra le To do nella lista degli eventi',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(430, 950));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await events.addEvent(
+      title: 'Lezione',
+      start: DateTime(2026, 9, 14, 8),
+      end: DateTime(2026, 9, 14, 9),
+    );
+    await todos.addTodo(
+      title: 'Bolletta',
+      dueDate: giorno,
+      startMinutes: 10 * 60,
+    );
+    await todos.addTodo(title: 'Senza orario', dueDate: giorno);
+    await todos.addTodo(title: 'Domani', dueDate: DateTime(2026, 9, 15));
+    settings.setTodoInCalendario(TodoInCalendario.pieni);
+    await pumpCalendario(tester);
+
+    expect(find.byType(DayTodoSection), findsNothing);
+    expect(pallini(tester), greaterThan(0));
+    expect(find.text('Lezione'), findsOneWidget);
+    final righe = find.byType(TodoCompactRow);
+    expect(righe, findsNWidgets(2));
+    expect(find.text('Bolletta'), findsOneWidget);
+    expect(find.text('Senza orario'), findsOneWidget);
+    expect(find.text('Domani'), findsNothing);
+
+    final riga = find.ancestor(
+      of: find.text('Bolletta'),
+      matching: righe,
+    );
+    final spunta = find.descendant(of: riga, matching: find.byType(TodoCheck));
+    await Scrollable.ensureVisible(tester.element(spunta), alignment: .5);
+    await tester.pumpAndSettle();
+    await tester.tap(spunta);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TodoCheck>(spunta).done, isTrue);
+    await tester.tap(spunta);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TodoCheck>(spunta).done, isFalse);
+
+    settings.setTodoInCalendario(TodoInCalendario.nascosta);
+    await tester.pumpAndSettle();
+    expect(righe, findsNothing);
+    expect(find.text('Lezione'), findsOneWidget);
+  });
+
+  testWidgets('in «pieni» una To do basta a riempire il giorno nel Mese',
       (tester) async {
     await todos.addTodo(title: 'Bolletta', dueDate: giorno);
     settings.setTodoInCalendario(TodoInCalendario.pieni);
     await pumpCalendario(tester);
 
-    // I todo stanno nella giornata: nel mese restano solo i pallini, senza la
-    // fascia in fondo.
-    expect(find.byType(DayTodoSection), findsNothing);
-    expect(pallini(tester), greaterThan(0));
+    expect(find.text('Bolletta'), findsOneWidget);
+    expect(find.text('Nessun evento in questo giorno'), findsNothing);
   });
 
   testWidgets(

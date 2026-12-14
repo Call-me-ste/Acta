@@ -75,6 +75,7 @@ WidgetGiorno giornoDelWidget(DateTime giorno, MaterialeDelWidget materiale) {
       colore: materiale.coloreEvento(evento, Brightness.light),
       coloreScuro: materiale.coloreEvento(evento, Brightness.dark),
       tuttoIlGiorno: tuttoIlGiorno,
+      scadeIl: evento.end.millisecondsSinceEpoch,
       emoji: materiale.emoji(evento.event.categoryIds),
       inCorso: oggi &&
           !tuttoIlGiorno &&
@@ -149,9 +150,7 @@ WidgetGiorno giornoDelWidget(DateTime giorno, MaterialeDelWidget materiale) {
       todo: todo.length,
       todoFatti: fatti,
     ),
-    righe: righe.length > righeNelPacchetto
-        ? righe.sublist(0, righeNelPacchetto)
-        : righe,
+    righe: righe,
     eventi: eventi.length,
     todo: todo.length,
     todoFatti: fatti,

@@ -126,6 +126,88 @@ void main() {
       expect(fileCopia(seconda.name).existsSync(), isTrue);
     });
 
+    test('due copie contemporanee conservano file e metadati distinti',
+        () async {
+      final risultati = await Future.wait([copie.snapshot(), copie.snapshot()]);
+
+      expect(risultati.map((copia) => copia.name).toSet(), hasLength(2));
+      for (final copia in risultati) {
+        expect((await copie.verifica(copia.name)).ok, isTrue);
+      }
+    });
+
+    test('la copia prima di aggiornare riprova dopo un lock transitorio',
+        () async {
+      evento('da-conservare');
+      db.instance.execute('PRAGMA journal_mode = DELETE');
+      db.instance.execute('PRAGMA busy_timeout = 0');
+      final altraConnessione = sqlite.sqlite3.open(db.path);
+      try {
+        altraConnessione.execute('BEGIN EXCLUSIVE');
+        expect(
+          () => db.instance.execute(
+              'VACUUM INTO ?', [p.join(radice.path, 'occupato.sqlite')]),
+          throwsA(isA<sqlite.SqliteException>()
+              .having((errore) => errore.resultCode, 'resultCode', 5)),
+        );
+        final rilascio =
+            Future<void>.delayed(const Duration(milliseconds: 100), () {
+          altraConnessione.execute('ROLLBACK');
+        });
+        final copia =
+            await copie.snapshot(motivo: BackupReason.preAggiornamento);
+        await rilascio;
+        expect((await copie.verifica(copia.name)).ok, isTrue);
+        expect(copia.sidecar!.counts['events'], 1);
+      } finally {
+        altraConnessione.dispose();
+      }
+    });
+
+    test('migra al primo tentativo anche con un temporaneo precedente',
+        () async {
+      evento('da-conservare');
+      final percorso = db.path;
+      const precedente = schemaVersion - 1;
+      db.instance.execute('ALTER TABLE events DROP COLUMN map_pin');
+      db.instance.execute('ALTER TABLE todos DROP COLUMN map_pin');
+      db.instance.execute('PRAGMA user_version = $precedente');
+      db.close();
+      await cartella.create();
+      final residuo = fileCopia('${BackupNaming.nome(quando)}.tmp');
+      await residuo.writeAsString('scrittura interrotta');
+
+      db = DatabaseService();
+      final servizio =
+          BackupService(db, cartella: cartella, adesso: () => quando);
+      BackupFile? copia;
+      await db.init(
+        dbPath: percorso,
+        primaDiAggiornare: (_, __) async {
+          copia =
+              await servizio.snapshot(motivo: BackupReason.preAggiornamento);
+          return true;
+        },
+      );
+
+      expect(copia!.sidecar!.schemaVersion, precedente);
+      expect((await servizio.verifica(copia!.name)).ok, isTrue);
+      final prima = sqlite.sqlite3
+          .open(fileCopia(copia!.name).path, mode: sqlite.OpenMode.readOnly);
+      try {
+        expect(
+            prima.select("SELECT name FROM pragma_table_info('events') "
+                "WHERE name = 'map_pin'"),
+            isEmpty);
+      } finally {
+        prima.dispose();
+      }
+      expect(db.currentSchemaVersion, schemaVersion);
+      expect(db.getEvents().single['id'], 'da-conservare');
+      expect(db.getEvents().single['map_pin'], isEmpty);
+      expect(await residuo.readAsString(), 'scrittura interrotta');
+    });
+
     test("l'elenco ignora i file estranei e ordina dal piu' recente", () async {
       final prima = await copie.snapshot();
       quando = quando.add(const Duration(hours: 3));

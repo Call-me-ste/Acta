@@ -42,6 +42,15 @@ extension ConfermeDiOccorrenza on DatabaseService {
         itemId: itemId, day: day, operationId: operationId, done: true);
   }
 
+  void reopenOccurrenceInTransaction({
+    required String itemId,
+    required DateTime day,
+    required String operationId,
+  }) {
+    _writeOccurrence(
+        itemId: itemId, day: day, operationId: operationId, done: false);
+  }
+
   bool toggleOccurrenceDone({
     required String itemId,
     required DateTime day,

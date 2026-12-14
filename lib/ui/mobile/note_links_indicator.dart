@@ -4,12 +4,9 @@ import '../shared/motion.dart';
 import '../../features/notes/domain/note.dart';
 import '../../features/notes/note_provider.dart';
 import '../../theme/design_tokens.dart';
-import 'note_editor_page.dart';
+import 'note_editor_navigation.dart';
 
-/// Quante note sono collegate a un evento/todo, **solo nel suo dettaglio**.
-///
-/// Nel mese e nelle liste non compare niente: l'indicatore vive nel form di
-/// modifica, dove l'utente sta già guardando quell'elemento.
+/// Apre le note collegate dal dettaglio di un evento o di un To do.
 class NoteLinksIndicator extends StatelessWidget {
   const NoteLinksIndicator({
     super.key,
@@ -57,12 +54,7 @@ class NoteLinksIndicator extends StatelessWidget {
       ),
     );
     if (scelta == null || !context.mounted) return;
-    await Navigator.push(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => NoteEditorPage(note: scelta),
-      ),
-    );
+    await openNoteEditor(context, noteProvider, scelta);
   }
 
   @override
@@ -70,7 +62,10 @@ class NoteLinksIndicator extends StatelessWidget {
     return AnimatedBuilder(
       animation: noteProvider,
       builder: (context, _) {
-        final quante = noteProvider.linksOfEntity(entityType, entityId).length;
+        final quante = noteProvider
+            .linksOfEntity(entityType, entityId)
+            .where((link) => noteProvider.byId(link.noteId) != null)
+            .length;
         if (quante == 0) return const SizedBox.shrink();
         return Align(
           alignment: Alignment.centerLeft,

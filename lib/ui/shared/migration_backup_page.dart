@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 class MigrationBackupPage extends StatefulWidget {
-  const MigrationBackupPage({super.key, required this.retry});
+  const MigrationBackupPage({super.key, required this.retry, this.problem});
 
   final Future<void> Function() retry;
+  final String? problem;
 
   @override
   State<MigrationBackupPage> createState() => _MigrationBackupPageState();
@@ -23,9 +24,9 @@ class _MigrationBackupPageState extends State<MigrationBackupPage> {
               itemBuilder: (context, index) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                      'Acta non è riuscita a creare la copia prima della migrazione. '
-                      'Controlla lo spazio disponibile sul telefono e riprova.'),
+                  Text(widget.problem ??
+                      'Acta deve creare una copia di sicurezza prima '
+                          'di completare l’aggiornamento. Riprova.'),
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: _retrying

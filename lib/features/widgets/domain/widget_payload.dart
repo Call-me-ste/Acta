@@ -65,6 +65,7 @@ class WidgetRow {
     this.fatto = false,
     this.emoji = '',
     this.inCorso = false,
+    this.scadeIl,
   });
 
   /// L'id dell'elemento: è quello che torna indietro nell'URI del tocco.
@@ -99,13 +100,14 @@ class WidgetRow {
   /// Vero per l'elemento **in corso adesso** (solo per oggi, solo con orario):
   /// il widget lo evidenzia.
   final bool inCorso;
+  final int? scadeIl;
 
   bool get isTodo => tipo == tipoTodo;
 
   /// La stessa riga con un campo cambiato: la usa il callback di sfondo per
   /// mettere o togliere la spunta senza ricostruire colori ed emoji (che una
   /// spunta non cambia).
-  WidgetRow copyWith({bool? fatto}) => WidgetRow(
+  WidgetRow copyWith({bool? fatto, int? scadeIl}) => WidgetRow(
         id: id,
         tipo: tipo,
         titolo: titolo,
@@ -116,6 +118,7 @@ class WidgetRow {
         fatto: fatto ?? this.fatto,
         emoji: emoji,
         inCorso: inCorso,
+        scadeIl: fatto == false ? null : scadeIl ?? this.scadeIl,
       );
 
   /// Il verso di [toJson]: lo legge il callback di sfondo, che riprende la
@@ -132,6 +135,7 @@ class WidgetRow {
         fatto: json['fatto'] as bool? ?? false,
         emoji: json['emoji'] as String? ?? '',
         inCorso: json['inCorso'] as bool? ?? false,
+        scadeIl: json['scadeIl'] as int?,
       );
 
   Map<String, Object?> toJson() => {
@@ -145,11 +149,11 @@ class WidgetRow {
         'fatto': fatto,
         'emoji': emoji,
         'inCorso': inCorso,
+        if (scadeIl != null) 'scadeIl': scadeIl,
       };
 }
 
-/// Il giorno pronto per il widget: le righe (al massimo [righeNelPacchetto], le
-/// altre si contano), i conteggi **veri** e le frasi da mostrare.
+/// Il giorno pronto per il widget: righe, conteggi e frasi da mostrare.
 class WidgetGiorno {
   const WidgetGiorno({
     required this.data,
@@ -172,8 +176,7 @@ class WidgetGiorno {
 
   final List<WidgetRow> righe;
 
-  /// Quanti eventi e quanti todo ha la giornata **davvero**: le righe sono
-  /// tagliate a [righeNelPacchetto], i conteggi no. Senza questi, «+N altri»
+  /// Quanti eventi e quanti todo ha la giornata **davvero**. Senza questi, «+N altri»
   /// conterebbe solo quello che è arrivato.
   final int eventi;
   final int todo;

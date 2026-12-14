@@ -19,9 +19,13 @@ List<DateTime> expandOccurrences(
   required DateTime rangeStart,
   required DateTime rangeEnd,
 }) {
-  final first = _dayOnly(start);
-  final from = _dayOnly(rangeStart);
-  final to = _dayOnly(rangeEnd);
+  final first = _dayOnly(rule.anchor ?? start);
+  final requestedFrom = _addDays(_dayOnly(rangeStart), -rule.offsetDays);
+  final lowerBound = rule.from;
+  final from = lowerBound != null && lowerBound.isAfter(requestedFrom)
+      ? lowerBound
+      : requestedFrom;
+  final to = _addDays(_dayOnly(rangeEnd), -rule.offsetDays);
   if (to.isBefore(from)) return const [];
 
   final limit = switch (rule.until) {
@@ -31,12 +35,17 @@ List<DateTime> expandOccurrences(
   };
   if (limit.isBefore(from)) return const [];
 
-  return switch (rule.frequency) {
+  final dates = switch (rule.frequency) {
     RecurrenceFrequency.daily => _daily(rule, first, from, limit),
     RecurrenceFrequency.weekly => _weekly(rule, first, from, limit),
     RecurrenceFrequency.monthly => _monthly(rule, first, from, limit),
     RecurrenceFrequency.yearly => _yearly(rule, first, from, limit),
   };
+  if (rule.offsetDays == 0 && rule.excluded.isEmpty) return dates;
+  return [
+    for (final date in dates)
+      if (!rule.excluded.contains(date)) _addDays(date, rule.offsetDays),
+  ];
 }
 
 List<DateTime> _daily(

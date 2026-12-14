@@ -91,6 +91,8 @@ class NotificationScheduler {
   }
 
   Future<void> aggiornaInApp() async {
+    _timer?.cancel();
+    _timer = null;
     try {
       await riconcilia();
     } catch (errore) {
@@ -132,27 +134,20 @@ class NotificationScheduler {
 
     final adesso = _adesso();
     final voluti = _piano(adesso);
-    if (gestisciAggiornamento) {
-      try {
-        await platform?.configure(voluti.isNotEmpty ||
-            hasFutureReminderSources(
-                _db, _notifiche, _inizioGiorno(_adesso())));
-      } catch (errore) {
-        debugPrint('Job promemoria Acta: ${errore.runtimeType}');
-      }
-    }
-    final attuali = await _sink.pianificati();
+    final attuali = {...await _sink.pianificati()};
+    if (_ancora) return;
 
-    for (final id in attuali.keys.toSet().difference(voluti.keys.toSet())) {
+    for (final id in attuali.keys.toList()) {
       if (id == idAvvisoDiProva && _notifiche.attive) continue;
-      if (idDiRinvio(id) &&
-          NotificationActions(_db)
-              .rinvii(_adesso(), _notifiche)
-              .any((avviso) => avviso.id == id)) {
+      final prossimo = voluti[id];
+      if (prossimo != null &&
+          attuali[id] == caricoAvviso(prossimo, _notifiche)) {
         continue;
       }
       await _sink.annulla(id);
+      attuali.remove(id);
     }
+    if (_ancora) return;
     Object? errore;
     final inOrdine = voluti.values.toList()..sort(compareReminderOrder);
     for (final avviso in inOrdine) {
@@ -163,18 +158,22 @@ class NotificationScheduler {
       // quello che il sistema ha è ancora quello che ci deve essere.
       final presente = attuali[avviso.id];
       final invariato = presente == caricoAvviso(avviso, _notifiche);
-      if (avviso.when.isBefore(adesso)) {
-        // Android può avere ancora in coda un avviso scaduto da poco.
-        if (presente != null && !invariato && !idDiRinvio(avviso.id)) {
-          await _sink.annulla(avviso.id);
-        }
-        continue;
-      }
+      if (_ancora) return;
+      if (avviso.when.isBefore(_adesso())) continue;
       if (!ripianifica && invariato) continue;
       try {
         await _sink.pianifica(avviso, _notifiche);
       } catch (fallito) {
         errore ??= fallito;
+      }
+    }
+    if (gestisciAggiornamento) {
+      try {
+        await platform?.configure(voluti.isNotEmpty ||
+            hasFutureReminderSources(
+                _db, _notifiche, _inizioGiorno(_adesso())));
+      } catch (errore) {
+        debugPrint('Job promemoria Acta: ${errore.runtimeType}');
       }
     }
     if (errore != null) throw errore;

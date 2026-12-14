@@ -50,7 +50,8 @@ void main() {
       cartella: Directory(p.join(radice.path, 'copie')),
     );
     impostazioni = AppSettingsController(db.settings)..load();
-    copie = BackupController(db, impostazioni, servizio: servizio);
+    copie = BackupController(db, impostazioni,
+        servizio: servizio, adesso: _ServizioFinto._adesso);
   });
 
   tearDown(() {
@@ -421,6 +422,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
+    await copie.carica();
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -442,6 +444,13 @@ void main() {
     await tester.scrollUntilVisible(find.text('Copie di sicurezza'), 200);
     await tester.ensureVisible(find.text('Copie di sicurezza'));
     await tester.pumpAndSettle();
+    expect(find.text('Nessuna copia verificata'), findsOneWidget);
+    final crea = find.text('Crea una copia');
+    await tester.ensureVisible(crea);
+    await tester.tap(crea);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Ultima copia verificata'), findsOneWidget);
+    expect(crea, findsNothing);
     await tester.tap(find.text('Copie di sicurezza'));
     await tester.pumpAndSettle();
 
@@ -489,6 +498,10 @@ class _ServizioFinto extends BackupService {
 
   @override
   Future<List<BackupFile>> elenco() async => creati;
+
+  @override
+  Future<(DateTime?, bool)> ultimaCopiaIntegra(List<BackupFile> copie) async =>
+      (copie.firstOrNull?.createdAt, false);
 
   @override
   Future<int> dimensione() async => creati.length * 131072;

@@ -140,6 +140,36 @@ void main() {
     expect(salvato.categoryIds, [lavoro.id]);
   });
 
+  testWidgets('personalizza e riordina tornando alla stessa bozza',
+      (tester) async {
+    final casa = await categories.create(name: 'Casa');
+    final lavoro = await categories.create(name: 'Lavoro');
+    await apriForm(tester);
+    await tester.enterText(find.byType(TextField).first, 'Bozza da conservare');
+    await scegli(tester, casa.id);
+    final add = find.byKey(const ValueKey('aggiungi-categoria'));
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Personalizza lista'));
+    await tester.pumpAndSettle();
+    final list =
+        tester.widget<ReorderableListView>(find.byType(ReorderableListView));
+    list.onReorderItem!(1, 0);
+    await tester.pumpAndSettle();
+    expect(CategoryController(db).all.map((entry) => entry.id),
+        [lavoro.id, casa.id]);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Bozza da conservare'), findsOneWidget);
+    expect(find.byKey(ValueKey('categoria-${casa.id}')), findsOneWidget);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(
+        tester.getTopLeft(find.byKey(ValueKey('scegli-${lavoro.id}'))).dy,
+        lessThan(
+            tester.getTopLeft(find.byKey(ValueKey('scegli-${casa.id}'))).dy));
+  });
+
   testWidgets('la categoria dà il colore di default al todo', (tester) async {
     final lavoro = await categories.create(
       name: 'Lavoro',

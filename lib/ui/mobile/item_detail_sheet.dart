@@ -8,6 +8,7 @@ import '../../features/events/domain/event.dart';
 import '../../features/notifications/notification_settings_controller.dart';
 import '../../features/recurrence/domain/recurrence_label.dart';
 import '../../features/recurrence/domain/recurrence_rule.dart';
+import '../../features/notes/note_provider.dart';
 import '../../features/todos/domain/todo.dart';
 import '../../features/todos/todo_provider.dart';
 import '../../features/todos/todo_recurrence.dart';
@@ -20,8 +21,10 @@ import '../shared/todo_time.dart';
 import 'item_delete.dart';
 import 'item_date_actions.dart';
 import 'item_detail_row.dart';
+import 'item_place_row.dart';
 import 'item_reminder_sheet.dart';
 import 'item_sheet.dart';
+import 'note_links_indicator.dart';
 
 /// La scheda di un evento o di un todo: si apre col tocco, **legge** e lascia
 /// modificare con un pulsante esplicito.
@@ -210,11 +213,9 @@ class _ItemDetail extends StatelessWidget {
                 icona: priorityIcon(todo!.priority),
                 testo: 'Priorità: ${priorityLabel(todo!.priority)}',
               ),
-            if ((event?.location ?? todo?.location ?? '').isNotEmpty)
-              ItemDetailRow(
-                icona: Icons.place_outlined,
-                testo: event?.location ?? todo!.location,
-              ),
+            ItemPlaceRow(
+                name: event?.location ?? todo!.location,
+                mapPin: event?.mapPin ?? todo!.mapPin),
             if ((event?.note ?? todo?.note ?? '').isNotEmpty) ...[
               const SizedBox(height: AppSpacing.s),
               Text('Note', style: theme.textTheme.labelMedium),
@@ -224,6 +225,12 @@ class _ItemDetail extends StatelessWidget {
                 style: theme.textTheme.bodyMedium,
               ),
             ],
+            if (parent.read<NoteProvider?>() case final noteProvider?)
+              NoteLinksIndicator(
+                noteProvider: noteProvider,
+                entityType: _isEvent ? 'event' : 'todo',
+                entityId: event?.id ?? todo!.id,
+              ),
             const SizedBox(height: AppSpacing.l),
             Row(
               children: [
@@ -273,20 +280,13 @@ class _ItemDetail extends StatelessWidget {
   }
 
   void _apriForm(BuildContext context, Todo? currentTodo) {
-    if (event != null) {
-      showItemForm(
-        context,
-        type: ItemType.evento,
-        day: event!.start,
-        event: event,
-      );
-    } else {
-      showItemForm(
-        context,
-        type: ItemType.todo,
-        day: currentTodo?.dueDate ?? day ?? DateTime.now(),
-        todo: currentTodo,
-      );
-    }
+    showItemForm(
+      context,
+      type: _isEvent ? ItemType.evento : ItemType.todo,
+      day: event?.start ?? currentTodo?.dueDate ?? day ?? DateTime.now(),
+      event: event,
+      todo: currentTodo,
+      occurrenceDay: day,
+    );
   }
 }

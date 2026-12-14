@@ -31,8 +31,11 @@ data class WidgetRow(
     val fatto: Boolean,
     val emoji: String,
     val inCorso: Boolean,
+    val scadeIl: Long = 0L,
 ) {
     val isTodo: Boolean get() = tipo == TIPO_TODO
+    internal fun visibile(adesso: Long): Boolean =
+        if (scadeIl > 0L) scadeIl > adesso else !(isTodo && fatto)
 
     /** Il colore giusto per il tema di sistema. */
     fun colore(night: Boolean): String = if (night) coloreScuro else colore
@@ -52,6 +55,7 @@ data class WidgetRow(
             fatto = json.optBoolean("fatto"),
             emoji = json.optString("emoji"),
             inCorso = json.optBoolean("inCorso"),
+            scadeIl = json.optLong("scadeIl"),
         )
     }
 }
@@ -76,6 +80,25 @@ data class WidgetGiorno(
     val todoDaFare: Int get() = (todo - todoFatti).coerceAtLeast(0)
     val vuoto: Boolean get() = stato == STATO_VUOTO
     val tuttoFatto: Boolean get() = stato == STATO_TUTTO_FATTO
+
+    internal fun visibile(adesso: Long): WidgetGiorno {
+        val scadute = righe.filterNot { it.visibile(adesso) }
+        val eventiVisibili = (eventi - scadute.count { !it.isTodo }).coerceAtLeast(0)
+        val todoVisibili = (todo - scadute.count { it.isTodo }).coerceAtLeast(0)
+        val fattiVisibili = (todoFatti - scadute.count { it.isTodo && it.fatto }).coerceAtLeast(0)
+        val statoVisibile = when {
+            eventiVisibili + todoVisibili > 0 -> STATO_OK
+            todoFatti > 0 -> STATO_TUTTO_FATTO
+            else -> STATO_VUOTO
+        }
+        return copy(
+            righe = righe.filter { it.visibile(adesso) },
+            eventi = eventiVisibili,
+            todo = todoVisibili,
+            todoFatti = fattiVisibili,
+            stato = statoVisibile,
+        )
+    }
 
     companion object {
         const val STATO_OK = "ok"
@@ -130,6 +153,8 @@ data class WidgetTema(
 object WidgetPayload {
     const val CHIAVE_TEMA = "widget_tema"
     const val CHIAVE_ULTIMO_GIORNO = "widget_ultimo_giorno"
+    private var firmaScadenze: Pair<String, String?>? = null
+    private var scadenze = emptyList<Long>()
 
     /** L'indice dei mesi pubblicati: `2026-08,2026-09,2026-10`. */
     const val CHIAVE_MESI_PUBBLICATI = "widget_mesi_pubblicati"
@@ -186,7 +211,10 @@ object WidgetPayload {
     fun primoDelMese(annoMese: String): String = "$annoMese-01"
 
     /** Il mese del pacchetto, o `null` se non e' nella finestra pubblicata. */
-    fun leggiMese(prefs: SharedPreferences, annoMese: String): WidgetMese? {
+    fun leggiMese(prefs: SharedPreferences, annoMese: String): WidgetMese? =
+        leggiMeseGrezzo(prefs, annoMese)?.visibile(System.currentTimeMillis())
+
+    private fun leggiMeseGrezzo(prefs: SharedPreferences, annoMese: String): WidgetMese? {
         if (!mesePubblicato(prefs, annoMese)) return null
         val testo = prefs.getString(chiaveMese(annoMese), null) ?: return null
         return try {
@@ -247,6 +275,29 @@ object WidgetPayload {
     fun leggiGiorno(
         prefs: SharedPreferences,
         data: String = dataOggi(prefs),
+    ): WidgetGiorno? = leggiGiornoGrezzo(prefs, data)?.visibile(System.currentTimeMillis())
+
+    @Synchronized
+    internal fun prossimaScadenza(prefs: SharedPreferences, adesso: Long): Long? {
+        val oggi = dataOggi(prefs)
+        val firma = oggi to prefs.getString("widget_fatto_il", null)
+        if (firma != firmaScadenze) {
+            val scadenzeGiorni = (0..7).asSequence()
+                .mapNotNull { leggiGiornoGrezzo(prefs, dataDopo(oggi, it)) }
+                .flatMap { it.righe.asSequence() }.map { it.scadeIl }
+            val antecedenti = if (giornoPubblicato(prefs, oggi)) emptySequence() else
+                leggiMeseGrezzo(prefs, annoMese(oggi))?.giorni
+                    ?.firstOrNull { it.data == oggi }?.anteprime.orEmpty()
+                    .asSequence().map { it.scadeIl }
+            scadenze = (scadenzeGiorni + antecedenti).filter { it > 0L }.distinct().sorted().toList()
+            firmaScadenze = firma
+        }
+        return scadenze.firstOrNull { it > adesso }
+    }
+
+    private fun leggiGiornoGrezzo(
+        prefs: SharedPreferences,
+        data: String,
     ): WidgetGiorno? {
         if (!giornoPubblicato(prefs, data)) return null
         val testo = prefs.getString(chiaveGiorno(data), null) ?: return null
@@ -279,6 +330,7 @@ data class WidgetMeseAnteprima(
     val titolo: String,
     val colore: String,
     val coloreScuro: String,
+    val scadeIl: Long = 0L,
 ) {
     fun colore(night: Boolean): String = if (night) coloreScuro else colore
 
@@ -287,6 +339,7 @@ data class WidgetMeseAnteprima(
             titolo = json.optString("titolo"),
             colore = json.optString("colore"),
             coloreScuro = json.optString("coloreScuro"),
+            scadeIl = json.optLong("scadeIl"),
         )
     }
 }
@@ -302,6 +355,12 @@ data class WidgetMeseGiorno(
 ) {
     /** Quante anteprime restano fuori: e' il «+N» della cella. */
     val altre: Int get() = (eventi - anteprime.size).coerceAtLeast(0)
+
+    internal fun visibile(adesso: Long): WidgetMeseGiorno {
+        val valide = anteprime.filter { it.scadeIl <= 0L || it.scadeIl > adesso }
+        return copy(eventi = (eventi - (anteprime.size - valide.size)).coerceAtLeast(0),
+            anteprime = valide.take(2))
+    }
 
     /** «24 set»: solo per la descrizione accessibile della cella. */
     fun etichettaAccessibile(mese: String): String {
@@ -335,6 +394,9 @@ data class WidgetMese(
     val settimane: Int,
     val giorni: List<WidgetMeseGiorno>,
 ) {
+    internal fun visibile(adesso: Long): WidgetMese = copy(
+        giorni = giorni.map { it.visibile(adesso) },
+    )
     /** `2026-09`: la chiave con cui questo mese e' stato pubblicato. */
     val annoMese: String
         get() = "${anno.toString().padStart(4, '0')}-${mese.toString().padStart(2, '0')}"

@@ -2,20 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../shared/motion.dart';
-import '../../features/events/event_provider.dart';
 import '../../features/notes/domain/note.dart';
 import '../../features/notes/domain/note_folder.dart';
 import '../../features/notes/domain/note_order.dart';
 import '../../features/notes/note_provider.dart';
 import '../../features/notes/note_selection.dart';
 import '../../features/notes/note_tags.dart';
-import '../../features/todos/todo_provider.dart';
 import '../../theme/design_tokens.dart';
 import '../shared/empty_state.dart';
 import '../shared/page_header.dart';
 import '../shared/tab_active.dart';
 import 'note_create_sheet.dart';
-import 'note_editor_page.dart';
+import 'note_editor_navigation.dart';
 import 'note_folder_actions.dart';
 import 'note_folders_bar.dart';
 import 'note_folders_sheet.dart';
@@ -51,24 +49,13 @@ class _NotesPageState extends State<NotesPage> {
     super.dispose();
   }
 
-  Future<void> _apri(Note note) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => NoteEditorPage(
-          note: note,
-          eventi: context.read<EventProvider>(),
-          todos: context.read<TodoProvider>(),
-        ),
-      ),
-    );
-  }
+  Future<void> _apri(Note note) =>
+      openNoteEditor(context, context.read<NoteProvider>(), note);
 
   Future<void> _nuova() async {
     final cartella = _filtro == 'tutte' || _filtro == 'senza' ? null : _filtro;
-    final note = await context.read<NoteProvider>().addNote(folderId: cartella);
-    if (!mounted) return;
-    await _apri(note);
+    await createNoteInEditor(context, context.read<NoteProvider>(),
+        folderId: cartella);
   }
 
   Future<void> _creaCartella() async {

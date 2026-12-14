@@ -12,9 +12,9 @@ String recurrenceLabel(RecurrenceRule? rule, {required DateTime anchor}) {
     RecurrenceFrequency.daily =>
       interval > 1 ? 'ogni $interval giorni' : 'ogni giorno',
     RecurrenceFrequency.weekly => _weeklyLabel(rule, anchor),
-    RecurrenceFrequency.monthly => interval > 1
-        ? 'ogni $interval mesi il ${anchor.day}'
-        : 'ogni mese il ${anchor.day}',
+    RecurrenceFrequency.monthly =>
+      '${interval > 1 ? 'ogni $interval mesi' : 'ogni mese'}'
+          '${rule.offsetDays == 0 ? ' il ${anchor.day}' : ''}',
     RecurrenceFrequency.yearly =>
       interval > 1 ? 'ogni $interval anni' : 'ogni anno',
   };
@@ -23,10 +23,14 @@ String recurrenceLabel(RecurrenceRule? rule, {required DateTime anchor}) {
   // fila invece di escludersi a vicenda.
   var label = base;
   final count = rule.count;
-  if (count != null) label = '$label, $count volte';
+  if (count != null && rule.from == null && rule.excluded.isEmpty) {
+    label = '$label, $count volte';
+  }
   final until = rule.until;
   if (until != null) {
-    label = '$label fino al ${until.day}/${until.month}/${until.year}';
+    final visible =
+        DateTime(until.year, until.month, until.day + rule.offsetDays);
+    label = '$label fino al ${visible.day}/${visible.month}/${visible.year}';
   }
   return label;
 }
@@ -37,7 +41,10 @@ String _weeklyLabel(RecurrenceRule rule, DateTime anchor) {
     return interval > 1 ? 'ogni $interval settimane' : 'ogni settimana';
   }
 
-  final days = rule.weekdays.toList()..sort();
+  final days = rule.weekdays
+      .map((day) => (day - 1 + rule.offsetDays) % 7 + 1)
+      .toList()
+    ..sort();
   final daysPart =
       days.toSet().containsAll(Weekdays.mondayToFriday) && days.length == 5
           ? 'lun-ven'

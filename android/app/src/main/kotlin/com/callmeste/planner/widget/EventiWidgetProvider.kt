@@ -3,6 +3,7 @@
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.graphics.Paint
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
@@ -69,15 +70,15 @@ class EventiWidgetProvider : HomeWidgetProvider() {
 
         val vista = RemoteViews(context.packageName, R.layout.widget_eventi)
         vista.setInt(R.id.eventi_radice, "setBackgroundColor", colori.sfondo)
-        vista.setTextColor(R.id.eventi_etichetta, colori.testo)
-        vista.setTextColor(R.id.eventi_conteggi, colori.tenue)
-        vista.setTextColor(R.id.eventi_piu, colori.accento)
-        vista.setTextColor(R.id.eventi_vuoto_testo, colori.tenue)
-        vista.setTextViewText(R.id.eventi_etichetta, "Oggi")
-        vista.setTextViewText(
-            R.id.eventi_conteggi,
-            WidgetKit.conteggi(context, giorno, Contenuto.MISTO, todoMode),
-        )
+        val (larghezza, altezza) = WidgetMeseNuovoRenderer.misura(context, id, 150, 150)
+        val interno = larghezza - 24
+        val conteggio = WidgetKit.conteggi(context, giorno, Contenuto.MISTO, todoMode)
+        WidgetText.scrivi(context, vista, R.id.eventi_etichetta, "Oggi", 18f, WidgetText.SEMIBOLD,
+            colori.testo, interno, 24)
+        vista.setContentDescription(R.id.eventi_etichetta, "Oggi")
+        WidgetText.scrivi(context, vista, R.id.eventi_conteggi, conteggio, 12.5f, WidgetText.MEDIO,
+            colori.tenue, interno, 18)
+        vista.setContentDescription(R.id.eventi_conteggi, conteggio)
         vista.setOnClickPendingIntent(
             R.id.eventi_etichetta,
             WidgetKit.apriGiorno(context, oggi),
@@ -86,14 +87,14 @@ class EventiWidgetProvider : HomeWidgetProvider() {
         if (righe.isEmpty()) {
             WidgetKit.setVisibile(vista, R.id.eventi_lista, false)
             WidgetKit.setVisibile(vista, R.id.eventi_vuoto, true)
-            vista.setTextViewText(
-                R.id.eventi_vuoto_testo,
-                if (giorno == null) {
-                    context.getString(R.string.widget_aggiorna)
-                } else {
-                    context.getString(R.string.widget_aggiungi_evento)
-                },
+            val messaggio = context.getString(
+                if (giorno == null) R.string.widget_aggiorna else R.string.widget_aggiungi_evento,
             )
+            WidgetText.scrivi(context, vista, R.id.eventi_piu, "+", 24f, WidgetText.MEDIO,
+                colori.accento, interno, 32, Paint.Align.CENTER)
+            WidgetText.scrivi(context, vista, R.id.eventi_vuoto_testo, messaggio, 12.5f, WidgetText.MEDIO,
+                colori.tenue, interno, 22, Paint.Align.CENTER)
+            vista.setContentDescription(R.id.eventi_vuoto, messaggio)
             val click = if (giorno == null) {
                 WidgetKit.apriGiorno(context, oggi)
             } else {
@@ -104,6 +105,11 @@ class EventiWidgetProvider : HomeWidgetProvider() {
         } else {
             WidgetKit.setVisibile(vista, R.id.eventi_lista, true)
             WidgetKit.setVisibile(vista, R.id.eventi_vuoto, false)
+            val compatte = if (todoMode == TodoMode.COMPATTI) righe.count { it.isTodo } else 0
+            val altezzaContenuto = compatte * 30 + (righe.size - compatte) * 38
+            val margine = WidgetText.px(context,
+                WidgetVerticalSpace.margineCentrato(altezza - 70, altezzaContenuto))
+            vista.setViewPadding(R.id.eventi_lista, 0, margine, 0, margine)
             val adapter = Intent(context, EventiWidgetService::class.java).apply {
                 putExtra(EventiWidgetService.EXTRA_ID, id)
             }
@@ -180,6 +186,8 @@ private class EventiWidgetFactory(
     override fun getViewAt(position: Int): RemoteViews? {
         val riga = righe.getOrNull(position) ?: return null
         val colore = WidgetKit.coloreRiga(riga, notte, colori.tenue)
+        val (larghezza, _) = WidgetMeseNuovoRenderer.misura(context, appWidgetId, 150, 150)
+        val interno = larghezza - 24
 
         if (todoMode == TodoMode.COMPATTI && riga.isTodo) {
             val compatto = RemoteViews(
@@ -187,8 +195,9 @@ private class EventiWidgetFactory(
                 R.layout.widget_eventi_riga_compatta,
             )
             compatto.setViewVisibility(R.id.evento_riga_barra, View.GONE)
-            compatto.setTextColor(R.id.evento_riga_titolo, colori.testo)
-            compatto.setTextViewText(R.id.evento_riga_titolo, riga.titolo)
+            WidgetText.scrivi(context, compatto, R.id.evento_riga_titolo, riga.titolo, 15f,
+                WidgetText.SEMIBOLD, colori.testo, interno - 22, 24)
+            compatto.setContentDescription(R.id.evento_riga_radice, riga.titolo)
             compatto.setViewVisibility(R.id.evento_riga_todo, View.VISIBLE)
             compatto.setImageViewResource(
                 R.id.evento_riga_todo,
@@ -204,31 +213,23 @@ private class EventiWidgetFactory(
 
         val vista = RemoteViews(context.packageName, R.layout.widget_eventi_riga)
         vista.setInt(R.id.evento_riga_barra, "setBackgroundColor", colore)
-        vista.setTextColor(R.id.evento_riga_titolo, colori.testo)
-        vista.setTextViewText(R.id.evento_riga_titolo, riga.titolo)
+        val ora = riga.ora.ifBlank { if (riga.isTodo) "oggi" else "" }
+        WidgetText.scrivi(context, vista, R.id.evento_riga_titolo, riga.titolo, 15f,
+            WidgetText.SEMIBOLD, colori.testo,
+            interno - (if (riga.isTodo) 20 else 9) - (if (ora.isBlank()) 0 else 48), 24)
+        if (ora.isNotBlank()) {
+            WidgetText.scrivi(context, vista, R.id.evento_riga_ora, ora, 12.5f,
+                WidgetText.SEMIBOLD, colori.tenue, 48, 20)
+        }
+        vista.setContentDescription(R.id.evento_riga_radice,
+            listOf(ora, riga.titolo).filter { it.isNotBlank() }.joinToString(", "))
+        WidgetKit.setVisibile(vista, R.id.evento_riga_ora, ora.isNotBlank())
+        WidgetKit.setVisibile(vista, R.id.evento_riga_barra, !riga.isTodo)
+        WidgetKit.setVisibile(vista, R.id.evento_riga_todo, riga.isTodo)
         if (riga.isTodo) {
-            vista.setViewVisibility(R.id.evento_riga_barra, View.GONE)
-            vista.setViewVisibility(R.id.evento_riga_ora, View.VISIBLE)
-            vista.setTextColor(R.id.evento_riga_ora, colori.tenue)
-            vista.setTextViewText(
-                R.id.evento_riga_ora,
-                if (riga.ora.isEmpty()) "oggi" else riga.ora,
-            )
-            vista.setViewVisibility(R.id.evento_riga_todo, View.VISIBLE)
-            vista.setImageViewResource(
-                R.id.evento_riga_todo,
-                if (riga.fatto) R.drawable.widget_spunta_fatta else R.drawable.widget_spunta_vuota,
-            )
+            vista.setImageViewResource(R.id.evento_riga_todo,
+                if (riga.fatto) R.drawable.widget_spunta_fatta else R.drawable.widget_spunta_vuota)
             vista.setInt(R.id.evento_riga_todo, "setColorFilter", colore)
-        } else {
-            vista.setViewVisibility(R.id.evento_riga_barra, View.VISIBLE)
-            vista.setViewVisibility(R.id.evento_riga_ora, View.VISIBLE)
-            vista.setTextColor(R.id.evento_riga_ora, colori.tenue)
-            vista.setTextViewText(
-                R.id.evento_riga_ora,
-                if (riga.ora.isEmpty()) "tutto il giorno" else riga.ora,
-            )
-            vista.setViewVisibility(R.id.evento_riga_todo, View.GONE)
         }
         vista.setOnClickPendingIntent(
             R.id.evento_riga_radice,
@@ -239,7 +240,7 @@ private class EventiWidgetFactory(
 
     override fun getLoadingView(): RemoteViews? = null
 
-    override fun getViewTypeCount(): Int = 1
+    override fun getViewTypeCount(): Int = 2
 
     override fun getItemId(position: Int): Long =
         righe.getOrNull(position)?.id?.hashCode()?.toLong() ?: position.toLong()

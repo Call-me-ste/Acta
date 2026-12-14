@@ -10,7 +10,6 @@ extension BackupAttachmentOperations on BackupService {
     try {
       await _allegati.save(temporaneo);
     } catch (error) {
-      await temporaneo.delete();
       throw BackupFallito(
         isDeviceStorageFull(error)
             ? deviceStorageFullMessage

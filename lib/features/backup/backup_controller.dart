@@ -46,6 +46,9 @@ class BackupController extends ChangeNotifier {
   bool _occupato = false;
   String? _errore;
   List<BackupFile> _copie = const [];
+  DateTime? _ultimaVerificata;
+  bool _statoCaricato = false;
+  bool _copiaRecenteNonVerificata = false;
   int _dimensioneCopie = 0;
 
   bool get occupato => _occupato;
@@ -71,6 +74,15 @@ class BackupController extends ChangeNotifier {
   DimensioniDatabase get dimensioniDatabase => _database.dimensioni();
 
   DateTime? get ultimaCopia => _copie.firstOrNull?.createdAt;
+  DateTime? get ultimaVerificata => _ultimaVerificata;
+  bool get statoCaricato => _statoCaricato;
+  bool get serveIntervento =>
+      _errore != null ||
+      (_statoCaricato &&
+          (_copiaRecenteNonVerificata ||
+              _ultimaVerificata == null ||
+              _adesso().difference(_ultimaVerificata!) >=
+                  const Duration(days: 3)));
 
   int get retention => _settings.backupRetention;
 
@@ -91,11 +103,16 @@ class BackupController extends ChangeNotifier {
     try {
       _copie = await servizio.elenco();
       _dimensioneCopie = await servizio.dimensione();
+      final (ultima, recenteNonVerificata) =
+          await servizio.ultimaCopiaIntegra(_copie);
+      _ultimaVerificata = ultima;
+      _copiaRecenteNonVerificata = recenteNonVerificata;
     } catch (error) {
       _errore = isDeviceStorageFull(error)
           ? deviceStorageFullMessage
           : 'Impossibile leggere le copie sul dispositivo. Riprova.';
     }
+    _statoCaricato = true;
     notifyListeners();
   }
 

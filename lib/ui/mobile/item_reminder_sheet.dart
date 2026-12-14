@@ -5,6 +5,7 @@ import '../shared/picker_tile.dart';
 import '../../core/reminders/reminder_leads.dart';
 import '../../theme/design_tokens.dart';
 import 'item_sound_sheet.dart';
+import 'reminder_lead_wheel.dart';
 
 /// Il risultato del foglio promemoria: `leads` null = predefinito,
 /// elenco vuoto = nessun promemoria, altrimenti i minuti di anticipo.
@@ -28,7 +29,9 @@ String leadPhrase(int minutes) {
     return resto == 0 ? testo : '$testo e $resto minuti';
   }
   final giorni = minutes ~/ 1440;
-  return '$giorni ${giorni == 1 ? 'giorno' : 'giorni'}';
+  final resto = minutes % 1440;
+  final testo = '$giorni ${giorni == 1 ? 'giorno' : 'giorni'}';
+  return resto == 0 ? testo : '$testo e ${leadPhrase(resto)}';
 }
 
 /// La riga del form dice **cosa succede**, non «Come impostazioni».
@@ -129,40 +132,7 @@ class _ReminderSheetState extends State<_ReminderSheet> {
   }
 
   Future<void> _aggiungiPersonalizzato() async {
-    var minuti = '';
-    final scelto = await showActaDialog<int>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Minuti prima'),
-        content: TextField(
-          key: const ValueKey('anticipo-personalizzato'),
-          onChanged: (valore) => minuti = valore,
-          keyboardType: TextInputType.number,
-          autofocus: true,
-          decoration: const InputDecoration(
-            helperText: 'Da 1 a 10080 (una settimana)',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Annulla'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final valore = int.tryParse(minuti.trim());
-              if (valore == null ||
-                  valore < 1 ||
-                  valore > maxReminderLeadMinutes) {
-                return;
-              }
-              Navigator.pop(ctx, valore);
-            },
-            child: const Text('Aggiungi'),
-          ),
-        ],
-      ),
-    );
+    final scelto = await showReminderLeadWheel(context);
     if (scelto == null || !mounted) return;
     _salvaScelte({..._scelti, scelto});
   }
@@ -192,7 +162,7 @@ class _ReminderSheetState extends State<_ReminderSheet> {
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.add),
-          title: const Text('Minuti personalizzati…'),
+          title: const Text('Anticipo personalizzato…'),
           onTap: _aggiungiPersonalizzato,
         ),
     ];

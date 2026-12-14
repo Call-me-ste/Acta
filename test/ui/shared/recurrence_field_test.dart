@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoPicker;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -69,15 +68,15 @@ void main() {
     expect(find.byType(ChoiceChip), findsNothing);
   });
 
-  testWidgets('i giorni personalizzati sono checkbox, non chip',
+  testWidgets('i giorni compaiono solo nell’editor personalizzato',
       (tester) async {
     await pumpField(tester, null);
 
     await tester.tap(find.byKey(const ValueKey('recurrence-custom')));
     await tester.pumpAndSettle();
 
-    expect(find.byType(CheckboxListTile), findsNWidgets(7));
-    expect(find.byType(FilterChip), findsNothing);
+    expect(find.byType(FilterChip), findsNWidgets(7));
+    expect(find.text('Termina'), findsOneWidget);
   });
 
   testWidgets('Personalizzato è ultimo e salva più giorni ogni 7 settimane',
@@ -102,16 +101,14 @@ void main() {
     await tester.ensureVisible(custom);
     await tester.tap(custom);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ripeti ogni'));
-    await tester.pumpAndSettle();
-    final ruota = tester.widget<CupertinoPicker>(find.byType(CupertinoPicker));
-    ruota.scrollController!.jumpToItem(6);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Conferma'));
+    await tester.enterText(find.widgetWithText(TextField, 'Ogni'), '7');
     await tester.pumpAndSettle();
     final mercoledi = find.byKey(const ValueKey('recurrence-day-3'));
     await tester.ensureVisible(mercoledi);
     await tester.tap(mercoledi);
+    await tester.pumpAndSettle();
+    expect(scelta, isNull);
+    await tester.tap(find.text('Applica ripetizione'));
     await tester.pumpAndSettle();
     expect(scelta!.toRuleString(), 'FREQ=WEEKLY;BYDAY=MO,WE;INTERVAL=7');
     final riletta = RecurrenceRule.tryParse(scelta!.toRuleString())!;

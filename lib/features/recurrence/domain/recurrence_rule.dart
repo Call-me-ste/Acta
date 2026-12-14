@@ -57,6 +57,11 @@ class RecurrenceRule {
     this.until,
     this.interval = 1,
     this.count,
+    this.anchor,
+    this.from,
+    this.offsetDays = 0,
+    this.excluded = const {},
+    this.splitEnd = false,
   });
 
   final RecurrenceFrequency frequency;
@@ -76,6 +81,14 @@ class RecurrenceRule {
   /// iCal). `null` = senza limite.
   final int? count;
 
+  // Il calendario originale della serie resta la base di frequenza e COUNT
+  // anche quando una serie viene divisa o spostata.
+  final DateTime? anchor;
+  final DateTime? from;
+  final int offsetDays;
+  final Set<DateTime> excluded;
+  final bool splitEnd;
+
   /// `null` quando la stringa è vuota o non riconosciuta: un dato remoto
   /// illeggibile diventa "nessuna ricorrenza", non un'eccezione che blocca
   /// l'apertura di una lista.
@@ -88,6 +101,11 @@ class RecurrenceRule {
     DateTime? until;
     var interval = 1;
     int? count;
+    DateTime? anchor;
+    DateTime? from;
+    var offsetDays = 0;
+    var splitEnd = false;
+    final excluded = <DateTime>{};
 
     for (final part in text.split(';')) {
       final separator = part.indexOf('=');
@@ -112,6 +130,18 @@ class RecurrenceRule {
         case 'COUNT':
           final parsed = int.tryParse(value);
           if (parsed != null && parsed >= 1) count = parsed;
+        case 'X-ACTA-ANCHOR':
+          anchor = _parseDate(value);
+        case 'X-ACTA-FROM':
+          from = _parseDate(value);
+        case 'X-ACTA-OFFSET':
+          final parsed = int.tryParse(value);
+          if (parsed != null && parsed.abs() <= 3652500) offsetDays = parsed;
+        case 'X-ACTA-EXDATE':
+          excluded
+              .addAll(value.split(',').map(_parseDate).whereType<DateTime>());
+        case 'X-ACTA-SPLIT-END':
+          splitEnd = value == '1';
       }
     }
 
@@ -122,6 +152,11 @@ class RecurrenceRule {
       until: until,
       interval: interval,
       count: count,
+      anchor: anchor,
+      from: from,
+      offsetDays: offsetDays,
+      excluded: excluded,
+      splitEnd: splitEnd,
     );
   }
 
@@ -138,8 +173,39 @@ class RecurrenceRule {
     if (limit != null) parts.add('UNTIL=${_formatDate(limit)}');
     final total = count;
     if (total != null) parts.add('COUNT=$total');
+    if (anchor case final date?) {
+      parts.add('X-ACTA-ANCHOR=${_formatDate(date)}');
+    }
+    if (from case final date?) parts.add('X-ACTA-FROM=${_formatDate(date)}');
+    if (offsetDays != 0) parts.add('X-ACTA-OFFSET=$offsetDays');
+    if (excluded.isNotEmpty) {
+      final dates = excluded.map(_formatDate).toList()..sort();
+      parts.add('X-ACTA-EXDATE=${dates.join(',')}');
+    }
+    if (splitEnd) parts.add('X-ACTA-SPLIT-END=1');
     return parts.join(';');
   }
+
+  RecurrenceRule withCalendar({
+    DateTime? anchor,
+    DateTime? from,
+    DateTime? until,
+    int? offsetDays,
+    Set<DateTime>? excluded,
+    bool? splitEnd,
+  }) =>
+      RecurrenceRule(
+        frequency: frequency,
+        weekdays: weekdays,
+        interval: interval,
+        count: count,
+        until: until ?? this.until,
+        anchor: anchor ?? this.anchor,
+        from: from ?? this.from,
+        offsetDays: offsetDays ?? this.offsetDays,
+        excluded: excluded ?? this.excluded,
+        splitEnd: splitEnd ?? this.splitEnd,
+      );
 
   /// Una regola serve solo se ha almeno un giorno su cui cadere.
   bool get isActive => true;

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -15,6 +16,7 @@ import 'backup_verify.dart';
 import 'domain/backup_file.dart';
 
 part 'backup_external.dart';
+part 'backup_snapshot.dart';
 
 /// Cosa e' andato storto in una copia o in un ripristino, in una riga che si
 /// puo' **mostrare**: chi legge deve sapere se riprovare o se e' il caso di
@@ -71,18 +73,7 @@ class BackupService {
   Future<BackupFile> snapshot({
     BackupReason motivo = BackupReason.automatica,
   }) async {
-    final quando = _adesso();
-    // Due copie nello stesso secondo succedono davvero (una manuale e subito
-    // dopo quella di prima di un ripristino): la seconda prende un numero, e si
-    // parte da `-2` perche' e' appunto la **seconda**.
-    var nome = BackupNaming.nome(quando);
-    var duplicato = 1;
-    while (File(p.join(cartella.path, nome)).existsSync()) {
-      duplicato++;
-      nome = BackupNaming.nome(quando, duplicato: duplicato);
-    }
-
-    return _scrivi(nome: nome, quando: quando, motivo: motivo);
+    return _scrivi(quando: _adesso(), motivo: motivo);
   }
 
   /// La copia di **emergenza**: due posti fissi che si alternano, fuori dalla
@@ -104,66 +95,6 @@ class BackupService {
     final nome = toccaA ? BackupNaming.emergenzaA : BackupNaming.emergenzaB;
 
     return _scrivi(nome: nome, quando: quando, motivo: BackupReason.emergenza);
-  }
-
-  Future<BackupFile> _scrivi({
-    required String nome,
-    required DateTime quando,
-    required BackupReason motivo,
-  }) async {
-    await cartella.create(recursive: true);
-    final destinazione = File(p.join(cartella.path, nome));
-    final temporaneo = File('${destinazione.path}.tmp');
-
-    try {
-      _database.instance
-          .execute("VACUUM INTO '${percorsoSql(temporaneo.path)}'");
-    } on SqliteException catch (errore) {
-      if (temporaneo.existsSync()) temporaneo.deleteSync();
-      throw BackupFallito(isDeviceStorageFull(errore)
-          ? deviceStorageFullMessage
-          : 'Copia non riuscita. Riprova.');
-    }
-
-    final esito = await verificaCopia(temporaneo);
-    if (!esito.ok) {
-      temporaneo.deleteSync();
-      throw BackupFallito('La copia non ha superato la verifica. Riprova.');
-    }
-
-    await _salvaAllegati(temporaneo);
-
-    // Il nome definitivo (e la sostituzione di una copia vecchia) arrivano solo
-    // **dopo** la verifica: una copia scritta male non deve prendere il posto di
-    // una buona.
-    final foglio = BackupSidecar(
-      appVersion: AppVersion.full,
-      schemaVersion: schemaVersion,
-      createdAt: quando,
-      device: _dispositivo(),
-      counts: esito.conteggi,
-      checksum: esito.checksum,
-      reason: motivo,
-    );
-    final scheda = p.join(cartella.path, BackupNaming.foglioDi(nome));
-    final schedaTemporanea = File('$scheda.tmp');
-    try {
-      await schedaTemporanea.writeAsString(jsonEncode(foglio.toJson()),
-          flush: true);
-      await temporaneo.rename(destinazione.path);
-      await schedaTemporanea.rename(scheda);
-    } finally {
-      if (await temporaneo.exists()) await temporaneo.delete();
-      if (await schedaTemporanea.exists()) await schedaTemporanea.delete();
-    }
-
-    return BackupFile(
-      name: nome,
-      createdAt: quando,
-      sizeBytes: destinazione.lengthSync(),
-      sidecar: foglio,
-      verified: true,
-    );
   }
 
   // ─── Leggere e verificare ─────────────────────────────
@@ -201,6 +132,32 @@ class BackupService {
   /// Verifica la copia a partire dal nome.
   Future<EsitoVerifica> verifica(String nome) =>
       verificaCopia(File(p.join(cartella.path, nome)));
+
+  Future<(DateTime?, bool)> ultimaCopiaIntegra(List<BackupFile> copie) async {
+    for (final (indice, copia) in copie.indexed) {
+      if (await _confermaIntegrita(copia)) return (copia.createdAt, indice > 0);
+    }
+    return (null, copie.isNotEmpty);
+  }
+
+  Future<bool> _confermaIntegrita(BackupFile copia) async {
+    final checksum = copia.sidecar?.checksum;
+    if (checksum == null) return false;
+    final percorso = p.join(cartella.path, copia.name);
+    final pool = p.join(cartella.path, 'note-attachments');
+    try {
+      return await Isolate.run(() async {
+        final file = File(percorso);
+        final esito = await verificaCopia(file);
+        if (!esito.ok || esito.checksum != checksum) return false;
+        return BackupAttachmentFiles.references(file).every(
+          (id) => File(p.join(pool, '$id.blob')).existsSync(),
+        );
+      });
+    } on Exception {
+      return false;
+    }
+  }
 
   // ─── Ripristinare ─────────────────────────────────────
 

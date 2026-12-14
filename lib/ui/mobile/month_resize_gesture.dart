@@ -76,6 +76,36 @@ class MonthResizeSpacer extends StatelessWidget {
 }
 
 /// A pagina in cima, soltanto il verso che ridimensiona ruba il gesto allo scroll.
+class MonthResizeHandle extends StatelessWidget {
+  const MonthResizeHandle({
+    super.key,
+    required this.expanded,
+    required this.gesture,
+    required this.onClose,
+  });
+
+  final ValueListenable<bool> expanded;
+  final Widget Function(Widget) gesture;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => SliverToBoxAdapter(
+        child: ValueListenableBuilder<bool>(
+          valueListenable: expanded,
+          builder: (_, esteso, child) =>
+              esteso ? child! : const SizedBox.shrink(),
+          child: gesture(Center(
+            child: IconButton(
+              key: const ValueKey('compatta-celle-mese'),
+              tooltip: 'Compatta celle',
+              onPressed: onClose,
+              icon: const Icon(Icons.keyboard_arrow_up_rounded),
+            ),
+          )),
+        ),
+      );
+}
+
 class MonthResizeGesture extends StatefulWidget {
   const MonthResizeGesture({
     super.key,
@@ -86,6 +116,7 @@ class MonthResizeGesture extends StatefulWidget {
     required this.onUpdate,
     required this.onSettle,
     required this.child,
+    this.fineGriglia = false,
   });
 
   final ValueListenable<bool> expanded;
@@ -95,6 +126,7 @@ class MonthResizeGesture extends StatefulWidget {
   final ValueChanged<double> onUpdate;
   final ValueChanged<bool> onSettle;
   final Widget child;
+  final bool fineGriglia;
 
   @override
   State<MonthResizeGesture> createState() => _MonthResizeGestureState();
@@ -138,11 +170,13 @@ class _MonthResizeGestureState extends State<MonthResizeGesture> {
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
         valueListenable: widget.expanded,
         builder: (context, expanded, child) => Semantics(
-          customSemanticsActions: {
-            CustomSemanticsAction(
-              label: expanded ? 'Compatta celle' : 'Estendi celle',
-            ): () => widget.onSettle(!expanded),
-          },
+          customSemanticsActions: widget.fineGriglia
+              ? null
+              : {
+                  CustomSemanticsAction(
+                    label: expanded ? 'Compatta celle' : 'Estendi celle',
+                  ): () => widget.onSettle(!expanded),
+                },
           child: child,
         ),
         child: RawGestureDetector(
@@ -154,6 +188,9 @@ class _MonthResizeGestureState extends State<MonthResizeGesture> {
               _MonthVerticalDrag.new,
               (gesture) => gesture
                 ..scroll = widget.scroll
+                ..daFineGriglia = widget.fineGriglia
+                ..abilitato =
+                    (() => widget.fineGriglia == widget.expanded.value)
                 ..gestureSettings = MediaQuery.maybeGestureSettingsOf(context)
                 ..downward = (() => !widget.expanded.value)
                 ..inMovimento = widget.inMovimento
@@ -181,6 +218,8 @@ class _MonthResizeGestureState extends State<MonthResizeGesture> {
 
 class _MonthVerticalDrag extends VerticalDragGestureRecognizer {
   late ScrollController scroll;
+  late bool daFineGriglia;
+  late bool Function() abilitato;
   late bool Function() downward;
   late bool Function() inMovimento;
   bool annullato = false;
@@ -193,8 +232,9 @@ class _MonthVerticalDrag extends VerticalDragGestureRecognizer {
 
   @override
   bool isPointerAllowed(PointerEvent event) =>
+      abilitato() &&
       scroll.hasClients &&
-      scroll.offset <= scroll.position.minScrollExtent + 1 &&
+      (daFineGriglia || scroll.offset <= scroll.position.minScrollExtent + 1) &&
       super.isPointerAllowed(event);
 
   @override

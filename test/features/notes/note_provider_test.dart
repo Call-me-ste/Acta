@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:planner/core/database/database_service.dart';
+import 'package:planner/features/events/event_provider.dart';
+import 'package:planner/features/notes/item_note_draft.dart';
 import 'package:planner/features/notes/note_provider.dart';
 
 void main() {
@@ -108,5 +110,30 @@ void main() {
     expect(provider.notes, isEmpty);
     expect(provider.byId(note.id), isNull);
   });
-}
 
+  test('un collegamento non valido annulla evento e operazioni', () async {
+    final events = EventProvider(db);
+    final note = await provider.addNote(title: 'Nota esistente');
+    final draft = ItemNoteDraft([])
+      ..link(note.id)
+      ..link('eliminata-su-un-altro-dispositivo');
+    addTearDown(draft.dispose);
+    final start = DateTime(2026, 9, 14, 8);
+
+    await expectLater(
+      events.addEvent(
+        title: 'Riunione',
+        start: start,
+        end: start.add(const Duration(hours: 1)),
+        writeNoteLinks: (id) => provider.writeItemLinks(draft, 'event', id),
+      ),
+      throwsA(isA<LinkedItemUnavailable>()),
+    );
+
+    expect(db.getEvents(), isEmpty);
+    expect(db.notes.all(), hasLength(1));
+    expect(provider.linksOfNote(note.id), isEmpty);
+    expect(db.entities.allRows('note_link'), isEmpty);
+    expect(db.outbox.pending(), hasLength(1));
+  });
+}

@@ -4,8 +4,12 @@ import 'package:provider/provider.dart';
 import '../../features/events/domain/event.dart';
 import '../../features/events/domain/event_bounds.dart';
 import '../../features/events/event_provider.dart';
+import '../../features/notes/item_note_draft.dart';
+import '../../features/notes/note_provider.dart';
+import '../../features/recurrence/domain/recurrence_move.dart';
 import '../../features/todos/domain/todo.dart';
 import '../../features/todos/todo_provider.dart';
+import 'recurring_date_action.dart';
 
 /// I valori del form raccolti: è la materia prima del salvataggio, senza widget
 /// dentro.
@@ -26,6 +30,7 @@ class ItemDraft {
     required this.recurrenceRule,
     this.categoryIds = const [],
     this.location = '',
+    this.mapPin = '',
     this.note = '',
     this.todoStartMinutes,
     this.todoEndMinutes,
@@ -53,6 +58,7 @@ class ItemDraft {
 
   /// Dove succede. Testo libero: i suggerimenti sono i posti già usati.
   final String location;
+  final String mapPin;
 
   /// Nota libera dell'elemento.
   final String note;
@@ -82,7 +88,23 @@ Future<String?> saveItem(
   ItemDraft draft, {
   Event? event,
   Todo? todo,
+  NoteProvider? noteProvider,
+  ItemNoteDraft? noteDraft,
+  DateTime? moveOrigin,
+  RecurrenceMoveScope? moveScope,
 }) async {
+  final writeNoteLinks =
+      noteProvider == null || noteDraft == null || !noteDraft.changed
+          ? null
+          : (String id) => noteProvider.writeItemLinks(
+              noteDraft, draft.isEvent ? 'event' : 'todo', id);
+
+  void refreshNotes() {
+    if (writeNoteLinks != null) {
+      noteProvider!.refreshItemLinks();
+    }
+  }
+
   if (draft.isEvent) {
     final (start, end) = draft.keepEventBounds && event != null
         ? (event.start, event.end)
@@ -109,32 +131,51 @@ Future<String?> saveItem(
         allDay: draft.allDay,
         categoryIds: draft.categoryIds,
         location: draft.location,
+        mapPin: draft.mapPin,
         note: draft.note,
         reminderLeads: draft.reminderLeads,
         reminderSound: draft.reminderSound,
+        writeNoteLinks: writeNoteLinks,
       );
+      refreshNotes();
+      return null;
+    }
+    final edited = Event(
+      id: event.id,
+      title: draft.title,
+      description: event.description,
+      start: start,
+      end: end,
+      allDay: draft.allDay,
+      colorIndex: draft.colorIndex ?? 0,
+      colorHex: draft.colorHex,
+      recurrenceRule: draft.recurrenceRule,
+      categoryIds: draft.categoryIds,
+      location: draft.location,
+      mapPin: draft.mapPin,
+      note: draft.note,
+      reminderLeads: draft.reminderLeads,
+      reminderSound: draft.reminderSound,
+      version: event.version,
+      updatedAt: event.updatedAt,
+    );
+    if (moveScope != null && moveOrigin != null) {
+      saveRecurringDate(context,
+          event: true,
+          id: event.id,
+          version: event.version,
+          origin: moveOrigin,
+          target: start,
+          scope: moveScope,
+          edited: edited.toParams(),
+          writeNoteLinks: writeNoteLinks);
       return null;
     }
     await provider.updateEvent(
-      Event(
-        id: event.id,
-        title: draft.title,
-        description: event.description,
-        start: start,
-        end: end,
-        allDay: draft.allDay,
-        colorIndex: draft.colorIndex ?? 0,
-        colorHex: draft.colorHex,
-        recurrenceRule: draft.recurrenceRule,
-        categoryIds: draft.categoryIds,
-        location: draft.location,
-        note: draft.note,
-        reminderLeads: draft.reminderLeads,
-        reminderSound: draft.reminderSound,
-        version: event.version,
-        updatedAt: event.updatedAt,
-      ),
+      edited,
+      writeNoteLinks: writeNoteLinks,
     );
+    refreshNotes();
     return null;
   }
 
@@ -161,28 +202,47 @@ Future<String?> saveItem(
       colorHex: draft.colorHex,
       recurrenceRule: draft.recurrenceRule,
       location: draft.location,
+      mapPin: draft.mapPin,
       note: draft.note,
       reminderLeads: draft.reminderLeads,
       reminderSound: draft.reminderSound,
+      writeNoteLinks: writeNoteLinks,
     );
+    refreshNotes();
+    return null;
+  }
+  final edited = todo.copyWith(
+    title: draft.title,
+    priority: draft.priority,
+    dueDate: draft.dueDate,
+    startMinutes: inizio,
+    endMinutes: fine,
+    categoryIds: draft.categoryIds,
+    colorIndex: draft.colorIndex,
+    colorHex: draft.colorHex,
+    recurrenceRule: draft.recurrenceRule,
+    location: draft.location,
+    mapPin: draft.mapPin,
+    note: draft.note,
+    reminderLeads: draft.reminderLeads,
+    reminderSound: draft.reminderSound,
+  );
+  if (moveScope != null && moveOrigin != null && draft.dueDate != null) {
+    saveRecurringDate(context,
+        event: false,
+        id: todo.id,
+        version: todo.version,
+        origin: moveOrigin,
+        target: draft.dueDate!,
+        scope: moveScope,
+        edited: edited.toParams(),
+        writeNoteLinks: writeNoteLinks);
     return null;
   }
   await provider.updateTodo(
-    todo.copyWith(
-      title: draft.title,
-      priority: draft.priority,
-      dueDate: draft.dueDate,
-      startMinutes: inizio,
-      endMinutes: fine,
-      categoryIds: draft.categoryIds,
-      colorIndex: draft.colorIndex,
-      colorHex: draft.colorHex,
-      recurrenceRule: draft.recurrenceRule,
-      location: draft.location,
-      note: draft.note,
-      reminderLeads: draft.reminderLeads,
-      reminderSound: draft.reminderSound,
-    ),
+    edited,
+    writeNoteLinks: writeNoteLinks,
   );
+  refreshNotes();
   return null;
 }

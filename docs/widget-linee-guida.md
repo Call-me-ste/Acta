@@ -50,6 +50,9 @@ parente povero**.
   è vuoto: lo stato vuoto occupa lo stesso rettangolo.
 - Il mese non si mangia il widget: in un 4x4 la griglia sta in alto per circa
   metà e la lista sotto. Niente mese gigante con il vuoto sotto.
+- Mese + giorno, Agenda e To do partono da 4x4 e si riducono a 4x3 dal launcher.
+  La griglia e la tipografia restano fisse. Si riduce il numero di righe
+  visibili; in Mese + giorno i comandi compatti stanno accanto al giorno.
 - Padding card 12–14 dp; gap celle 1–2 dp; bersagli di tocco ≥ 36 dp (frecce,
   `+`, giorni). Il padding esterno è **simmetrico**.
 - Il numero del giorno sta **dentro** il suo cerchio, con almeno 2 dp di aria:
@@ -110,6 +113,9 @@ parente povero**.
    È un widget a sé sia in Acta sia in Acta Test. Il numero di righe visibili dipende
    dall'altezza del launcher. Il pulsante `+` apre un evento sul giorno
    selezionato e `+N` apre gli altri elementi nell'app.
+   Le sei settimane occupano tutta la colonna, con i giorni dei mesi adiacenti
+   attenuati. Le voci dell'agenda sono centrate nel loro spazio e vengono
+   mostrate per intero in base all'altezza disponibile.
 6. **Oggi 2x2.** `MAR` + `28 OTT`, lista scorrevole, stato vuoto utile.
 7. **Mese 2x2.** Solo giorni, niente eventi/To do/badge.
 
