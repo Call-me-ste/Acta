@@ -47,6 +47,13 @@
                 android:contentDescription="Nuovo evento"
                 android:scaleType="centerInside" />
         </LinearLayout>
+        <ImageView
+            android:id="@+id/split_todo_barra"
+            android:layout_width="match_parent"
+            android:layout_height="28dp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:visibility="gone" />
         <LinearLayout
             android:id="@+id/split_agenda"
             android:layout_width="match_parent"

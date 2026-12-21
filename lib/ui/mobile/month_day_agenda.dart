@@ -51,7 +51,7 @@ class _RigheSottoIlMese extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(
             AppSpacing.xl,
             AppSpacing.m,
-            AppSpacing.xl + AppSpacing.l,
+            80,
             AppSpacing.m,
           ),
           child: SizedBox(

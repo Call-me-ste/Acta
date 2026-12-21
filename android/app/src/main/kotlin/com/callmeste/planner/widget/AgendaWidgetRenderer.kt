@@ -95,10 +95,10 @@ object AgendaWidgetRenderer {
         val mode = WidgetKit.todoMode(prefs, id)
         val todoRighe = completo?.righe?.filter { it.isTodo }.orEmpty()
         val aperto = WidgetKit.todoAperto(prefs, id)
-        val haTodo = mode != TodoMode.NESSUNO && todoRighe.isNotEmpty()
-        val conBarra = haTodo && mode == TodoMode.COMPATTI
+        val conBarra = mode == TodoMode.COMPATTI
+        val mostraTodo = conBarra && aperto && todoRighe.isNotEmpty()
         val areaRighe = altezza - 2 * PAD - 34 - CELLA_ALTEZZA - 7
-        val capacita = WidgetVerticalSpace.righe(areaRighe - if (conBarra) 36 else 0, 42, 3)
+        val capacita = WidgetVerticalSpace.righe(areaRighe - if (conBarra) 34 else 0, 42, 3)
         vista.removeAllViews(R.id.agenda_eventi)
         if (eventiRighe.isEmpty()) {
             if (completo == null) {
@@ -128,7 +128,7 @@ object AgendaWidgetRenderer {
                 vista.addView(
                     R.id.agenda_eventi,
                     WidgetMeseNuovoRenderer.rigaVuoto(
-                        context, "Niente in programma", scelto, contenuto, colori,
+                        context, "Non ci sono eventi", scelto, contenuto, colori,
                     ),
                 )
             }
@@ -144,42 +144,31 @@ object AgendaWidgetRenderer {
         }
 
         WidgetKit.setVisibile(vista, R.id.agenda_todo_barra, conBarra)
-        WidgetKit.setVisibile(
-            vista,
-            R.id.agenda_eventi,
-            !(conBarra && aperto),
-        )
-        WidgetKit.setVisibile(
-            vista,
-            R.id.agenda_todo_righe,
-            haTodo && mode == TodoMode.COMPATTI && aperto,
-        )
-        vista.setViewPadding(
-            R.id.agenda_eventi, 0, 0, 0,
-            if (conBarra) WidgetText.px(context, 36) else 0,
-        )
-        vista.setViewPadding(
-            R.id.agenda_todo_righe, 0, 0, 0,
-            if (conBarra) WidgetText.px(context, 36) else 0,
-        )
+        WidgetKit.setVisibile(vista, R.id.agenda_eventi, !mostraTodo)
+        WidgetKit.setVisibile(vista, R.id.agenda_todo_righe, mostraTodo)
         vista.setInt(R.id.agenda_todo_righe, "setBackgroundColor", colori.sfondo)
         vista.removeAllViews(R.id.agenda_todo_righe)
-        if (!haTodo) return vista
 
-        if (mode == TodoMode.COMPATTI) {
-            val azione = if (aperto) "Nascondi" else "Mostra"
+        if (conBarra) {
+            val azione = if (todoRighe.isEmpty()) null else if (aperto) "Nascondi" else "Mostra"
             vista.setImageViewBitmap(
                 R.id.agenda_todo_barra,
                 WidgetMeseNuovoRenderer.barraTodo(
                     context, contenuto, todoRighe.size, azione, aperto,
                     colori, WidgetKit.bordo(context, prefs),
+                    altezzaDp = 34,
                 ),
+            )
+            vista.setContentDescription(
+                R.id.agenda_todo_barra,
+                if (todoRighe.isEmpty()) "To do del giorno: 0" else "${azione ?: "Mostra"} To do del giorno (${todoRighe.size})",
             )
             vista.setOnClickPendingIntent(
                 R.id.agenda_todo_barra,
-                pendenteTodo(context, id),
+                if (todoRighe.isEmpty()) WidgetKit.apriGiorno(context, scelto)
+                else pendenteTodo(context, id),
             )
-            if (aperto) {
+            if (mostraTodo) {
                 todoRighe.take(capacita).forEach { riga ->
                     vista.addView(
                         R.id.agenda_todo_righe,
@@ -187,7 +176,7 @@ object AgendaWidgetRenderer {
                     )
                 }
             }
-        } else {
+        } else if (mode == TodoMode.ESTESI && todoRighe.isNotEmpty()) {
             vista.removeAllViews(R.id.agenda_eventi)
             val eventiVisibili = eventiRighe.take((capacita - 1).coerceAtLeast(0))
             eventiVisibili.forEachIndexed { indice, riga ->

@@ -79,22 +79,41 @@ object WidgetKit {
     fun coloreRiga(riga: WidgetRow, notte: Boolean, fallback: Int): Int =
         coloreInt(riga.colore(notte), fallback)
 
+    internal fun parseTodoMode(raw: String?): TodoMode? = when (raw?.trim()?.lowercase(Locale.ROOT)) {
+        "compatta", "compatti" -> TodoMode.COMPATTI
+        "pieni", "estesi" -> TodoMode.ESTESI
+        "nascosta", "nessuno" -> TodoMode.NESSUNO
+        else -> null
+    }
+
+    internal fun resolveTodoMode(
+        globalMode: TodoMode?,
+        globalUpdatedAt: Long,
+        localMode: TodoMode?,
+        localUpdatedAt: Long,
+    ): TodoMode {
+        if (localMode != null && globalUpdatedAt <= localUpdatedAt) return localMode
+        return globalMode ?: TodoMode.COMPATTI
+    }
+
     /**
-     * La scelta Todo è **per widget**, non globale.
-     *
-     * Le versioni precedenti salvavano un booleano: se c'è ancora, `true`
-     * significa «estesi» (era l'unico modo di mostrarli) e `false` «nessuno».
+     * Risolve la modalità To do del widget combinando l'impostazione globale
+     * («Impostazioni → To do nei widget») con l'eventuale override locale del
+     * singolo widget: vince la modifica più recente; default `COMPATTI`.
      */
     fun todoMode(prefs: SharedPreferences, id: Int): TodoMode {
+        val tema = WidgetPayload.leggiTema(prefs)
+        val globalMode = parseTodoMode(tema?.widgetTodoMode)
+        val globalTs = tema?.widgetTodoModeUpdatedAt ?: 0L
         val salvato = prefs.getString(chiaveTodoMode(id), null)
-        val mode = if (salvato != null) {
-            runCatching { TodoMode.valueOf(salvato) }.getOrDefault(TodoMode.NESSUNO)
-        } else if (prefs.getBoolean(chiaveMostraTodo(id), false)) {
-            TodoMode.ESTESI
-        } else {
-            TodoMode.NESSUNO
+        val localMode = when {
+            salvato != null -> parseTodoMode(salvato)
+            prefs.contains(chiaveMostraTodo(id)) ->
+                if (prefs.getBoolean(chiaveMostraTodo(id), false)) TodoMode.ESTESI else TodoMode.NESSUNO
+            else -> null
         }
-        return mode
+        val localTs = prefs.getLong(chiaveTodoModeUpdatedAt(id), 0L)
+        return resolveTodoMode(globalMode, globalTs, localMode, localTs)
     }
 
     fun mostraTodo(prefs: SharedPreferences, id: Int): Boolean =
@@ -103,11 +122,14 @@ object WidgetKit {
     fun scriviTodoMode(prefs: SharedPreferences, id: Int, mode: TodoMode) {
         prefs.edit()
             .putString(chiaveTodoMode(id), mode.name)
+            .putLong(chiaveTodoModeUpdatedAt(id), System.currentTimeMillis())
             .remove(chiaveMostraTodo(id))
             .apply()
     }
 
     fun chiaveTodoMode(id: Int): String = "widget_todo_mode_$id"
+
+    fun chiaveTodoModeUpdatedAt(id: Int): String = "widget_todo_mode_ts_$id"
 
     fun chiaveMostraTodo(id: Int): String = "widget_mostra_todo_$id"
 
@@ -124,6 +146,7 @@ object WidgetKit {
     fun pulisciOpzioni(prefs: SharedPreferences, id: Int) {
         prefs.edit()
             .remove(chiaveTodoMode(id))
+            .remove(chiaveTodoModeUpdatedAt(id))
             .remove(chiaveMostraTodo(id))
             .remove(chiaveTodoAperto(id))
             .apply()

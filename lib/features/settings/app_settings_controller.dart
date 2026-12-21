@@ -89,6 +89,8 @@ class AppSettingsController extends ChangeNotifier {
       List<SchedaBarra>.of(NavigationAndMonthSettings.defaultBarSlots);
   StileMeseCompatto _stileMeseCompatto = StileMeseCompatto.minimal;
   InizioSettimana _inizioSettimana = InizioSettimana.lunedi;
+  TodoInCalendario _todoNeiWidget = TodoInCalendario.compatta;
+  int _todoNeiWidgetAggiornatoIl = 0;
 
   String get themeMode => _themeMode;
   TimeFormatPreference get timeFormat => _timeFormat;

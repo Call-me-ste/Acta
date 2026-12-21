@@ -133,6 +133,8 @@ data class WidgetTema(
     private val chiaro: Map<String, String>,
     private val scuro: Map<String, String>,
     val formatoOra: String = "",
+    val widgetTodoMode: String = "",
+    val widgetTodoModeUpdatedAt: Long = 0L,
 ) {
     fun colori(night: Boolean): Map<String, String> = if (night) scuro else chiaro
 
@@ -141,6 +143,8 @@ data class WidgetTema(
             chiaro = leggiMappa(json.optJSONObject("light")),
             scuro = leggiMappa(json.optJSONObject("dark")),
             formatoOra = json.optString("timeFormat"),
+            widgetTodoMode = json.optString("widgetTodoMode"),
+            widgetTodoModeUpdatedAt = json.optLong("widgetTodoModeUpdatedAt"),
         )
 
         private fun leggiMappa(json: JSONObject?): Map<String, String> {

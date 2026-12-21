@@ -184,4 +184,27 @@ class WidgetMeseTest {
         val vuoto = giorno.copy(eventi = 0, anteprime = emptyList())
         assertEquals(0, vuoto.altre)
     }
+
+    @Test
+    fun `todoMode unifica i widget su compatta e applica la modifica piu recente`() {
+        assertEquals(TodoMode.COMPATTI, WidgetKit.parseTodoMode("compatta"))
+        assertEquals(TodoMode.ESTESI, WidgetKit.parseTodoMode("pieni"))
+        assertEquals(TodoMode.NESSUNO, WidgetKit.parseTodoMode("nascosta"))
+        assertEquals(
+            TodoMode.COMPATTI,
+            WidgetKit.resolveTodoMode(null, 0L, null, 0L),
+        )
+        assertEquals(
+            TodoMode.ESTESI,
+            WidgetKit.resolveTodoMode(TodoMode.COMPATTI, 0L, TodoMode.ESTESI, 0L),
+        )
+        assertEquals(
+            TodoMode.NESSUNO,
+            WidgetKit.resolveTodoMode(TodoMode.NESSUNO, 200L, TodoMode.ESTESI, 100L),
+        )
+        assertEquals(
+            TodoMode.ESTESI,
+            WidgetKit.resolveTodoMode(TodoMode.NESSUNO, 200L, TodoMode.ESTESI, 300L),
+        )
+    }
 }

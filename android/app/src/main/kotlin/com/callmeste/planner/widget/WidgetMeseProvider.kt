@@ -197,6 +197,10 @@ class WidgetMeseReceiver : BroadcastReceiver() {
             AgendaWidgetRenderer.aggiorna(context, manager, prefs, id)
             return
         }
+        if (provider == EventiWidgetProvider::class.java.name) {
+            EventiWidgetProvider().aggiorna(context, manager, prefs, id)
+            return
+        }
 
         val variante = intent.getStringExtra(EXTRA_VARIANTE)
             ?.let { runCatching { WidgetMeseRenderer.Variante.valueOf(it) }.getOrNull() }

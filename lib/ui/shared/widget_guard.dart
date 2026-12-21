@@ -80,6 +80,8 @@ class _WidgetGuardState extends State<WidgetGuard> with WidgetsBindingObserver {
   CategoryController? _categorie;
   AppSettingsController? _impostazioni;
   TimeFormatPreference? _formatoOra;
+  TodoInCalendario? _todoNeiWidget;
+  int _todoNeiWidgetAggiornatoIl = 0;
 
   @override
   void initState() {
@@ -103,8 +105,10 @@ class _WidgetGuardState extends State<WidgetGuard> with WidgetsBindingObserver {
     _categorie = context.read<CategoryController>()
       ..addListener(_qualcosaECambiato);
     _impostazioni = context.read<AppSettingsController>()
-      ..addListener(_aggiornaFormatoOra);
+      ..addListener(_aggiornaImpostazioniWidget);
     _formatoOra = _impostazioni?.timeFormat;
+    _todoNeiWidget = _impostazioni?.todoNeiWidget;
+    _todoNeiWidgetAggiornatoIl = _impostazioni?.todoNeiWidgetAggiornatoIl ?? 0;
   }
 
   Future<void> _avvia() async {
@@ -148,10 +152,18 @@ class _WidgetGuardState extends State<WidgetGuard> with WidgetsBindingObserver {
     _rinvio = Timer(const Duration(seconds: 2), _pubblica);
   }
 
-  void _aggiornaFormatoOra() {
+  void _aggiornaImpostazioniWidget() {
     final formato = _impostazioni?.timeFormat;
-    if (formato == _formatoOra) return;
+    final modo = _impostazioni?.todoNeiWidget;
+    final aggiornato = _impostazioni?.todoNeiWidgetAggiornatoIl ?? 0;
+    if (formato == _formatoOra &&
+        modo == _todoNeiWidget &&
+        aggiornato == _todoNeiWidgetAggiornatoIl) {
+      return;
+    }
     _formatoOra = formato;
+    _todoNeiWidget = modo;
+    _todoNeiWidgetAggiornatoIl = aggiornato;
     _qualcosaECambiato();
   }
 
@@ -257,7 +269,12 @@ class _WidgetGuardState extends State<WidgetGuard> with WidgetsBindingObserver {
           etichettaDelMese: etichettaDelMese,
         ),
       ),
-      tema: temaDelWidget(palette, timeFormat: _formatoOra?.name),
+      tema: temaDelWidget(
+        palette,
+        timeFormat: _formatoOra?.name,
+        widgetTodoMode: _todoNeiWidget?.name,
+        widgetTodoModeUpdatedAt: _todoNeiWidgetAggiornatoIl,
+      ),
       adesso: adesso,
     );
     await _ponte.pianificaCambiGiorno(adesso);
@@ -273,7 +290,7 @@ class _WidgetGuardState extends State<WidgetGuard> with WidgetsBindingObserver {
     _todo?.removeListener(_qualcosaECambiato);
     _palette?.removeListener(_qualcosaECambiato);
     _categorie?.removeListener(_qualcosaECambiato);
-    _impostazioni?.removeListener(_aggiornaFormatoOra);
+    _impostazioni?.removeListener(_aggiornaImpostazioniWidget);
     super.dispose();
   }
 

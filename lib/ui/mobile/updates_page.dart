@@ -164,6 +164,8 @@ class _ReleaseNotes extends StatelessWidget {
   final List<String> notes;
 
   static const installed = [
+    'Widget omogenei (4×4, 4×3, 4×2 e 2×2): in modalità Compatta la barra dei To do del giorno sta fissa in alto con pull-down e contatore (anche 0), e chiusa mostra solo gli eventi.',
+    'Nuova impostazione dedicata «To do nei widget» in Impostazioni → Organizzazione (Compatta, Pieni o Nascosta) che aggiorna tutti i widget insieme.',
     'Trasferisci tutto su un nuovo telefono con un codice monouso a 9 cifre (Quick Share, Bluetooth o cavo) e proteggi copie esportate e archivio Google Drive con una password di backup.',
     'Nuova scheda di stato in Dati e backup, promemoria Google Drive a pop-up dopo 3 giorni (Collega, Più tardi o Mai) e dati locali esclusi dal backup non cifrato di Android.',
     'Barra inferiore personalizzabile con Note, To do, Calendario centrale, Agenda e il nuovo hub Altro.',

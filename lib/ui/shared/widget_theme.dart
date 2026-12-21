@@ -26,10 +26,18 @@ import 'formatters.dart';
 /// Due e non uno perché il widget vive sulla schermata home: lì decide il
 /// **sistema** (chiaroscuro), non la scelta fatta dentro l'app. I colori però sono
 /// quelli della palette attiva, così il widget e l'app si somigliano.
-WidgetTema temaDelWidget(Palette palette, {String? timeFormat}) => WidgetTema(
+WidgetTema temaDelWidget(
+  Palette palette, {
+  String? timeFormat,
+  String? widgetTodoMode,
+  int widgetTodoModeUpdatedAt = 0,
+}) =>
+    WidgetTema(
       chiaro: coloriDelTema(AppTheme.schemeFor(palette, Brightness.light)),
       scuro: coloriDelTema(AppTheme.schemeFor(palette, Brightness.dark)),
       timeFormat: timeFormat,
+      widgetTodoMode: widgetTodoMode,
+      widgetTodoModeUpdatedAt: widgetTodoModeUpdatedAt,
     );
 
 Map<String, String> coloriDelTema(ColorScheme scheme) => {

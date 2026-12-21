@@ -18,6 +18,7 @@ import 'time_format_row.dart';
 import 'todo_in_calendar_row.dart';
 import 'updates_page.dart';
 import 'week_start_row.dart';
+import 'widget_todo_row.dart';
 import '../shared/settings_section.dart';
 import '../shared/settings_icon.dart';
 
@@ -59,6 +60,7 @@ class SettingsPage extends StatelessWidget {
             onTap: () => _apri(context, const PriorityPage()),
           ),
           const TodoInCalendarRow(),
+          const WidgetTodoRow(),
           const MonthStyleRow(),
           const WeekStartRow(),
         ],

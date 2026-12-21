@@ -115,7 +115,7 @@ class WidgetConfigActivity : Activity() {
             opzione(
                 TodoMode.COMPATTI,
                 "To do compatti",
-                "Barra fissa in fondo: si apre con un tocco, il calendario non si muove.",
+                "Barra fissa in alto con il conteggio: si apre verso il basso; chiusa mostra solo gli eventi.",
             ),
             RadioGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -184,12 +184,26 @@ class WidgetConfigActivity : Activity() {
     private fun aggiornaDemo() {
         if (!::demoRighe.isInitialized) return
         demoRighe.removeAllViews()
-        demoConteggi.text = if (mode == TodoMode.NESSUNO) "2 eventi" else "2 eventi · 2 To do"
+        demoConteggi.text = if (mode == TodoMode.ESTESI) "2 eventi · 2 To do" else "2 eventi"
+        if (mode == TodoMode.COMPATTI) {
+            val barra = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(3), 0, dp(6))
+            }
+            barra.addView(View(this).apply {
+                setBackgroundColor(colori.accento)
+                layoutParams = LinearLayout.LayoutParams(dp(3), dp(14)).apply { marginEnd = dp(8) }
+            })
+            barra.addView(testo("To do del giorno (2)", 12f, colori.testo, Typeface.BOLD), peso())
+            barra.addView(testo("Mostra ▾", 11f, colori.tenue, Typeface.NORMAL))
+            demoRighe.addView(barra)
+        }
         demoEvento("10:30", "Volontariato", colori.accento)
         demoEvento("18:30", "Cena con Anna", Color.rgb(232, 154, 44))
-        if (mode != TodoMode.NESSUNO) {
-            demoTodo("Ritirare il pacco", "09:00", mode == TodoMode.ESTESI)
-            demoTodo("Spesa", "19:30", mode == TodoMode.ESTESI)
+        if (mode == TodoMode.ESTESI) {
+            demoTodo("Ritirare il pacco", "09:00", true)
+            demoTodo("Spesa", "19:30", true)
         }
     }
 

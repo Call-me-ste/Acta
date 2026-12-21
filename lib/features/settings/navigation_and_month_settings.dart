@@ -14,6 +14,8 @@ extension NavigationAndMonthSettings on AppSettingsController {
   static const barSlotsKey = 'bottomBarSlots';
   static const monthCompactStyleKey = 'monthCompactStyle';
   static const weekStartKey = 'weekStart';
+  static const widgetTodoModeKey = 'widgetTodoMode';
+  static const widgetTodoModeUpdatedAtKey = 'widgetTodoModeUpdatedAt';
 
   static const List<SchedaBarra> defaultBarSlots = [
     SchedaBarra.note,
@@ -55,6 +57,13 @@ extension NavigationAndMonthSettings on AppSettingsController {
       values[weekStartKey],
       InizioSettimana.lunedi,
     );
+    _todoNeiWidget = AppSettingsController._enumOf(
+      TodoInCalendario.values,
+      values[widgetTodoModeKey],
+      TodoInCalendario.compatta,
+    );
+    _todoNeiWidgetAggiornatoIl =
+        int.tryParse(values[widgetTodoModeUpdatedAtKey] ?? '') ?? 0;
   }
 
   List<SchedaBarra> get barSlots => List<SchedaBarra>.unmodifiable(_barSlots);
@@ -66,6 +75,19 @@ extension NavigationAndMonthSettings on AppSettingsController {
   int get primoGiornoSettimana => _inizioSettimana == InizioSettimana.domenica
       ? DateTime.sunday
       : DateTime.monday;
+
+  TodoInCalendario get todoNeiWidget => _todoNeiWidget;
+
+  int get todoNeiWidgetAggiornatoIl => _todoNeiWidgetAggiornatoIl;
+
+  void setTodoNeiWidget(TodoInCalendario modo) {
+    if (modo == _todoNeiWidget && _todoNeiWidgetAggiornatoIl > 0) return;
+    _todoNeiWidget = modo;
+    _todoNeiWidgetAggiornatoIl = DateTime.now().millisecondsSinceEpoch;
+    final stamp = '$_todoNeiWidgetAggiornatoIl';
+    _write(widgetTodoModeKey, modo.name);
+    scheduleMicrotask(() => _store.set(widgetTodoModeUpdatedAtKey, stamp));
+  }
 
   /// Imposta lo slot [slotIndex] (0, 1 o 2) su [scheda].
   /// Se [scheda] era già in un altro slot, i due slot si scambiano così non

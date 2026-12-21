@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:planner/core/database/database_service.dart';
 import 'package:planner/features/settings/app_settings_controller.dart';
+import 'package:planner/features/widgets/domain/widget_payload.dart';
 
 void main() {
   late DatabaseService db;
@@ -70,5 +71,31 @@ void main() {
     final ricaricato = AppSettingsController(db.settings)..load();
     expect(ricaricato.inizioSettimana, InizioSettimana.domenica);
     expect(ricaricato.primoGiornoSettimana, DateTime.sunday);
+  });
+
+  test('todoNeiWidget parte su Compatta, persiste e finisce nel WidgetTema',
+      () async {
+    expect(settings.todoNeiWidget, TodoInCalendario.compatta);
+    expect(settings.todoNeiWidgetAggiornatoIl, 0);
+
+    settings.setTodoNeiWidget(TodoInCalendario.pieni);
+    expect(settings.todoNeiWidget, TodoInCalendario.pieni);
+    expect(settings.todoNeiWidgetAggiornatoIl, greaterThan(0));
+
+    await Future<void>.delayed(Duration.zero);
+    final ricaricato = AppSettingsController(db.settings)..load();
+    expect(ricaricato.todoNeiWidget, TodoInCalendario.pieni);
+    expect(ricaricato.todoNeiWidgetAggiornatoIl,
+        settings.todoNeiWidgetAggiornatoIl);
+
+    final tema = WidgetTema(
+      chiaro: const {'sfondo': '#ffffff'},
+      scuro: const {'sfondo': '#000000'},
+      widgetTodoMode: ricaricato.todoNeiWidget.name,
+      widgetTodoModeUpdatedAt: ricaricato.todoNeiWidgetAggiornatoIl,
+    ).toJson();
+    expect(tema['widgetTodoMode'], 'pieni');
+    expect(tema['widgetTodoModeUpdatedAt'],
+        ricaricato.todoNeiWidgetAggiornatoIl);
   });
 }

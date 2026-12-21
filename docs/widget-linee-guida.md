@@ -152,9 +152,11 @@ parente povero**.
   delle righe vecchie (testata fantasma) e i click della collection non sono
   affidabili. Le righe sono `RemoteViews` statiche aggiunte a una `LinearLayout`,
   con `setOnClickPendingIntent` normale. Massimo 2–3 righe per area.
-- **To do compatto**: **una sola barra**, sempre in fondo, con
-  `To do del giorno (N)` e Mostra/Nascondi. Aperta, i To do prendono il posto
-  degli eventi (non si sovrappongono).
+- **To do compatto**: **una sola barra**, sempre bloccata **in alto** sopra la
+  lista (pull-down), su tutti i widget con lista (4x4, 4x3, 4x2 e 2x2), con
+  `To do del giorno (N)` (o `To do (N)` nei formati stretti), sempre visibile
+  anche con `0` sul contatore. Chiusa mostra solo gli eventi (`Non ci sono
+  eventi` se vuoto); aperta mostra i To do subito sotto con spunta diretta.
 - **To do esteso**: niente barra; i To do sono righe nella lista, con la spunta
   che li segna direttamente nel widget (background, senza aprire l'app).
 - **Click**: un evento apre l'app **sul giorno dell'evento**; un To do spunta.

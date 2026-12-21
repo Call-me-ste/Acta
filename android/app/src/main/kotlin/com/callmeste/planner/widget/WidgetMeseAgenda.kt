@@ -64,21 +64,67 @@ internal object WidgetMeseAgenda {
         val altezzaVoce = if (dettaglio == null) 42 else altezzaRiga(scalaTesto)
         val anteprima = mese?.giorni?.firstOrNull { it.data == giorno }
         val righe = dettaglio?.righe.orEmpty()
-        val totale = dettaglio?.let { it.eventi + it.todo } ?: anteprima?.eventi ?: 0
-        val disponibiliInAgenda = if (dettaglio == null) anteprima?.anteprime.orEmpty().size else righe.size
-        val capacita = capacita(altezza, altezzaVoce, totale, disponibiliInAgenda)
+        val eventiRighe = righe.filter { !it.isTodo }
+        val todoRighe = righe.filter { it.isTodo }
+        val mode = WidgetKit.todoMode(prefs, id)
+        val aperto = WidgetKit.todoAperto(prefs, id)
+        val barraInAlto = mode == TodoMode.COMPATTI
+        val mostraTodo = barraInAlto && aperto && todoRighe.isNotEmpty()
+        val righeMostrate = when {
+            mostraTodo -> todoRighe
+            mode == TodoMode.ESTESI -> righe
+            else -> eventiRighe
+        }
+        val totale = when {
+            mostraTodo -> dettaglio?.todo ?: todoRighe.size
+            mode == TodoMode.ESTESI -> dettaglio?.let { it.eventi + it.todo } ?: anteprima?.eventi ?: 0
+            else -> dettaglio?.eventi ?: anteprima?.eventi ?: 0
+        }
+        val disponibiliInAgenda = if (dettaglio == null) {
+            if (mostraTodo) 0 else anteprima?.anteprime.orEmpty().size
+        } else {
+            righeMostrate.size
+        }
+        val altezzaLista = altezza - if (barraInAlto) 28 else 0
+        val capacita = capacita(altezzaLista, altezzaVoce, totale, disponibiliInAgenda)
         val formato = WidgetPayload.leggiTema(prefs)?.formatoOra
         val ore24 = when (formato) {
             "ore12" -> false
             "ore24" -> true
             else -> DateFormat.is24HourFormat(context)
         }
+
+        WidgetKit.setVisibile(vista, R.id.split_todo_barra, barraInAlto)
+        if (barraInAlto) {
+            val azione = if (todoRighe.isEmpty()) null else if (aperto) "Nascondi" else "Mostra"
+            vista.setImageViewBitmap(
+                R.id.split_todo_barra,
+                WidgetMeseNuovoRenderer.barraTodo(
+                    context, agenda, todoRighe.size, azione, aperto,
+                    colori, WidgetKit.bordo(context, prefs),
+                    altezzaDp = 28,
+                    titoloBase = "To do",
+                    mostraTestoAzione = false,
+                ),
+            )
+            vista.setContentDescription(
+                R.id.split_todo_barra,
+                if (todoRighe.isEmpty()) "To do del giorno: 0" else "${azione ?: "Mostra"} To do del giorno (${todoRighe.size})",
+            )
+            vista.setOnClickPendingIntent(
+                R.id.split_todo_barra,
+                if (todoRighe.isEmpty()) WidgetKit.apriGiorno(context, giorno)
+                else WidgetMeseNuovoRenderer.pendenteTodo(context, id, WidgetMeseRenderer.Variante.MESE_4X2),
+            )
+        }
+
         vista.removeAllViews(R.id.split_agenda)
         vista.removeAllViews(R.id.split_vuoto)
         val voci = when {
-            dettaglio != null -> righe.take(capacita).map {
+            dettaglio != null -> righeMostrate.take(capacita).map {
                 riga(context, it, giorno, agenda, colori, ore24, scalaTesto)
             }
+            mostraTodo -> emptyList()
             else -> anteprima?.anteprime.orEmpty().take(capacita).map {
                 WidgetMeseNuovoRenderer.rigaAnteprima(context, it.titolo, it.colore, it.coloreScuro, giorno, agenda, colori)
             }
@@ -88,7 +134,7 @@ internal object WidgetMeseAgenda {
         val vuoto = voci.isEmpty() && totale == 0
         WidgetKit.setVisibile(vista, R.id.split_vuoto, vuoto)
         if (vuoto) {
-            val testo = if (mese == null) "Apri Acta" else "Agenda vuota"
+            val testo = if (mese == null) "Apri Acta" else "Non ci sono eventi"
             vista.addView(R.id.split_vuoto, WidgetMeseNuovoRenderer.rigaVuoto(context, testo, giorno, agenda, colori))
         }
         val mancanti = totale - voci.size

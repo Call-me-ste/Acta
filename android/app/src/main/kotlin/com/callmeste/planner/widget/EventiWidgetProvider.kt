@@ -64,15 +64,27 @@ class EventiWidgetProvider : HomeWidgetProvider() {
         val oggi = WidgetPayload.dataOggi(prefs)
         val giorno = WidgetPayload.leggiGiorno(prefs, oggi)
         val todoMode = WidgetKit.todoMode(prefs, id)
-        val righe = giorno?.let {
-            WidgetKit.righe(it, Contenuto.MISTO, todoMode)
-        }.orEmpty()
+        val tutto = giorno?.righe.orEmpty()
+        val eventiRighe = tutto.filter { !it.isTodo }
+        val todoRighe = tutto.filter { it.isTodo }
+        val barraInAlto = todoMode == TodoMode.COMPATTI
+        val aperto = WidgetKit.todoAperto(prefs, id) && todoRighe.isNotEmpty()
+        val righe = when {
+            barraInAlto && aperto -> todoRighe
+            barraInAlto || todoMode == TodoMode.NESSUNO -> eventiRighe
+            else -> tutto
+        }
 
         val vista = RemoteViews(context.packageName, R.layout.widget_eventi)
         vista.setInt(R.id.eventi_radice, "setBackgroundColor", colori.sfondo)
         val (larghezza, _) = WidgetMeseNuovoRenderer.misura(context, id, 150, 150)
         val interno = larghezza - 24
-        val conteggio = WidgetKit.conteggi(context, giorno, Contenuto.MISTO, todoMode)
+        val conteggio = WidgetKit.conteggi(
+            context,
+            giorno,
+            if (barraInAlto) Contenuto.EVENTI else Contenuto.MISTO,
+            todoMode,
+        )
         WidgetText.scrivi(context, vista, R.id.eventi_etichetta, "Oggi", 18f, WidgetText.SEMIBOLD,
             colori.testo, interno, 24)
         vista.setContentDescription(R.id.eventi_etichetta, "Oggi")
@@ -83,15 +95,38 @@ class EventiWidgetProvider : HomeWidgetProvider() {
             R.id.eventi_etichetta,
             WidgetKit.apriGiorno(context, oggi),
         )
+        WidgetKit.setVisibile(vista, R.id.eventi_todo_barra, barraInAlto)
+        if (barraInAlto) {
+            val azione = if (todoRighe.isEmpty()) null else if (aperto) "Nascondi" else "Mostra"
+            vista.setImageViewBitmap(
+                R.id.eventi_todo_barra,
+                WidgetMeseNuovoRenderer.barraTodo(
+                    context, interno, todoRighe.size, azione, aperto,
+                    colori, WidgetKit.bordo(context, prefs),
+                    altezzaDp = 28,
+                    titoloBase = "To do",
+                    mostraTestoAzione = false,
+                ),
+            )
+            vista.setContentDescription(
+                R.id.eventi_todo_barra,
+                if (todoRighe.isEmpty()) "To do del giorno: 0" else "${azione ?: "Mostra"} To do del giorno (${todoRighe.size})",
+            )
+            vista.setOnClickPendingIntent(
+                R.id.eventi_todo_barra,
+                if (todoRighe.isEmpty()) WidgetKit.apriGiorno(context, oggi)
+                else WidgetMeseNuovoRenderer.pendenteTodo(context, id, WidgetMeseRenderer.Variante.MESE_2X2),
+            )
+        }
 
         if (righe.isEmpty()) {
             WidgetKit.setVisibile(vista, R.id.eventi_lista, false)
             WidgetKit.setVisibile(vista, R.id.eventi_vuoto, true)
-            val messaggio = context.getString(
-                if (giorno == null) R.string.widget_aggiorna else R.string.widget_aggiungi_evento,
-            )
+            val messaggio = if (giorno == null) context.getString(R.string.widget_aggiorna)
+            else "Non ci sono eventi"
             WidgetText.scrivi(context, vista, R.id.eventi_piu, "+", 24f, WidgetText.MEDIO,
                 colori.accento, interno, 32, Paint.Align.CENTER)
+            vista.setContentDescription(R.id.eventi_piu, context.getString(R.string.widget_aggiungi_evento))
             WidgetText.scrivi(context, vista, R.id.eventi_vuoto_testo, messaggio, 12.5f, WidgetText.MEDIO,
                 colori.tenue, interno, 22, Paint.Align.CENTER)
             vista.setContentDescription(R.id.eventi_vuoto, messaggio)
@@ -168,9 +203,15 @@ private class EventiWidgetFactory(
         giorno = WidgetPayload.dataOggi(prefs)
         val pubblicato = WidgetPayload.leggiGiorno(prefs, giorno)
         todoMode = WidgetKit.todoMode(prefs, appWidgetId)
-        righe = pubblicato?.let {
-            WidgetKit.righe(it, Contenuto.MISTO, todoMode)
-        }.orEmpty()
+        val tutte = pubblicato?.righe.orEmpty()
+        val todo = tutte.filter { it.isTodo }
+        val aperto = WidgetKit.todoAperto(prefs, appWidgetId) && todo.isNotEmpty()
+        righe = when {
+            todoMode == TodoMode.COMPATTI && aperto -> todo
+            todoMode == TodoMode.COMPATTI || todoMode == TodoMode.NESSUNO ->
+                tutte.filter { !it.isTodo }
+            else -> tutte
+        }
     }
 
     override fun onDestroy() {

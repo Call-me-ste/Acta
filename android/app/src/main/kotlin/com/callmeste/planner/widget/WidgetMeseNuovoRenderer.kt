@@ -317,10 +317,10 @@ object WidgetMeseNuovoRenderer {
         val mode = WidgetKit.todoMode(prefs, id)
         val todoRighe = completo?.righe?.filter { it.isTodo }.orEmpty()
         val aperto = WidgetKit.todoAperto(prefs, id)
-        val haTodo = mode != TodoMode.NESSUNO && todoRighe.isNotEmpty()
-        val barraInFondo = haTodo && mode == TodoMode.COMPATTI && !compatto
-        val mostraTodo = haTodo && mode == TodoMode.COMPATTI && aperto
-        val capacita = WidgetVerticalSpace.righe(areaRighe - if (barraInFondo) 36 else 0, 42, 3)
+        val barraInAlto = mode == TodoMode.COMPATTI
+        val mostraTodo = barraInAlto && aperto && todoRighe.isNotEmpty()
+        val altezzaBarra = 34
+        val capacita = WidgetVerticalSpace.righe(areaRighe - if (barraInAlto) altezzaBarra else 0, 42, 3)
         val eventiRighe = completo?.righe?.filter { !it.isTodo }.orEmpty()
         vista.removeAllViews(R.id.mese_eventi)
         if (eventiRighe.isEmpty()) {
@@ -350,7 +350,7 @@ object WidgetMeseNuovoRenderer {
             } else {
                 vista.addView(
                     R.id.mese_eventi,
-                    rigaVuoto(context, "Niente in programma", scelto, contenuto, colori),
+                    rigaVuoto(context, "Non ci sono eventi", scelto, contenuto, colori),
                 )
             }
         } else {
@@ -362,50 +362,36 @@ object WidgetMeseNuovoRenderer {
             }
         }
 
-        // Compatta: barra fissa in fondo. Aperta, i To do prendono il posto
-        // degli eventi (lo spazio è quello, non si sovrappone niente).
+        // Compatta: barra fissa in alto con conteggio (anche 0). Aperta, i To do
+        // compaiono subito sotto; chiusa si vedono solo gli eventi.
         // Estesa: niente barra, eventi e To do nella stessa lista.
-        WidgetKit.setVisibile(vista, R.id.mese_todo_barra, barraInFondo)
+        WidgetKit.setVisibile(vista, R.id.mese_todo_barra, barraInAlto)
         WidgetKit.setVisibile(vista, R.id.mese_eventi, !mostraTodo)
         WidgetKit.setVisibile(vista, R.id.mese_todo_righe, mostraTodo)
-        WidgetKit.setVisibile(vista, R.id.mese_todo_compatto, compatto && haTodo && mode == TodoMode.COMPATTI)
-        vista.setViewPadding(
-            R.id.mese_eventi, 0, 0, 0,
-            if (barraInFondo) WidgetText.px(context, 36) else 0,
-        )
-        vista.setViewPadding(
-            R.id.mese_todo_righe, 0, 0, 0,
-            if (barraInFondo) WidgetText.px(context, 36) else 0,
-        )
+        WidgetKit.setVisibile(vista, R.id.mese_todo_compatto, false)
         vista.setInt(R.id.mese_todo_righe, "setBackgroundColor", colori.sfondo)
         vista.removeAllViews(R.id.mese_todo_righe)
-        if (!haTodo) return vista
 
-        if (mode == TodoMode.COMPATTI) {
-            val azione = if (aperto) "Nascondi" else "Mostra"
-            val idComando = if (compatto) R.id.mese_todo_compatto else R.id.mese_todo_barra
-            if (compatto) {
-                WidgetText.scrivi(
-                    context, vista, idComando, if (aperto) "Eventi" else "To do",
-                    sp = 12.5f, peso = WidgetText.SEMIBOLD, colore = colori.accento,
-                    larghezzaDp = (sinistra - 36).coerceAtLeast(1), altezzaDp = 36,
-                    align = Paint.Align.CENTER,
-                )
-            } else {
-                vista.setImageViewBitmap(
-                    idComando,
-                    barraTodo(
-                        context, contenuto, todoRighe.size, azione, aperto,
-                        colori, WidgetKit.bordo(context, prefs),
-                    ),
-                )
-            }
-            vista.setContentDescription(idComando, "$azione To do del giorno")
-            vista.setOnClickPendingIntent(
-                idComando,
-                pendenteTodo(context, id, WidgetMeseRenderer.Variante.MESE_4X4),
+        if (barraInAlto) {
+            val azione = if (todoRighe.isEmpty()) null else if (aperto) "Nascondi" else "Mostra"
+            vista.setImageViewBitmap(
+                R.id.mese_todo_barra,
+                barraTodo(
+                    context, contenuto, todoRighe.size, azione, aperto,
+                    colori, WidgetKit.bordo(context, prefs),
+                    altezzaDp = altezzaBarra,
+                ),
             )
-            if (aperto) {
+            vista.setContentDescription(
+                R.id.mese_todo_barra,
+                if (todoRighe.isEmpty()) "To do del giorno: 0" else "${azione ?: "Mostra"} To do del giorno (${todoRighe.size})",
+            )
+            vista.setOnClickPendingIntent(
+                R.id.mese_todo_barra,
+                if (todoRighe.isEmpty()) WidgetKit.apriGiorno(context, scelto)
+                else pendenteTodo(context, id, WidgetMeseRenderer.Variante.MESE_4X4),
+            )
+            if (mostraTodo) {
                 todoRighe.take(capacita).forEach { riga ->
                     vista.addView(
                         R.id.mese_todo_righe,
@@ -413,7 +399,7 @@ object WidgetMeseNuovoRenderer {
                     )
                 }
             }
-        } else {
+        } else if (mode == TodoMode.ESTESI && todoRighe.isNotEmpty()) {
             // Una riga resta disponibile per i To do anche nel formato minimo.
             vista.removeAllViews(R.id.mese_eventi)
             val eventiVisibili = eventiRighe.take((capacita - 1).coerceIn(0, 1))
@@ -660,7 +646,7 @@ object WidgetMeseNuovoRenderer {
         )
     }
 
-    /** «To do del giorno (N)» + Mostra/Nascondi, disegnata in una bitmap. */
+    /** «To do del giorno (N)» (o «To do (N)») + pull-down, disegnata in Inter. */
     internal fun barraTodo(
         context: Context,
         larghezzaDp: Int,
@@ -669,33 +655,48 @@ object WidgetMeseNuovoRenderer {
         aperto: Boolean,
         colori: WidgetKit.Colori,
         bordo: Int,
+        altezzaDp: Int = 34,
+        titoloBase: String = "To do del giorno",
+        mostraTestoAzione: Boolean = true,
     ): Bitmap {
         val densita = WidgetText.densita(context)
         val bitmap = Bitmap.createBitmap(
             WidgetText.px(context, larghezzaDp).coerceAtLeast(1),
-            WidgetText.px(context, 36).coerceAtLeast(1),
+            WidgetText.px(context, altezzaDp).coerceAtLeast(1),
             Bitmap.Config.ARGB_8888,
         )
         val canvas = Canvas(bitmap)
-        // La barra copre la lista sotto: sfondo pieno del widget.
         canvas.drawColor(colori.sfondo)
+        val barH = (altezzaDp * 0.48f).coerceAtLeast(12f)
         canvas.drawRoundRect(
-            RectF(0f, (bitmap.height - 16 * densita) / 2f, 2 * densita, (bitmap.height + 16 * densita) / 2f),
+            RectF(0f, (bitmap.height - barH * densita) / 2f, 2.5f * densita, (bitmap.height + barH * densita) / 2f),
             densita,
             densita,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = bordo },
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (quanti > 0) colori.accento else bordo },
+        )
+        canvas.drawRect(
+            0f,
+            bitmap.height - densita,
+            bitmap.width.toFloat(),
+            bitmap.height.toFloat(),
+            Paint().apply { color = bordo },
         )
 
         val titolo = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = WidgetText.typeface(context, WidgetText.SEMIBOLD)
-            textSize = 12.5f * densita
-            color = colori.testo
+            textSize = (if (altezzaDp <= 30) 11.5f else 12.5f) * densita
+            color = if (quanti > 0) colori.testo else colori.tenue
         }
-        val spazioAzione = if (azione == null) 0f else 78 * densita
+        val mostraTesto = azione != null && mostraTestoAzione && larghezzaDp >= 210
+        val spazioAzione = when {
+            azione == null -> 0f
+            mostraTesto -> 78 * densita
+            else -> 22 * densita
+        }
         val titoloVisibile = android.text.TextUtils.ellipsize(
-            "To do del giorno ($quanti)",
+            "$titoloBase ($quanti)",
             titolo,
-            bitmap.width - 14 * densita - spazioAzione,
+            (bitmap.width - 14 * densita - spazioAzione).coerceAtLeast(1f),
             android.text.TextUtils.TruncateAt.END,
         ).toString()
         val metriche = titolo.fontMetrics
@@ -703,13 +704,15 @@ object WidgetMeseNuovoRenderer {
         canvas.drawText(titoloVisibile, 9 * densita, base, titolo)
 
         if (azione != null) {
-            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                typeface = WidgetText.typeface(context, WidgetText.MEDIO)
-                textSize = 11.5f * densita
-                color = colori.tenue
-                textAlign = Paint.Align.RIGHT
+            if (mostraTesto) {
+                val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    typeface = WidgetText.typeface(context, WidgetText.MEDIO)
+                    textSize = 11.5f * densita
+                    color = colori.tenue
+                    textAlign = Paint.Align.RIGHT
+                }
+                canvas.drawText(azione, bitmap.width - 20 * densita, base, paint)
             }
-            canvas.drawText(azione, bitmap.width - 20 * densita, base, paint)
             val cx = bitmap.width - 9 * densita
             val cy = bitmap.height / 2f
             val d = 3.5f * densita
@@ -729,7 +732,7 @@ object WidgetMeseNuovoRenderer {
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = colori.tenue
                     style = Paint.Style.STROKE
-                    strokeWidth = 1.4f * densita
+                    strokeWidth = 1.5f * densita
                     strokeCap = Paint.Cap.ROUND
                     strokeJoin = Paint.Join.ROUND
                 },
@@ -744,7 +747,7 @@ object WidgetMeseNuovoRenderer {
             android.net.Uri.parse("planner://spunta?tipo=todo&id=0&giorno=$scelto"),
         )
 
-    private fun pendenteTodo(
+    internal fun pendenteTodo(
         context: Context,
         id: Int,
         variante: WidgetMeseRenderer.Variante,
