@@ -141,7 +141,7 @@
     <LinearLayout
         android:id="@+id/mese_testata_giorno"
         android:layout_width="match_parent"
-        android:layout_height="34dp"
+        android:layout_height="28dp"
         android:baselineAligned="false"
         android:gravity="center_vertical"
         android:orientation="horizontal">
@@ -149,17 +149,17 @@
         <ImageView
             android:id="@+id/mese_giorno_titolo"
             android:layout_width="0dp"
-            android:layout_height="34dp"
+            android:layout_height="28dp"
             android:layout_weight="1"
             android:importantForAccessibility="no"
             android:scaleType="fitXY" />
 
         <ImageView
             android:id="@+id/mese_nuovo"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:contentDescription="@string/widget_aggiungi_evento"
-            android:scaleType="fitXY" />
+            android:scaleType="centerInside" />
     </LinearLayout>
 
     <LinearLayout
@@ -171,7 +171,7 @@
         <ImageView
             android:id="@+id/mese_todo_barra"
             android:layout_width="match_parent"
-            android:layout_height="34dp"
+            android:layout_height="28dp"
             android:importantForAccessibility="no"
             android:scaleType="fitXY"
             android:visibility="gone" />

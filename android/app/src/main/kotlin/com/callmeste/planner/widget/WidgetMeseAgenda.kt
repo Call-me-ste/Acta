@@ -3,26 +3,20 @@ package com.callmeste.planner.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.SharedPreferences
-import android.net.Uri
-import android.os.Build
 import android.text.format.DateFormat
-import android.util.TypedValue
 import android.widget.RemoteViews
 import com.callmeste.planner.R
-import es.antonborri.home_widget.HomeWidgetBackgroundIntent
 import java.util.Locale
-import kotlin.math.ceil
 
 internal object WidgetMeseAgenda {
-    private const val PADDING = 12
-    private const val GAP = 10
-    private const val WEEKDAY_HEIGHT = 16
-    private const val TITLE_HEIGHT = 20
-    private const val TIME_HEIGHT = 15
-    private const val ROW_PADDING = 3
-    private const val HEADER_HEIGHT = 36
+    private const val PADDING = 10
+    private const val GAP = 8
+    private const val WEEKDAY_HEIGHT = 13
+    private const val HEADER_HEIGHT = 24
+    private const val TODO_BAR_HEIGHT = 24
+    private const val ROW_HEIGHT = 28
     private const val MORE_HEIGHT = 14
-    private const val MAX_ROWS = 3
+    private const val MAX_ROWS = 4
 
     fun aggiorna(context: Context, manager: AppWidgetManager, prefs: SharedPreferences, id: Int) {
         val colori = WidgetKit.colori(context, prefs)
@@ -30,10 +24,11 @@ internal object WidgetMeseAgenda {
         vista.setInt(R.id.split_radice, "setBackgroundColor", colori.sfondo)
         val (larghezza, altezza) = WidgetMeseNuovoRenderer.misura(context, id, 328, 154)
         val interno = larghezza - 2 * PADDING - GAP
-        val griglia = interno * 53 / 100
+        val griglia = interno * 51 / 100
         val agenda = interno - griglia
         val annoMese = WidgetMeseStato.vista(prefs, id)
         val giorno = WidgetMeseStato.scelto(prefs, id)
+        val oggi = WidgetPayload.dataOggi(prefs)
         val disponibili = WidgetPayload.mesiPubblicati(prefs)
         val mese = WidgetPayload.leggiMese(prefs, annoMese)
         vista.setImageViewBitmap(
@@ -46,22 +41,24 @@ internal object WidgetMeseAgenda {
         WidgetMeseNuovoRenderer.griglia(
             context, prefs, vista, id, WidgetMeseRenderer.Variante.MESE_4X2,
             mese, giorno, griglia / 7,
-            ((altezza - 2 * PADDING - WEEKDAY_HEIGHT) / 6).coerceAtLeast(1),
+            ((altezza - 2 * PADDING - WEEKDAY_HEIGHT - 1) / 6).coerceAtLeast(1),
             colori, disponibili, celleProporzionate = true,
         )
         val etichetta = WidgetKit.etichettaGiorno(giorno)
-        val data = etichetta.substringAfter(' ').uppercase(Locale.ITALIAN)
-        WidgetText.scrivi(context, vista, R.id.split_giorno, data, 18f, WidgetText.SEMIBOLD,
-            colori.testo, agenda - 36, 36)
+        val titoloData = (if (giorno == oggi) "OGGI · ${etichetta.substringAfter(' ')}" else etichetta)
+            .uppercase(Locale.ITALIAN)
+        WidgetText.scrivi(
+            context, vista, R.id.split_giorno, titoloData,
+            sp = 12f, peso = WidgetText.SEMIBOLD, colore = colori.accento,
+            larghezzaDp = (agenda - 26).coerceAtLeast(1), altezzaDp = HEADER_HEIGHT,
+            spaziatura = 0.05f,
+        )
         vista.setContentDescription(R.id.split_giorno, etichetta)
         vista.setOnClickPendingIntent(R.id.split_giorno, WidgetKit.apriGiorno(context, giorno))
-        vista.setImageViewBitmap(R.id.split_nuovo, WidgetMeseNuovoRenderer.piu(context, 26, colori))
+        vista.setImageViewBitmap(R.id.split_nuovo, WidgetMeseNuovoRenderer.piu(context, 20, colori))
         vista.setOnClickPendingIntent(R.id.split_nuovo, WidgetKit.nuovoEvento(context, giorno))
 
         val dettaglio = WidgetPayload.leggiGiorno(prefs, giorno)
-        val scalaTesto = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-            scalaAgenda(context.resources.configuration.fontScale) else 1f
-        val altezzaVoce = if (dettaglio == null) 42 else altezzaRiga(scalaTesto)
         val anteprima = mese?.giorni?.firstOrNull { it.data == giorno }
         val righe = dettaglio?.righe.orEmpty()
         val eventiRighe = righe.filter { !it.isTodo }
@@ -85,8 +82,8 @@ internal object WidgetMeseAgenda {
         } else {
             righeMostrate.size
         }
-        val altezzaLista = altezza - if (barraInAlto) 28 else 0
-        val capacita = capacita(altezzaLista, altezzaVoce, totale, disponibiliInAgenda)
+        val altezzaLista = altezza - if (barraInAlto) TODO_BAR_HEIGHT else 0
+        val capacita = capacita(altezzaLista, ROW_HEIGHT, totale, disponibiliInAgenda)
         val formato = WidgetPayload.leggiTema(prefs)?.formatoOra
         val ore24 = when (formato) {
             "ore12" -> false
@@ -102,7 +99,7 @@ internal object WidgetMeseAgenda {
                 WidgetMeseNuovoRenderer.barraTodo(
                     context, agenda, todoRighe.size, azione, aperto,
                     colori, WidgetKit.bordo(context, prefs),
-                    altezzaDp = 28,
+                    altezzaDp = TODO_BAR_HEIGHT,
                     titoloBase = "To do",
                     mostraTestoAzione = false,
                 ),
@@ -121,12 +118,23 @@ internal object WidgetMeseAgenda {
         vista.removeAllViews(R.id.split_agenda)
         vista.removeAllViews(R.id.split_vuoto)
         val voci = when {
-            dettaglio != null -> righeMostrate.take(capacita).map {
-                riga(context, it, giorno, agenda, colori, ore24, scalaTesto)
+            dettaglio != null -> righeMostrate.take(capacita).mapIndexed { idx, row ->
+                val ora = formattaOra(row.ora, ore24)
+                if (row.isTodo) {
+                    WidgetMeseNuovoRenderer.rigaTodo(
+                        context, row, giorno, agenda, colori, compatto = true, oraTesto = ora,
+                    )
+                } else {
+                    WidgetMeseNuovoRenderer.rigaEvento(
+                        context, row, giorno, agenda, colori, idx, id, compatto = true, oraTesto = ora,
+                    )
+                }
             }
             mostraTodo -> emptyList()
             else -> anteprima?.anteprime.orEmpty().take(capacita).map {
-                WidgetMeseNuovoRenderer.rigaAnteprima(context, it.titolo, it.colore, it.coloreScuro, giorno, agenda, colori)
+                WidgetMeseNuovoRenderer.rigaAnteprima(
+                    context, it.titolo, it.colore, it.coloreScuro, giorno, agenda, colori, compatto = true,
+                )
             }
         }
         voci.forEach { vista.addView(R.id.split_agenda, it) }
@@ -135,12 +143,17 @@ internal object WidgetMeseAgenda {
         WidgetKit.setVisibile(vista, R.id.split_vuoto, vuoto)
         if (vuoto) {
             val testo = if (mese == null) "Apri Acta" else "Non ci sono eventi"
-            vista.addView(R.id.split_vuoto, WidgetMeseNuovoRenderer.rigaVuoto(context, testo, giorno, agenda, colori))
+            vista.addView(
+                R.id.split_vuoto,
+                WidgetMeseNuovoRenderer.rigaVuoto(context, testo, giorno, agenda, colori, compatto = true),
+            )
         }
         val mancanti = totale - voci.size
         if (mancanti > 0) {
-            WidgetText.scrivi(context, vista, R.id.split_altro, "+$mancanti", 10f, WidgetText.MEDIO,
-                colori.tenue, agenda, 14)
+            WidgetText.scrivi(
+                context, vista, R.id.split_altro, "+$mancanti", 10f, WidgetText.MEDIO,
+                colori.tenue, agenda, MORE_HEIGHT,
+            )
         }
         WidgetKit.setVisibile(vista, R.id.split_altro, mancanti > 0)
         vista.setContentDescription(R.id.split_altro, if (mancanti > 0) "Mostra altri $mancanti" else null)
@@ -155,51 +168,7 @@ internal object WidgetMeseAgenda {
         return minOf(((spazio - MORE_HEIGHT) / altezzaVoce).coerceAtLeast(0), senzaIndicatore)
     }
 
-    private fun scalaAgenda(scalaTesto: Float): Float = scalaTesto.coerceIn(1f, 1.35f)
-
-    private fun altezzaTesto(base: Int, scalaTesto: Float): Int =
-        ceil(base * scalaAgenda(scalaTesto)).toInt()
-
-    internal fun altezzaRiga(scalaTesto: Float): Int =
-        altezzaTesto(TITLE_HEIGHT, scalaTesto) + altezzaTesto(TIME_HEIGHT, scalaTesto) + ROW_PADDING
-
-    private fun riga(
-        context: Context, row: WidgetRow, giorno: String, larghezza: Int,
-        colori: WidgetKit.Colori, ore24: Boolean, scalaTesto: Float,
-    ): RemoteViews {
-        val vista = RemoteViews(context.packageName, R.layout.widget_mese_agenda_riga)
-        val altezzaTitolo = altezzaTesto(TITLE_HEIGHT, scalaTesto)
-        val altezzaOra = altezzaTesto(TIME_HEIGHT, scalaTesto)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            vista.setViewLayoutHeight(R.id.split_voce, altezzaRiga(scalaTesto).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
-            vista.setViewLayoutHeight(R.id.split_titolo, altezzaTitolo.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
-            vista.setViewLayoutHeight(R.id.split_orario, altezzaOra.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
-        }
-        val tinta = WidgetKit.coloreRiga(row, WidgetKit.isNotte(context), colori.tenue)
-        val ora = formattaOra(row.ora, ore24)
-        val icona = when {
-            row.fatto -> R.drawable.widget_spunta_fatta
-            row.isTodo -> R.drawable.widget_spunta_vuota
-            else -> R.drawable.widget_agenda_accent
-        }
-        vista.setImageViewResource(R.id.split_segno, icona)
-        vista.setInt(R.id.split_segno, "setColorFilter", tinta)
-        WidgetText.scrivi(context, vista, R.id.split_titolo, row.titolo, 15f * scalaTesto, WidgetText.SEMIBOLD,
-            colori.testo, larghezza - 17, altezzaTitolo)
-        if (ora.isNotEmpty()) {
-            WidgetText.scrivi(context, vista, R.id.split_orario, ora, 12.5f * scalaTesto, WidgetText.SEMIBOLD,
-                colori.tenue, larghezza - 17, altezzaOra)
-        }
-        WidgetKit.setVisibile(vista, R.id.split_orario, ora.isNotEmpty())
-        val descrizione = listOf(ora, row.titolo).filter { it.isNotBlank() }.joinToString(", ")
-        vista.setContentDescription(R.id.split_voce, if (row.isTodo) "Completa $descrizione" else descrizione)
-        val azione = if (row.isTodo) {
-            HomeWidgetBackgroundIntent.getBroadcast(context,
-                Uri.parse("planner://spunta?tipo=todo&id=${Uri.encode(row.id)}&giorno=$giorno"))
-        } else WidgetKit.apriElemento(context, row.tipo, row.id, giorno)
-        vista.setOnClickPendingIntent(R.id.split_voce, azione)
-        return vista
-    }
+    internal fun altezzaRiga(@Suppress("UNUSED_PARAMETER") scalaTesto: Float = 1f): Int = ROW_HEIGHT
 
     internal fun formattaOra(value: String, ore24: Boolean): String {
         if (ore24 || value.length != 5 || value[2] != ':') return value

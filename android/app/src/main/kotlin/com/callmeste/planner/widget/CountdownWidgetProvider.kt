@@ -63,8 +63,8 @@ internal object CountdownRenderer {
         val vista = RemoteViews(context.packageName, R.layout.widget_countdown)
         vista.setInt(R.id.countdown_radice, "setBackgroundColor", colori.sfondo)
         val (larghezza, altezza) = WidgetMeseNuovoRenderer.misura(context, appWidgetId, 150, 150)
-        val interno = larghezza - 24
-        val spazioHero = (altezza - 70).coerceAtLeast(1)
+        val interno = larghezza - 20
+        val spazioHero = (altezza - 64).coerceAtLeast(1)
         val selettore = WidgetKit.apriCountdown(context, appWidgetId)
         val scelto = countdownScelto(prefs, appWidgetId)
 
@@ -74,12 +74,12 @@ internal object CountdownRenderer {
             vista.setContentDescription(id, valore)
         }
 
-        testo(R.id.countdown_titolo, scelto?.titolo ?: "Countdown", 16f, colori.testo, 24)
+        testo(R.id.countdown_titolo, scelto?.titolo ?: "Countdown", 13.5f, colori.testo, 22)
         WidgetKit.setVisibile(vista, R.id.countdown_numero, scelto != null)
         WidgetKit.setVisibile(vista, R.id.countdown_piu, scelto == null)
         if (scelto == null) {
-            vista.setImageViewBitmap(R.id.countdown_piu, WidgetMeseNuovoRenderer.piu(context, 36, colori))
-            testo(R.id.countdown_sotto, "Scegli evento", 12.5f, colori.tenue, 22)
+            vista.setImageViewBitmap(R.id.countdown_piu, WidgetMeseNuovoRenderer.piu(context, 30, colori))
+            testo(R.id.countdown_sotto, "Scegli evento", 11.5f, colori.tenue, 20)
             vista.setOnClickPendingIntent(R.id.countdown_sotto, selettore)
             vista.setOnClickPendingIntent(R.id.countdown_radice, selettore)
             return vista
@@ -98,10 +98,10 @@ internal object CountdownRenderer {
             mancanti < 0 -> "il $etichetta"
             else -> etichetta
         }
-        val dimensione = if (mancanti > 1) minOf(60f, spazioHero * 0.86f, interno / (numero.length * 0.66f))
-            .coerceAtLeast(10f) else 22f
+        val dimensione = if (mancanti > 1) minOf(54f, spazioHero * 0.84f, interno / (numero.length * 0.66f))
+            .coerceAtLeast(10f) else 20f
         testo(R.id.countdown_numero, numero, dimensione, colori.accento, spazioHero)
-        testo(R.id.countdown_sotto, sotto, 12.5f, colori.tenue, 22)
+        testo(R.id.countdown_sotto, sotto, 11.5f, colori.tenue, 20)
 
         vista.setOnClickPendingIntent(R.id.countdown_radice, selettore)
         vista.setOnClickPendingIntent(

@@ -21,16 +21,16 @@ parente povero**.
 
   | Ruolo | sp | Peso |
   | --- | --- | --- |
-  | Numero hero del giorno | 60 | SemiBold |
+  | Numero hero del giorno (`4x2`/`4x4`) | 60 (fino a 54 su `2x2`) | SemiBold |
   | Nome del giorno (blocco hero) | 18 | Medium |
   | Sopratitolo mese (`OTTOBRE`) | 14.5, maiuscolo, +0.08 di spaziatura | SemiBold |
-  | Titolo del mese compatto (`Ottobre 2026`) | 18 | SemiBold |
-  | Numeri della griglia | 14 | Medium |
+  | Titolo del mese compatto (`Ottobre 2026`, `2x2`) | 13.5 | SemiBold |
+  | Numeri della griglia | 10.5–14 (scalati sulla cella con ≥ 2 dp di aria nel cerchio) | Medium |
   | Intestazione giorni (`lun`) | 10.5 | SemiBold |
-  | Titolo evento/To do | 15 | SemiBold |
-  | Orario | 12.5 | SemiBold |
-  | Etichetta sezione (`To do del giorno`) | 12.5 | SemiBold |
-  | Etichetta del giorno (`OGGI · MER 28 OTT`) | 12.5 | SemiBold |
+  | Titolo evento/To do (`4x4`/`4x3` · `4x2`/`2x2`) | 13.5 · 12–12.5 | SemiBold |
+  | Orario (`4x4`/`4x3` · `4x2`/`2x2`) | 11.5 · 10.5–11 | SemiBold |
+  | Etichetta sezione (`To do del giorno` · `To do`) | 12 · 11 | SemiBold |
+  | Etichetta del giorno (`OGGI · 28 OTT`) | 12–12.5 | SemiBold |
   | Conteggio sotto l'hero (`2 eventi`) | 11.5 | Medium |
   | `+N` / note | 10 | Medium |
 
@@ -142,10 +142,10 @@ parente povero**.
   stringerlo.
 - **Griglia a 6 righe fisse**, numeri 14 sp, giorni adiacenti attenuati. Un solo
   cerchio: il giorno scelto. Oggi, se non è scelto, resta normale.
-- **Titolo del mese compatto**: 18 sp, mese in accento e anno in colore testo.
-- **Lista**: righe 42 dp, titolo 15 sp, orario 12.5 sp, etichetta giorno 12.5,
-  `+` 26 dp. Area di altezza fissa: le proporzioni non cambiano con 0, 1 o
-  molti eventi.
+- **Titolo del mese compatto (`2x2`)**: 13.5 sp, mese in accento e anno in colore testo, con frecce 20 dp e griglia 6 righe proporzionata.
+- **Lista**: righe unificate su riga singola con Inter bitmap — `34 dp` (titolo 13.5 sp, orario 11.5 sp, testata 28 dp, `+` 22 dp) su `4x4`/`4x3` e `28 dp` (titolo 12 sp, orario 10.5 sp, testata 24 dp, `+` 20 dp) su `4x2`. Area di altezza fissa: le proporzioni non cambiano con 0, 1 o molti eventi.
+- **Cerchio del giorno selezionato**: raggio proporzionato alla cella (`min(w, h) * 0.48`) con testo scalato (`min(14, lato * 0.60)`, minimo `10.5 sp`) così le cifre doppie (`22`, `23`) restano sempre dentro il cerchio con aria.
+- **Nomi nel selettore Android**: tutti gli 8 widget usano il prefisso coerente `Acta · ...` (`Mese`, `Mese e agenda`, `Mese + giorno`, `Agenda`, `To do di oggi`, `Eventi di oggi`, `Mese compatto`, `Giorno`).
 - **Allineamento elenco**: eventi e To do partono in alto. Quando una voce
   sparisce, le altre risalgono senza cambiare la posizione della testata.
 - **Niente collection per eventi e To do**: il launcher ColorOS riusa le bitmap

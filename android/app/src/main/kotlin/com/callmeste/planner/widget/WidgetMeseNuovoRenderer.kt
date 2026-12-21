@@ -70,7 +70,7 @@ object WidgetMeseNuovoRenderer {
         val vista = RemoteViews(context.packageName, R.layout.widget_mese_compatto_bitmap)
         val colori = WidgetKit.colori(context, prefs)
         val (larghezza, altezza) = misura(context, id, 150, 150)
-        val interno = (larghezza - 24).coerceAtLeast(1)
+        val interno = (larghezza - 20).coerceAtLeast(1)
         val annoMese = WidgetMeseStato.vista(prefs, id)
         val giorno = WidgetMeseStato.scelto(prefs, id)
         val mese = WidgetPayload.leggiMese(prefs, annoMese)
@@ -79,22 +79,22 @@ object WidgetMeseNuovoRenderer {
         val etichetta = WidgetPayload.etichettaMese(annoMese).replaceFirstChar { it.titlecase() }
         val titolo = if (interno < 175) etichetta.substringBefore(' ').take(3) else etichetta
         vista.setInt(R.id.mese_radice, "setBackgroundColor", colori.sfondo)
-        WidgetText.scrivi(context, vista, R.id.mese_titolo, titolo, 18f, WidgetText.SEMIBOLD,
-            colori.accento, interno - 72, 26, Paint.Align.CENTER)
+        WidgetText.scrivi(context, vista, R.id.mese_titolo, titolo, 13.5f, WidgetText.SEMIBOLD,
+            colori.accento, (interno - 50).coerceAtLeast(1), 22, Paint.Align.CENTER)
         vista.setContentDescription(R.id.mese_titolo, etichetta)
         vista.setOnClickPendingIntent(R.id.mese_titolo, WidgetKit.apriGiorno(context, giorno))
-        vista.setImageViewBitmap(R.id.mese_indietro, freccia(context, true, 22, colori.tenue))
-        vista.setImageViewBitmap(R.id.mese_avanti, freccia(context, false, 22, colori.tenue))
+        vista.setImageViewBitmap(R.id.mese_indietro, freccia(context, true, 20, colori.tenue))
+        vista.setImageViewBitmap(R.id.mese_avanti, freccia(context, false, 20, colori.tenue))
         collegaFrecce(context, vista, R.id.mese_indietro, R.id.mese_avanti, id, annoMese, disponibili, variante)
         vista.setImageViewBitmap(R.id.mese_compatto_settimana,
-            testataSettimana(context, interno, 14, interno / 7, 7, colori.tenue, iniziali = true))
-        val riga = ((altezza - 24 - 50) / WidgetVerticalSpace.SETTIMANE).coerceAtLeast(1)
+            testataSettimana(context, interno, 12, interno / 7, 7, colori.tenue, iniziali = true))
+        val riga = ((altezza - 20 - 39) / WidgetVerticalSpace.SETTIMANE).coerceAtLeast(1)
         val pieno = griglia(context, prefs, vista, id, variante, mese, giorno, interno / 7, riga,
             colori, disponibili, celleProporzionate = true)
         WidgetKit.setVisibile(vista, R.id.mese_nota, !pieno)
         if (!pieno) {
-            WidgetText.scrivi(context, vista, R.id.mese_nota, "Apri Acta", 13.5f, WidgetText.MEDIO,
-                colori.tenue, interno, 36, Paint.Align.CENTER)
+            WidgetText.scrivi(context, vista, R.id.mese_nota, "Apri Acta", 12.5f, WidgetText.MEDIO,
+                colori.tenue, interno, 28, Paint.Align.CENTER)
             vista.setContentDescription(R.id.mese_nota, "Apri Acta")
             vista.setOnClickPendingIntent(R.id.mese_nota, WidgetKit.apriGiorno(context, giorno))
         }
@@ -202,8 +202,8 @@ object WidgetMeseNuovoRenderer {
         val altezzaTestata = 143
         val riga = (altezzaTestata - 22 - 12 - 1) / 6
         val areaSottoTestata = altezza - 2 * PAD_4X4 - altezzaTestata - 7
-        val compatto = areaSottoTestata < 34 + 36 + 42
-        val areaRighe = areaSottoTestata - if (compatto) 0 else 34
+        val compatto = areaSottoTestata < 28 + 28 + 34
+        val areaRighe = areaSottoTestata - if (compatto) 0 else 28
         val cella = destra / 7
         WidgetKit.setVisibile(vista, R.id.mese_testata_giorno, !compatto)
         WidgetKit.setVisibile(vista, R.id.mese_eyebrow, !compatto)
@@ -282,12 +282,12 @@ object WidgetMeseNuovoRenderer {
             context, vista, R.id.mese_giorno_titolo,
             etichettaGiorno(scelto, oggi),
             sp = 12.5f, peso = WidgetText.SEMIBOLD, colore = colori.accento,
-            larghezzaDp = contenuto - 34, altezzaDp = 34, spaziatura = 0.06f,
+            larghezzaDp = contenuto - 30, altezzaDp = 28, spaziatura = 0.05f,
         )
-        vista.setImageViewBitmap(R.id.mese_nuovo, piu(context, 26, colori))
+        vista.setImageViewBitmap(R.id.mese_nuovo, piu(context, 22, colori))
         vista.setOnClickPendingIntent(R.id.mese_nuovo, WidgetKit.nuovoEvento(context, scelto))
         if (compatto) {
-            vista.setImageViewBitmap(R.id.mese_nuovo_compatto, piu(context, 26, colori))
+            vista.setImageViewBitmap(R.id.mese_nuovo_compatto, piu(context, 22, colori))
             vista.setOnClickPendingIntent(R.id.mese_nuovo_compatto, WidgetKit.nuovoEvento(context, scelto))
         }
         vista.setOnClickPendingIntent(R.id.mese_giorno_titolo, WidgetKit.apriGiorno(context, scelto))
@@ -319,8 +319,8 @@ object WidgetMeseNuovoRenderer {
         val aperto = WidgetKit.todoAperto(prefs, id)
         val barraInAlto = mode == TodoMode.COMPATTI
         val mostraTodo = barraInAlto && aperto && todoRighe.isNotEmpty()
-        val altezzaBarra = 34
-        val capacita = WidgetVerticalSpace.righe(areaRighe - if (barraInAlto) altezzaBarra else 0, 42, 3)
+        val altezzaBarra = 28
+        val capacita = WidgetVerticalSpace.righe(areaRighe - if (barraInAlto) altezzaBarra else 0, 34, 4)
         val eventiRighe = completo?.righe?.filter { !it.isTodo }.orEmpty()
         vista.removeAllViews(R.id.mese_eventi)
         if (eventiRighe.isEmpty()) {
@@ -332,7 +332,7 @@ object WidgetMeseNuovoRenderer {
                     vista.addView(
                         R.id.mese_eventi,
                         rigaVuoto(
-                            context, "Apri Planner per questo giorno", scelto,
+                            context, "Apri Acta per questo giorno", scelto,
                             contenuto, colori,
                         ),
                     )
@@ -430,21 +430,36 @@ object WidgetMeseNuovoRenderer {
         colori: WidgetKit.Colori,
         indice: Int,
         id: Int,
+        compatto: Boolean = false,
+        oraTesto: String = riga.ora,
     ): RemoteViews {
-        val vista = RemoteViews(context.packageName, R.layout.widget_mese_voce2)
-        val bitmap = bitmapRiga(context, larghezzaDp) { canvas, densita, larghezza, altezza ->
-            barra(canvas, densita, WidgetKit.coloreRiga(riga, WidgetKit.isNotte(context), colori.tenue))
-            val partenza = WidgetText.px(context, 24)
-            if (riga.ora.isNotBlank()) {
+        val layout = if (compatto) R.layout.widget_mese_voce_compatta else R.layout.widget_mese_voce2
+        val altezzaDp = if (compatto) 28 else 34
+        val spTitolo = if (compatto) 12f else 13.5f
+        val spOra = if (compatto) 10.5f else 11.5f
+        val vista = RemoteViews(context.packageName, layout)
+        val bitmap = bitmapRiga(context, larghezzaDp, altezzaDp) { canvas, densita, larghezza, altezza ->
+            barra(canvas, densita, WidgetKit.coloreRiga(riga, WidgetKit.isNotte(context), colori.tenue), compatto)
+            val partenza = WidgetText.px(context, if (compatto) 8 else 12)
+            val oraLunga = oraTesto.length > 5
+            val larghezzaOra = WidgetText.px(
+                context,
+                if (compatto) (if (oraLunga) 44 else 30) else (if (oraLunga) 54 else 38),
+            )
+            if (oraTesto.isNotBlank()) {
                 testoRiga(
-                    context, canvas, riga.ora, 12.5f, WidgetText.SEMIBOLD, colori.testo,
-                    partenza, WidgetText.px(context, 48), altezza,
+                    context, canvas, oraTesto, spOra, WidgetText.MEDIO, colori.tenue,
+                    partenza, larghezzaOra, altezza,
                 )
             }
-            val x = if (riga.ora.isNotBlank()) partenza + WidgetText.px(context, 54) else partenza
+            val x = if (oraTesto.isNotBlank()) {
+                partenza + larghezzaOra + WidgetText.px(context, if (compatto) 4 else 6)
+            } else {
+                partenza
+            }
             testoRiga(
-                context, canvas, riga.titolo, 15f, WidgetText.SEMIBOLD, colori.testo,
-                x, larghezza - x - WidgetText.px(context, 4), altezza,
+                context, canvas, riga.titolo, spTitolo, WidgetText.SEMIBOLD, colori.testo,
+                x, larghezza - x - WidgetText.px(context, 2), altezza,
             )
         }
         vista.setImageViewBitmap(R.id.voce2_immagine, bitmap)
@@ -463,24 +478,36 @@ object WidgetMeseNuovoRenderer {
         giorno: String,
         larghezzaDp: Int,
         colori: WidgetKit.Colori,
+        compatto: Boolean = false,
+        oraTesto: String = riga.ora,
     ): RemoteViews {
-        val vista = RemoteViews(context.packageName, R.layout.widget_mese_voce2)
-        val bitmap = bitmapRiga(context, larghezzaDp) { canvas, densita, larghezza, altezza ->
+        val layout = if (compatto) R.layout.widget_mese_voce_compatta else R.layout.widget_mese_voce2
+        val altezzaDp = if (compatto) 28 else 34
+        val spTitolo = if (compatto) 12f else 13.5f
+        val spOra = if (compatto) 10.5f else 11.5f
+        val vista = RemoteViews(context.packageName, layout)
+        val bitmap = bitmapRiga(context, larghezzaDp, altezzaDp) { canvas, densita, larghezza, altezza ->
             spuntaRiga(
                 canvas, densita,
                 WidgetKit.coloreRiga(riga, WidgetKit.isNotte(context), colori.tenue),
-                riga.fatto, altezza,
+                riga.fatto, altezza, compatto,
             )
-            val partenza = WidgetText.px(context, 24)
+            val partenza = WidgetText.px(context, if (compatto) 17 else 22)
+            val oraLunga = oraTesto.length > 5
+            val wOra = WidgetText.px(
+                context,
+                if (compatto) (if (oraLunga) 44 else 30) else (if (oraLunga) 54 else 38),
+            )
+            val spazioOra = if (oraTesto.isNotBlank()) wOra + WidgetText.px(context, 4) else 0
             testoRiga(
-                context, canvas, riga.titolo, 15f, WidgetText.SEMIBOLD,
+                context, canvas, riga.titolo, spTitolo, WidgetText.SEMIBOLD,
                 if (riga.fatto) colori.tenue else colori.testo,
-                partenza, larghezza - partenza - WidgetText.px(context, 58), altezza,
+                partenza, larghezza - partenza - spazioOra - WidgetText.px(context, 2), altezza,
             )
-            if (riga.ora.isNotBlank()) {
+            if (oraTesto.isNotBlank()) {
                 testoRiga(
-                    context, canvas, riga.ora, 12.5f, WidgetText.SEMIBOLD, colori.tenue,
-                    larghezza - WidgetText.px(context, 56), WidgetText.px(context, 48), altezza,
+                    context, canvas, oraTesto, spOra, WidgetText.MEDIO, colori.tenue,
+                    larghezza - wOra - WidgetText.px(context, 2), wOra, altezza,
                     align = Paint.Align.RIGHT,
                 )
             }
@@ -508,17 +535,22 @@ object WidgetMeseNuovoRenderer {
         giorno: String,
         larghezzaDp: Int,
         colori: WidgetKit.Colori,
+        compatto: Boolean = false,
     ): RemoteViews {
-        val vista = RemoteViews(context.packageName, R.layout.widget_mese_voce2)
+        val layout = if (compatto) R.layout.widget_mese_voce_compatta else R.layout.widget_mese_voce2
+        val altezzaDp = if (compatto) 28 else 34
+        val spTitolo = if (compatto) 12f else 13.5f
+        val vista = RemoteViews(context.packageName, layout)
         val tinta = WidgetKit.coloreInt(
             if (WidgetKit.isNotte(context)) coloreScuro else colore,
             colori.tenue,
         )
-        val bitmap = bitmapRiga(context, larghezzaDp) { canvas, densita, larghezza, altezza ->
-            barra(canvas, densita, tinta)
+        val bitmap = bitmapRiga(context, larghezzaDp, altezzaDp) { canvas, densita, larghezza, altezza ->
+            barra(canvas, densita, tinta, compatto)
+            val partenza = WidgetText.px(context, if (compatto) 10 else 16)
             testoRiga(
-                context, canvas, titolo, 15f, WidgetText.SEMIBOLD, colori.testo,
-                WidgetText.px(context, 24), larghezza - WidgetText.px(context, 28), altezza,
+                context, canvas, titolo, spTitolo, WidgetText.SEMIBOLD, colori.testo,
+                partenza, larghezza - partenza - WidgetText.px(context, 4), altezza,
             )
         }
         vista.setImageViewBitmap(R.id.voce2_immagine, bitmap)
@@ -536,11 +568,14 @@ object WidgetMeseNuovoRenderer {
         giorno: String,
         larghezzaDp: Int,
         colori: WidgetKit.Colori,
+        compatto: Boolean = false,
     ): RemoteViews {
-        val vista = RemoteViews(context.packageName, R.layout.widget_mese_voce2)
-        val bitmap = bitmapRiga(context, larghezzaDp) { canvas, _, larghezza, altezza ->
+        val layout = if (compatto) R.layout.widget_mese_voce_compatta else R.layout.widget_mese_voce2
+        val altezzaDp = if (compatto) 28 else 34
+        val vista = RemoteViews(context.packageName, layout)
+        val bitmap = bitmapRiga(context, larghezzaDp, altezzaDp) { canvas, _, larghezza, altezza ->
             testoRiga(
-                context, canvas, testo, 13.5f, WidgetText.MEDIO, colori.tenue,
+                context, canvas, testo, if (compatto) 11.5f else 12.5f, WidgetText.MEDIO, colori.tenue,
                 0, larghezza, altezza,
             )
         }
@@ -556,11 +591,12 @@ object WidgetMeseNuovoRenderer {
     private fun bitmapRiga(
         context: Context,
         larghezzaDp: Int,
+        altezzaDp: Int = 34,
         disegna: (Canvas, Float, Int, Int) -> Unit,
     ): Bitmap {
         val bitmap = Bitmap.createBitmap(
             WidgetText.px(context, larghezzaDp).coerceAtLeast(1),
-            WidgetText.px(context, 42).coerceAtLeast(1),
+            WidgetText.px(context, altezzaDp).coerceAtLeast(1),
             Bitmap.Config.ARGB_8888,
         )
         val canvas = Canvas(bitmap)
@@ -568,10 +604,11 @@ object WidgetMeseNuovoRenderer {
         return bitmap
     }
 
-    private fun barra(canvas: Canvas, densita: Float, colore: Int) {
+    private fun barra(canvas: Canvas, densita: Float, colore: Int, compatto: Boolean = false) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colore }
+        val mezzo = (if (compatto) 8f else 9.5f) * densita
         canvas.drawRoundRect(
-            RectF(0f, canvas.height / 2f - 11 * densita, 3 * densita, canvas.height / 2f + 11 * densita),
+            RectF(0f, canvas.height / 2f - mezzo, 2.5f * densita, canvas.height / 2f + mezzo),
             densita, densita, paint,
         )
     }
@@ -582,13 +619,14 @@ object WidgetMeseNuovoRenderer {
         colore: Int,
         fatto: Boolean,
         altezza: Int,
+        compatto: Boolean = false,
     ) {
-        val centro = 8 * densita
-        val raggio = 6 * densita
+        val raggio = (if (compatto) 5f else 5.5f) * densita
+        val centro = raggio + 1.5f * densita
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = colore
             style = Paint.Style.STROKE
-            strokeWidth = densita * 1.6f
+            strokeWidth = densita * 1.5f
         }
         canvas.drawCircle(centro, altezza / 2f, raggio, paint)
         if (fatto) {
@@ -684,7 +722,7 @@ object WidgetMeseNuovoRenderer {
 
         val titolo = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = WidgetText.typeface(context, WidgetText.SEMIBOLD)
-            textSize = (if (altezzaDp <= 30) 11.5f else 12.5f) * densita
+            textSize = (if (altezzaDp <= 25) 11f else 12f) * densita
             color = if (quanti > 0) colori.testo else colori.tenue
         }
         val mostraTesto = azione != null && mostraTestoAzione && larghezzaDp >= 210
@@ -844,7 +882,7 @@ object WidgetMeseNuovoRenderer {
 
         if (selezionato) {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colori.accento }
-            val raggio = (minOf(bitmap.width, bitmap.height) * 0.44f)
+            val raggio = (minOf(bitmap.width, bitmap.height) * 0.48f)
             canvas.drawCircle(bitmap.width / 2f, bitmap.height / 2f, raggio, paint)
         } else if (variante == WidgetMeseRenderer.Variante.MESE_4X4 && giorno.eventi > 0) {
             // La densità è lo stesso accento con più alpha: si legge quanto è
@@ -872,12 +910,14 @@ object WidgetMeseNuovoRenderer {
             giorno.fuoriMese -> accentoConAlpha(colori.tenue, 0x66)
             else -> colori.testo
         }
+        val latoCellaDp = minOf(larghezzaDp, altezzaDp)
+        val spNumero = minOf(NUMERO_GRIGLIA, latoCellaDp * 0.60f).coerceAtLeast(10.5f)
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = WidgetText.typeface(
                 context,
                 if (selezionato) WidgetText.SEMIBOLD else WidgetText.MEDIO,
             )
-            textSize = NUMERO_GRIGLIA * densita
+            textSize = spNumero * densita
             this.color = colore
             textAlign = Paint.Align.CENTER
         }

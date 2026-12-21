@@ -4,30 +4,30 @@
   le legge il selettore del launcher prima che l'app abbia scritto un pacchetto.
 -->
 <resources>
-    <string name="widget_oggi_nome">Planner · Agenda</string>
+    <string name="widget_oggi_nome">Acta · Agenda</string>
     <string name="widget_oggi_descrizione">La settimana, il giorno scelto, eventi e To do</string>
-    <string name="widget_todo_nome">Planner · To do di oggi</string>
+    <string name="widget_todo_nome">Acta · To do di oggi</string>
     <string name="widget_todo_descrizione">I To do di oggi, da spuntare anche a app chiusa</string>
-    <string name="widget_mese_grande_nome">Planner · Mese + giorno</string>
+    <string name="widget_mese_grande_nome">Acta · Mese + giorno</string>
     <string name="widget_mese_agenda_nome">Acta · Mese e agenda</string>
     <string name="widget_mese_grande_descrizione">Il mese con gli eventi e i To do del giorno scelto</string>
-    <string name="widget_mese_compatto_nome">Planner · Mese compatto</string>
+    <string name="widget_mese_compatto_nome">Acta · Mese compatto</string>
     <string name="widget_mese_compatto_descrizione">Solo la griglia del mese, in 2x2</string>
-    <string name="widget_eventi_nome">Planner · Eventi di oggi</string>
+    <string name="widget_eventi_nome">Acta · Eventi di oggi</string>
     <string name="widget_eventi_descrizione">Gli eventi di oggi, con lista scorribile e To do opzionali</string>
-    <string name="widget_countdown_nome">Planner · Countdown</string>
+    <string name="widget_countdown_nome">Acta · Countdown</string>
     <string name="widget_countdown_descrizione">Quanti giorni mancano all\'evento scelto</string>
-    <string name="widget_config_titolo">Planner widget</string>
-    <string name="widget_mese_nome">Planner · Mese</string>
+    <string name="widget_config_titolo">Widget Acta</string>
+    <string name="widget_mese_nome">Acta · Mese</string>
     <string name="widget_mese_descrizione">Il mese intero, solo calendario</string>
-    <string name="widget_prossimo_nome">Planner · Prossimo</string>
+    <string name="widget_prossimo_nome">Acta · Prossimo</string>
     <string name="widget_prossimo_descrizione">Il prossimo evento o To do, con data e ora</string>
 
     <string name="widget_mese_precedente">Mese precedente</string>
     <string name="widget_mese_successivo">Mese successivo</string>
 
-    <string name="widget_titolo">Planner</string>
-    <string name="widget_aggiorna">Apri il Planner per aggiornare.</string>
+    <string name="widget_titolo">Acta</string>
+    <string name="widget_aggiorna">Apri Acta per aggiornare.</string>
     <string name="widget_altri">+%1$d altri</string>
     <string name="widget_conteggi">%1$s · %2$d To do</string>
     <string name="widget_conteggi_compatti">+%1$d altri · %2$d eventi · %3$d To do</string>

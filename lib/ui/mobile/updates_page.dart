@@ -164,6 +164,7 @@ class _ReleaseNotes extends StatelessWidget {
   final List<String> notes;
 
   static const installed = [
+    'Restyling completo e proporzionato di tutti gli 8 widget Android: gerarchia Inter unificata su riga singola (niente date o eventi giganti nel 4×2 Mese e agenda), più impegni visibili con meno spazio sprecato, cerchio di selezione centrato con più aria attorno alle cifre e nomi coerenti «Acta · ...».',
     'Widget omogenei (4×4, 4×3, 4×2 e 2×2): in modalità Compatta la barra dei To do del giorno sta fissa in alto con pull-down e contatore (anche 0), e chiusa mostra solo gli eventi.',
     'Nuova impostazione dedicata «To do nei widget» in Impostazioni → Organizzazione (Compatta, Pieni o Nascosta) che aggiorna tutti i widget insieme.',
     'Trasferisci tutto su un nuovo telefono con un codice monouso a 9 cifre (Quick Share, Bluetooth o cavo) e proteggi copie esportate e archivio Google Drive con una password di backup.',

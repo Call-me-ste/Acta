@@ -57,18 +57,18 @@ object AgendaWidgetRenderer {
         WidgetText.scrivi(
             context, vista, R.id.agenda_titolo, etichetta(scelto, oggi),
             sp = 12.5f, peso = WidgetText.SEMIBOLD, colore = colori.accento,
-            larghezzaDp = contenuto - 86, altezzaDp = 34, spaziatura = 0.06f,
+            larghezzaDp = contenuto - 80, altezzaDp = 28, spaziatura = 0.05f,
         )
         vista.setOnClickPendingIntent(R.id.agenda_titolo, WidgetKit.apriGiorno(context, scelto))
         vista.setImageViewBitmap(
             R.id.agenda_indietro,
-            WidgetMeseNuovoRenderer.freccia(context, true, 28, colori.tenue),
+            WidgetMeseNuovoRenderer.freccia(context, true, 24, colori.tenue),
         )
         vista.setImageViewBitmap(
             R.id.agenda_avanti,
-            WidgetMeseNuovoRenderer.freccia(context, false, 28, colori.tenue),
+            WidgetMeseNuovoRenderer.freccia(context, false, 24, colori.tenue),
         )
-        vista.setImageViewBitmap(R.id.agenda_nuovo, WidgetMeseNuovoRenderer.piu(context, 26, colori))
+        vista.setImageViewBitmap(R.id.agenda_nuovo, WidgetMeseNuovoRenderer.piu(context, 22, colori))
         vista.setOnClickPendingIntent(R.id.agenda_nuovo, WidgetKit.nuovoEvento(context, scelto))
         vista.setOnClickPendingIntent(
             R.id.agenda_indietro,
@@ -97,8 +97,8 @@ object AgendaWidgetRenderer {
         val aperto = WidgetKit.todoAperto(prefs, id)
         val conBarra = mode == TodoMode.COMPATTI
         val mostraTodo = conBarra && aperto && todoRighe.isNotEmpty()
-        val areaRighe = altezza - 2 * PAD - 34 - CELLA_ALTEZZA - 7
-        val capacita = WidgetVerticalSpace.righe(areaRighe - if (conBarra) 34 else 0, 42, 3)
+        val areaRighe = altezza - 2 * PAD - 28 - CELLA_ALTEZZA - 7
+        val capacita = WidgetVerticalSpace.righe(areaRighe - if (conBarra) 28 else 0, 34, 6)
         vista.removeAllViews(R.id.agenda_eventi)
         if (eventiRighe.isEmpty()) {
             if (completo == null) {
@@ -109,7 +109,7 @@ object AgendaWidgetRenderer {
                     vista.addView(
                         R.id.agenda_eventi,
                         WidgetMeseNuovoRenderer.rigaVuoto(
-                            context, "Apri Planner per questo giorno", scelto,
+                            context, "Apri Acta per questo giorno", scelto,
                             contenuto, colori,
                         ),
                     )
@@ -156,7 +156,7 @@ object AgendaWidgetRenderer {
                 WidgetMeseNuovoRenderer.barraTodo(
                     context, contenuto, todoRighe.size, azione, aperto,
                     colori, WidgetKit.bordo(context, prefs),
-                    altezzaDp = 34,
+                    altezzaDp = 28,
                 ),
             )
             vista.setContentDescription(
@@ -230,8 +230,8 @@ object AgendaWidgetRenderer {
         val densita = WidgetText.densita(context)
         val selezionato = data == scelto
         val centroX = bitmap.width / 2f
-        val centroY = bitmap.height * 0.62f
-        val raggio = minOf(bitmap.width.toFloat(), bitmap.height * 0.46f) * 0.42f
+        val centroY = bitmap.height * 0.65f
+        val raggio = minOf(bitmap.width * 0.42f, bitmap.height * 0.30f)
 
         if (selezionato) {
             canvas.drawCircle(
@@ -252,7 +252,7 @@ object AgendaWidgetRenderer {
         canvas.drawText(
             WidgetKit.etichettaGiornoBreve(data).uppercase(Locale.ITALIAN),
             centroX,
-            bitmap.height * 0.22f,
+            bitmap.height * 0.23f,
             nome,
         )
 
@@ -261,7 +261,7 @@ object AgendaWidgetRenderer {
                 context,
                 if (selezionato) WidgetText.SEMIBOLD else WidgetText.MEDIO,
             )
-            textSize = 15f * densita
+            textSize = 13.5f * densita
             color = when {
                 selezionato -> scuroSu(colori.accento)
                 data == oggi -> colori.accento

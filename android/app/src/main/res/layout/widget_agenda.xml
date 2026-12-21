@@ -12,7 +12,7 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="34dp"
+        android:layout_height="28dp"
         android:baselineAligned="false"
         android:gravity="center_vertical"
         android:orientation="horizontal">
@@ -20,32 +20,32 @@
         <ImageView
             android:id="@+id/agenda_titolo"
             android:layout_width="0dp"
-            android:layout_height="34dp"
+            android:layout_height="28dp"
             android:layout_weight="1"
             android:importantForAccessibility="no"
             android:scaleType="fitXY" />
 
         <ImageView
             android:id="@+id/agenda_indietro"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:contentDescription="@string/widget_mese_precedente"
-            android:scaleType="fitXY" />
+            android:scaleType="centerInside" />
 
         <ImageView
             android:id="@+id/agenda_avanti"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:contentDescription="@string/widget_mese_successivo"
-            android:scaleType="fitXY" />
+            android:scaleType="centerInside" />
 
         <ImageView
             android:id="@+id/agenda_nuovo"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:layout_marginStart="2dp"
             android:contentDescription="@string/widget_aggiungi_evento"
-            android:scaleType="fitXY" />
+            android:scaleType="centerInside" />
     </LinearLayout>
 
     <LinearLayout
@@ -72,7 +72,7 @@
         <ImageView
             android:id="@+id/agenda_todo_barra"
             android:layout_width="match_parent"
-            android:layout_height="34dp"
+            android:layout_height="28dp"
             android:importantForAccessibility="no"
             android:scaleType="fitXY"
             android:visibility="gone" />

@@ -46,17 +46,15 @@ class WidgetMeseTest {
 
     @Test
     fun `l agenda usa il fondo solo per le righe complete o per gli altri impegni`() {
-        assertEquals(2, WidgetMeseAgenda.capacita(136, 38, 2, 2))
-        assertEquals(1, WidgetMeseAgenda.capacita(136, 38, 3, 3))
-        assertEquals(3, WidgetMeseAgenda.capacita(174, 38, 3, 3))
-        assertEquals(2, WidgetMeseAgenda.capacita(174, 38, 50, 50))
-        assertEquals(0, WidgetMeseAgenda.capacita(95, 42, 3, 3))
-        assertEquals(38, WidgetMeseAgenda.altezzaRiga(0.85f))
-        val testoGrande = WidgetMeseAgenda.altezzaRiga(2f)
-        assertEquals(51, testoGrande)
-        assertEquals(1, WidgetMeseAgenda.capacita(174, testoGrande, 3, 3))
-        assertEquals(3, WidgetMeseAgenda.capacita(220, testoGrande, 3, 3))
-        assertEquals(1, WidgetMeseAgenda.capacita(190, 42, 5, 1))
+        assertEquals(28, WidgetMeseAgenda.altezzaRiga(0.85f))
+        assertEquals(28, WidgetMeseAgenda.altezzaRiga(2f))
+        assertEquals(3, WidgetMeseAgenda.capacita(130, 28, 3, 3))
+        assertEquals(2, WidgetMeseAgenda.capacita(130, 28, 4, 4))
+        assertEquals(3, WidgetMeseAgenda.capacita(154, 28, 5, 5))
+        assertEquals(4, WidgetMeseAgenda.capacita(180, 28, 4, 4))
+        assertEquals(4, WidgetMeseAgenda.capacita(220, 28, 10, 10))
+        assertEquals(0, WidgetMeseAgenda.capacita(68, 28, 3, 3))
+        assertEquals(1, WidgetMeseAgenda.capacita(154, 28, 5, 1))
     }
 
     @Test

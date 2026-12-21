@@ -138,8 +138,15 @@ object WidgetRenderer {
             val eOggi = data == oggi
             testo(context, cella, R.id.giorno_nome, nomeGiorno(data), 10.5f,
                 if (selezionato) colori.accento else colori.tenue, larghezza, 14, Paint.Align.CENTER)
-            testo(context, cella, R.id.giorno_numero, numero(data), 14f,
-                if (selezionato || eOggi) colori.accento else colori.testo, 30, 30, Paint.Align.CENTER)
+            testo(context, cella, R.id.giorno_numero, numero(data), 13.5f,
+                when {
+                    selezionato -> if ((0.299 * android.graphics.Color.red(colori.accento) +
+                        0.587 * android.graphics.Color.green(colori.accento) +
+                        0.114 * android.graphics.Color.blue(colori.accento)) / 255.0 > 0.6)
+                        android.graphics.Color.rgb(17, 24, 28) else android.graphics.Color.WHITE
+                    eOggi -> colori.accento
+                    else -> colori.testo
+                }, 30, 30, Paint.Align.CENTER)
             cella.setViewVisibility(
                 R.id.giorno_cerchio,
                 if (selezionato) View.VISIBLE else View.INVISIBLE,
@@ -148,16 +155,10 @@ object WidgetRenderer {
                 cella.setInt(
                     R.id.giorno_cerchio,
                     "setColorFilter",
-                    accentoConAlpha(colori.accento, 0x45),
+                    colori.accento,
                 )
             }
-            cella.setViewVisibility(
-                R.id.giorno_oggi,
-                if (eOggi && !selezionato) View.VISIBLE else View.INVISIBLE,
-            )
-            if (eOggi) {
-                cella.setInt(R.id.giorno_oggi, "setColorFilter", colori.accento)
-            }
+            cella.setViewVisibility(R.id.giorno_oggi, View.INVISIBLE)
             cella.setContentDescription(
                 R.id.giorno_radice,
                 "${nomeGiorno(data)} ${numero(data)}" +
@@ -284,7 +285,7 @@ object WidgetRenderer {
     }
 
     private fun etichettaLunga(data: String, oggi: String): String =
-        "${WidgetKit.etichettaData(data, oggi)} Â· ${WidgetKit.etichettaGiorno(data)}"
+        "${WidgetKit.etichettaData(data, oggi)} · ${WidgetKit.etichettaGiorno(data)}"
 
     private fun nomeGiorno(data: String): String = try {
         val forma = SimpleDateFormat("yyyy-MM-dd", Locale.ITALY)
