@@ -164,6 +164,7 @@ class _ReleaseNotes extends StatelessWidget {
   final List<String> notes;
 
   static const installed = [
+    'Sincronizzazione Google Drive: se l’archivio locale era legato a un altro account Google, ora vedi chiaramente quale account era associato e puoi cambiare account in 1 click oppure associare tutti i dati locali al nuovo account (con copia di sicurezza automatica).',
     'Restyling completo e proporzionato di tutti gli 8 widget Android: gerarchia Inter unificata su riga singola (niente date o eventi giganti nel 4×2 Mese e agenda), più impegni visibili con meno spazio sprecato, cerchio di selezione centrato con più aria attorno alle cifre e nomi coerenti «Acta · ...».',
     'Widget omogenei (4×4, 4×3, 4×2 e 2×2): in modalità Compatta la barra dei To do del giorno sta fissa in alto con pull-down e contatore (anche 0), e chiusa mostra solo gli eventi.',
     'Nuova impostazione dedicata «To do nei widget» in Impostazioni → Organizzazione (Compatta, Pieni o Nascosta) che aggiorna tutti i widget insieme.',

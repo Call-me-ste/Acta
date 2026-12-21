@@ -236,9 +236,44 @@ void main() {
   test('an existing sync receipt identifies the account after upgrading', () {
     first.meta.set('sync_receipt:account@example.com', '2026-05-01T09:00:00,1');
     final writer = SyncService(first);
+    expect(writer.archiveOwnerAccount, 'account@example.com');
     expect(() => writer.useGateway(vault, accountKey: 'other@example.com'),
         throwsA(isA<ArchiveAccountMismatch>()));
-    writer.useGateway(vault, accountKey: 'account@example.com');
+    writer.useGateway(vault, accountKey: 'Account@Example.com');
     expect(writer.isConfigured, isTrue);
+  });
+
+  test('switching archive account keeps local records and syncs to new Drive',
+      () async {
+    final events = EventProvider(first);
+    await events.addEvent(title: 'Resta sul telefono', start: day, end: day);
+    final oldWriter = connect(first);
+    await oldWriter.fullSync();
+    expect(oldWriter.archiveOwnerAccount, 'account@example.com');
+
+    final newVault = EncryptedSyncGateway(
+      FolderSyncGateway(temp.uri.resolve('cloud-new/').toFilePath()),
+      key,
+    );
+    await newVault.requireCompatibleArchive(SyncManifest.filePath);
+
+    expect(
+      () => oldWriter.useGateway(newVault, accountKey: 'nuovo@example.com'),
+      throwsA(isA<ArchiveAccountMismatch>()),
+    );
+
+    oldWriter.resetArchiveBindingForAccountSwitch();
+    expect(oldWriter.hasArchiveBinding, isFalse);
+    expect(oldWriter.archiveOwnerAccount, isNull);
+    expect(first.getEvents(), hasLength(1));
+
+    oldWriter.useGateway(newVault, accountKey: 'nuovo@example.com');
+    await oldWriter.fullSync();
+    expect(oldWriter.archiveOwnerAccount, 'nuovo@example.com');
+
+    final reader = SyncService(second)
+      ..useGateway(newVault, accountKey: 'nuovo@example.com');
+    expect(await reader.fullSync(), 1);
+    expect(second.getEvents().single['title'], 'Resta sul telefono');
   });
 }

@@ -2,12 +2,13 @@ part of 'sync_service.dart';
 
 extension _SyncPendingRecords on SyncService {
   void _bindGateway(SyncGateway? gateway, String? accountKey) {
-    if (gateway is EncryptedSyncGateway && accountKey != null) {
-      checkArchiveAccount(accountKey);
-      if (_db.meta.get(_ownerKey) == null) _db.meta.set(_ownerKey, accountKey);
+    final normalized = accountKey == null ? null : _normalizeAccount(accountKey);
+    if (gateway is EncryptedSyncGateway && normalized != null) {
+      checkArchiveAccount(normalized);
+      if (_db.meta.get(_ownerKey) == null) _db.meta.set(_ownerKey, normalized);
     }
     _gateway = gateway;
-    final key = accountKey == null ? null : 'sync_receipt:$accountKey';
+    final key = normalized == null ? null : 'sync_receipt:$normalized';
     if (key == _receiptKey && gateway != null) return;
     _receiptKey = key;
     _lastError = null;

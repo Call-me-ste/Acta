@@ -9,6 +9,7 @@ import '../shared/opzioni_avanzate.dart';
 import '../shared/motion.dart';
 import '../shared/settings_icon.dart';
 import 'note_attachment_recovery.dart';
+import 'sync_wrong_account_card.dart';
 
 part 'drive_backup_tile.dart';
 
@@ -29,6 +30,10 @@ class SyncSettingsPage extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             _DriveCard(controller: controller),
+            if (controller.wrongAccount) ...[
+              const SizedBox(height: 16),
+              SyncWrongAccountCard(controller: controller),
+            ],
             const SizedBox(height: 16),
             _Status(controller: controller),
             if (controller.canRecoverFromDrive && !controller.needsRecovery)
@@ -141,20 +146,21 @@ class _DriveCard extends StatelessWidget {
                 icon: const Icon(Icons.link_off),
                 label: const Text('Non disponibile'),
               ),
-            ] else if (controller.isSignedIn)
-              FilledButton.icon(
-                key: const ValueKey('sync-ora'),
-                onPressed: controller.problem == SyncProblem.signIn
-                    ? controller.connect
-                    : controller.syncNow,
-                icon: const Icon(Icons.sync),
-                label: Text(switch (controller.problem) {
-                  null => 'Sincronizza ora',
-                  SyncProblem.signIn => 'Ricollega Google Drive',
-                  _ => 'Riprova',
-                }),
-              )
-            else
+            ] else if (controller.isSignedIn) ...[
+              if (!controller.wrongAccount)
+                FilledButton.icon(
+                  key: const ValueKey('sync-ora'),
+                  onPressed: controller.problem == SyncProblem.signIn
+                      ? controller.connect
+                      : controller.syncNow,
+                  icon: const Icon(Icons.sync),
+                  label: Text(switch (controller.problem) {
+                    null => 'Sincronizza ora',
+                    SyncProblem.signIn => 'Ricollega Google Drive',
+                    _ => 'Riprova',
+                  }),
+                ),
+            ] else
               FilledButton.icon(
                 key: const ValueKey('sync-collega'),
                 onPressed: controller.connect,
@@ -205,7 +211,7 @@ class _Status extends StatelessWidget {
               : '${controller.pendingCount} modifiche in attesa',
           style: theme.textTheme.bodySmall,
         ),
-        if (error != null)
+        if (error != null && !controller.wrongAccount)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -177,14 +179,58 @@ void main() {
     await controller.connect();
     expect(attempts, 1);
   });
+
+  testWidgets('account diverso: mostra card guidata e permette il passaggio',
+      (tester) async {
+    database.meta.set('sync_archive_owner', 'vecchio@example.com');
+    final auth = _Auth(signedIn: true, email: 'nuovo@example.com');
+    final gateway = _MemoryGateway();
+    await apri(tester, auth, gateway: () => gateway);
+    await controller.connect();
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('sync-wrong-account-card')), findsOneWidget);
+    expect(find.textContaining('vecchio@example.com'), findsOneWidget);
+    expect(find.textContaining('nuovo@example.com'), findsWidgets);
+    expect(find.byKey(const ValueKey('sync-ora')), findsNothing);
+    expect(find.byKey(const ValueKey('sync-switch-account')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('sync-bind-current')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sync-confirm-bind')));
+    await tester.pumpAndSettle();
+
+    expect(controller.wrongAccount, isFalse);
+    expect(find.byKey(const ValueKey('sync-wrong-account-card')), findsNothing);
+    expect(find.byKey(const ValueKey('sync-ora')), findsOneWidget);
+  });
+}
+
+class _MemoryGateway implements SyncGateway {
+  final Map<String, Uint8List> _files = {};
+
+  @override
+  Future<void> write(String path, List<int> bytes) async =>
+      _files[path] = Uint8List.fromList(bytes);
+
+  @override
+  Future<Uint8List?> read(String path) async => _files[path];
+
+  @override
+  Future<List<String>> list(String prefix) async =>
+      _files.keys.where((k) => k.startsWith(prefix)).toList();
+
+  @override
+  Future<void> delete(String path) async => _files.remove(path);
 }
 
 class _Auth implements SyncAuthService {
-  _Auth({required this.signedIn});
+  _Auth({required this.signedIn, String email = 'planner@example.com'})
+      : _account = SyncAccount(email: email);
 
   bool signedIn;
 
-  final _account = const SyncAccount(email: 'planner@example.com');
+  final SyncAccount _account;
 
   @override
   bool get isSupported => true;

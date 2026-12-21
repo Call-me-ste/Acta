@@ -5,63 +5,120 @@ const _bootstrapKey = 'sync_bootstrap_v1';
 const _replayedKey = 'sync_replay_done';
 
 class ArchiveAccountMismatch extends StateError {
-  ArchiveAccountMismatch()
+  ArchiveAccountMismatch({this.expectedOwner})
       : super(
-            'Questo archivio locale è già associato a un altro account Google. '
-            'Scollega questo account e ricollega quello originale.');
+            expectedOwner == null
+                ? 'Questo archivio locale è già associato a un altro account '
+                    'Google. Scollega questo account e ricollega quello '
+                    'originale.'
+                : 'Questo archivio locale è già associato a $expectedOwner. '
+                    'Cambia account Google o associa questo archivio al nuovo '
+                    'account.');
+
+  final String? expectedOwner;
 }
 
+String _normalizeAccount(String account) => account.trim().toLowerCase();
+
 extension SyncRecovery on SyncService {
+  /// L'indirizzo Google a cui l'archivio locale risulta associato, se noto.
+  String? get archiveOwnerAccount {
+    final owner = _db.meta.get(_ownerKey)?.trim();
+    if (owner != null && owner.isNotEmpty) return owner;
+    final rows = _db.instance.select(
+      'SELECT substr(key, 14) AS account FROM sync_meta '
+      "WHERE key GLOB 'sync_receipt:*' LIMIT 1",
+    );
+    if (rows.isEmpty) return null;
+    final previous = (rows.first['account'] as String?)?.trim();
+    return previous == null || previous.isEmpty ? null : previous;
+  }
+
   void enqueueForNewArchive(String account) {
-    checkArchiveAccount(account);
+    final normalized = _normalizeAccount(account);
+    checkArchiveAccount(normalized);
     _db.runInTransaction(() {
       _db.dimenticaStatoDiSync();
       _db.instance.execute(
-          'DELETE FROM sync_meta WHERE key = ?', ['sync_receipt:$account']);
-      for (final entity in EntityStore.kinds) {
-        for (final record in _localRecords(entity)) {
-          if (entity == 'palette' && record.data['is_preset'] == 1) continue;
-          if (_db.outbox.pendingClock(entity, record.id) == null) {
-            _enqueueExisting(record);
-          }
-        }
-      }
-      for (final row in _db.instance.select(
-        "SELECT key, value FROM sync_meta WHERE key GLOB 'deleted:*'",
-      )) {
-        final key = row['key'] as String;
-        final separator = key.indexOf(':', 'deleted:'.length);
-        if (separator < 0) continue;
-        final entity = key.substring('deleted:'.length, separator);
-        final id = key.substring(separator + 1);
-        if (!EntityStore.isKnown(entity) ||
-            _db.entities.exists(entity, id) ||
-            _db.outbox.pendingClock(entity, id) != null) {
-          continue;
-        }
-        final clock = _deletedClock(key)!;
-        _enqueueExisting(SyncRecord(
-          entity: entity,
-          id: id,
-          operation: SyncOperation.delete,
-          version: clock.$1,
-          updatedAt: DateTime.fromMillisecondsSinceEpoch(clock.$2),
-          data: const {},
-        ));
-      }
+          'DELETE FROM sync_meta WHERE key = ?', ['sync_receipt:$normalized']);
+      _enqueueAllLocalRecords();
     });
+  }
+
+  /// Scollega l'archivio locale dal vecchio account Google mantenendo tutti i
+  /// dati sul dispositivo e preparandoli per la sincronizzazione sul nuovo
+  /// account.
+  void resetArchiveBindingForAccountSwitch() {
+    _db.runInTransaction(() {
+      _db.dimenticaStatoDiSync();
+      _db.instance.execute(
+        'DELETE FROM sync_meta '
+        "WHERE key IN (?, ?, ?) OR key GLOB 'sync_receipt:*'",
+        [_ownerKey, _bootstrapKey, _replayedKey],
+      );
+      _enqueueAllLocalRecords();
+    });
+    _gateway = null;
+    _receiptKey = null;
+    _lastSyncTime = null;
+    _remoteShardCount = null;
+    _lastError = null;
+  }
+
+  void _enqueueAllLocalRecords() {
+    for (final entity in EntityStore.kinds) {
+      for (final record in _localRecords(entity)) {
+        if (entity == 'palette' && record.data['is_preset'] == 1) continue;
+        if (_db.outbox.pendingClock(entity, record.id) == null) {
+          _enqueueExisting(record);
+        }
+      }
+    }
+    for (final row in _db.instance.select(
+      "SELECT key, value FROM sync_meta WHERE key GLOB 'deleted:*'",
+    )) {
+      final key = row['key'] as String;
+      final separator = key.indexOf(':', 'deleted:'.length);
+      if (separator < 0) continue;
+      final entity = key.substring('deleted:'.length, separator);
+      final id = key.substring(separator + 1);
+      if (!EntityStore.isKnown(entity) ||
+          _db.entities.exists(entity, id) ||
+          _db.outbox.pendingClock(entity, id) != null) {
+        continue;
+      }
+      final clock = _deletedClock(key)!;
+      _enqueueExisting(SyncRecord(
+        entity: entity,
+        id: id,
+        operation: SyncOperation.delete,
+        version: clock.$1,
+        updatedAt: DateTime.fromMillisecondsSinceEpoch(clock.$2),
+        data: const {},
+      ));
+    }
   }
 
   void checkArchiveAccount(String? account) {
     if (account == null) return;
+    final normalized = _normalizeAccount(account);
     final owner = _db.meta.get(_ownerKey);
-    if (owner == account) return;
+    if (owner != null) {
+      if (_normalizeAccount(owner) == normalized) {
+        if (owner != normalized) _db.meta.set(_ownerKey, normalized);
+        return;
+      }
+      throw ArchiveAccountMismatch(expectedOwner: owner);
+    }
     final previous = _db.instance.select(
       'SELECT substr(key, 14) AS account FROM sync_meta '
       "WHERE key GLOB 'sync_receipt:*'",
     );
-    if (owner != null || previous.any((row) => row['account'] != account)) {
-      throw ArchiveAccountMismatch();
+    for (final row in previous) {
+      final prev = (row['account'] as String?) ?? '';
+      if (_normalizeAccount(prev) != normalized) {
+        throw ArchiveAccountMismatch(expectedOwner: prev.isEmpty ? null : prev);
+      }
     }
   }
 

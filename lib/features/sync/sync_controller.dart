@@ -35,12 +35,7 @@ enum SyncProblem {
   final String message;
 }
 
-/// Lo stato del sync per le impostazioni: chi è collegato, cosa è in attesa,
-/// com'è andata l'ultima volta.
-///
-/// Il pulsante "Google Drive" passa da qui: collega l'account **dell'utente**,
-/// installa il gateway e fa partire il primo giro. Nessuna scorciatoia con
-/// l'account di chi ha sviluppato l'app: ogni utente usa il proprio Drive.
+/// Stato del sync per le impostazioni (collegamento Drive, coda e polling).
 class SyncController extends ChangeNotifier {
   SyncController({
     required this.auth,
@@ -79,6 +74,7 @@ class SyncController extends ChangeNotifier {
   bool get wrongAccount => _wrongAccount;
   bool get canRecoverFromDrive => sync.activeGateway is EncryptedSyncGateway;
   SyncAccount? get account => auth.account;
+  String? get archiveOwnerEmail => sync.archiveOwnerAccount;
   int get pendingCount => sync.pendingCount;
   DateTime? get lastSyncTime => sync.lastSyncTime;
   int? get remoteShardCount => sync.remoteShardCount;
@@ -97,14 +93,34 @@ class SyncController extends ChangeNotifier {
     });
   }
 
-  Future<void> signOut() async {
-    await _run(() async {
-      await auth.signOut();
-      _polling?.cancel();
-      _polling = null;
-      sync.useGateway(null);
-    });
+  Future<void> _disconnectLocal() async {
+    await auth.signOut();
+    _polling?.cancel();
+    _polling = null;
+    sync.useGateway(null);
   }
+
+  Future<void> signOut() => _run(_disconnectLocal);
+
+  Future<void> switchAccount() => _run(() async {
+        await _disconnectLocal();
+        await auth.signIn();
+        await _configure();
+        await _synchronize();
+      });
+
+  Future<void> bindCurrentAccount({
+    Future<void> Function()? beforeSwitch,
+  }) =>
+      _run(() async {
+        if (account == null) return;
+        await beforeSwitch?.call();
+        _polling?.cancel();
+        _polling = null;
+        sync.resetArchiveBindingForAccountSwitch();
+        await _configure();
+        await _synchronize();
+      });
 
   Future<void> restoreConnection() async {
     final restore = restoreAccount;
