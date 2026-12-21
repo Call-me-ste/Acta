@@ -114,4 +114,25 @@ void main() {
         x: 100, y: 135, radius: 80, color: img.ColorRgb8(235, 235, 235));
     expect(detectDocumentCorners(photo), isNull);
   });
+
+  test('rileva una scheda piccola e decentrata con poco contrasto', () {
+    final photo = img.Image(width: 640, height: 480);
+    img.fill(photo, color: img.ColorRgb8(165, 165, 165));
+    const quad = [
+      Point(.67, .17),
+      Point(.91, .21),
+      Point(.88, .43),
+      Point(.65, .39),
+    ];
+    img.fillPolygon(photo,
+        vertices: [
+          for (final v in quad) img.Point(v.x * 639, v.y * 479),
+        ],
+        color: img.ColorRgb8(187, 187, 187));
+    final corners = detectDocumentCorners(photo);
+    expect(corners, isNotNull);
+    for (var i = 0; i < 4; i++) {
+      expect(corners![i].distanceTo(quad[i]), lessThan(.035));
+    }
+  });
 }

@@ -1,10 +1,15 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../features/places/domain/map_pin.dart';
+import '../../features/places/domain/place_address.dart';
 import '../../features/places/place_search.dart';
 import '../../theme/design_tokens.dart';
+
+part 'place_map_controls.dart';
 
 Future<MapPlace?> openPlaceMap(
   BuildContext context, {
@@ -36,54 +41,112 @@ class _PlaceMapPageState extends State<_PlaceMapPage> {
     defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   );
   final _map = MapController();
+  final _service = PlaceSearch();
+  static const _platform = MethodChannel('planner/places');
+  static MapPin? _lastChosenArea;
   late final _query = TextEditingController(text: widget.name);
   late MapPin? _pin = widget.pin;
+  late MapPin? _searchArea = widget.pin ?? _lastChosenArea;
   String? _chosenName;
   bool _tileError = false;
   bool _searching = false;
+  bool _locating = false;
+  bool _reverse = false;
+  bool _manualPin = false;
+  bool _missingNumber = false;
+  int _searchId = 0;
+  int _pinId = 0;
   String? _feedback;
-  List<MapPlace> _matches = const [];
+  List<PlaceResult> _matches = const [];
+
+  bool get _hasAndroidActions =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  void _update(VoidCallback callback) => setState(callback);
 
   @override
   void dispose() {
     _map.dispose();
     _query.dispose();
+    _service.close();
     super.dispose();
   }
 
-  Future<void> _search() async {
+  Future<void> _search({bool worldwide = false}) async {
     final text = _query.text.trim();
     if (_searching || text.length < 3) return;
     FocusManager.instance.primaryFocus?.unfocus();
+    final request = ++_searchId;
     setState(() {
       _searching = true;
       _feedback = null;
       _matches = const [];
+      _missingNumber = false;
     });
     try {
-      final found = await searchMapPlaces(text);
-      if (!mounted) return;
+      final result = await _service.search(
+        text,
+        near: _searchArea,
+        worldwide: worldwide,
+        country: WidgetsBinding.instance.platformDispatcher.locale.countryCode,
+      );
+      if (!mounted || request != _searchId) return;
       setState(() {
-        _matches = found;
-        if (found.isEmpty) _feedback = 'Nessun luogo trovato';
+        _matches = result.places;
+        _missingNumber = result.missingNumber;
+        if (result.places.isEmpty) _feedback = 'Nessun luogo trovato';
       });
     } catch (_) {
-      if (mounted) {
+      if (mounted && request == _searchId) {
         setState(() => _feedback = 'Ricerca non disponibile. Riprova.');
       }
     } finally {
-      if (mounted) setState(() => _searching = false);
+      if (mounted && request == _searchId) setState(() => _searching = false);
     }
   }
 
-  void _select(MapPlace place) {
-    _map.move(LatLng(place.pin.latitude, place.pin.longitude), 15);
+  void _select(PlaceResult place) {
+    ++_pinId;
+    ++_searchId;
+    _searchArea = _lastChosenArea = place.pin;
+    _map.move(LatLng(place.pin.latitude, place.pin.longitude), 17);
     setState(() {
       _pin = place.pin;
       _chosenName = place.name;
       _matches = const [];
+      _manualPin = _reverse = _searching = false;
+      _feedback = null;
       _tileError = false;
     });
+  }
+
+  Future<void> _pickPin(LatLng point) async {
+    final pin = MapPin.tryParse('${point.latitude},${point.longitude}');
+    if (pin == null) return;
+    final request = ++_pinId;
+    ++_searchId;
+    final typedAddress = PlaceAddress.parse(_query.text);
+    setState(() {
+      _pin = pin;
+      _manualPin = true;
+      _chosenName =
+          _missingNumber && typedAddress != null ? _query.text.trim() : null;
+      _matches = const [];
+      _searching = false;
+      _feedback = null;
+      _reverse = _chosenName == null;
+    });
+    if (!_reverse) return;
+    try {
+      final place = await _service.reverse(pin);
+      if (mounted && request == _pinId && place != null) {
+        setState(() => _chosenName = place.name);
+      }
+    } on Exception {
+      // The exact pin is still usable when reverse lookup is offline.
+    } finally {
+      if (mounted && request == _pinId) setState(() => _reverse = false);
+    }
   }
 
   void _failedTile() {
@@ -97,35 +160,24 @@ class _PlaceMapPageState extends State<_PlaceMapPage> {
   Widget build(BuildContext context) {
     final pin = _pin;
     final color = Theme.of(context).colorScheme;
-    final initial = widget.pin;
+    final initial = widget.pin ?? _lastChosenArea;
     return Scaffold(
       appBar: AppBar(
           title: Text(widget.readOnly ? 'Posizione' : 'Scegli sulla mappa')),
       body: SafeArea(
         child: Column(
           children: [
-            if (!widget.readOnly)
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.s),
-                child: TextField(
-                  controller: _query,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: (_) => _search(),
-                  decoration: InputDecoration(
-                    labelText: 'Cerca un indirizzo o una città',
-                    suffixIcon: IconButton(
-                      tooltip: 'Cerca',
-                      onPressed: _searching ? null : _search,
-                      icon: const Icon(Icons.search),
-                    ),
-                  ),
-                ),
-              ),
+            if (!widget.readOnly) _searchBar(),
             if (_searching) const LinearProgressIndicator(),
             if (_feedback case final message?)
               Padding(
                   padding: const EdgeInsets.all(AppSpacing.xs),
                   child: Text(message)),
+            if (_missingNumber && !_manualPin)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: AppSpacing.s),
+                child: Text('Civico non trovato. Puoi indicarlo sulla mappa.'),
+              ),
             Expanded(
               child: Stack(
                 children: [
@@ -143,16 +195,14 @@ class _PlaceMapPageState extends State<_PlaceMapPage> {
                       ),
                       onTap: widget.readOnly
                           ? null
-                          : (_, point) {
-                              final candidate = MapPin.tryParse(
-                                  '${point.latitude},${point.longitude}');
-                              if (candidate == null) return;
-                              setState(() {
-                                _pin = candidate;
-                                _chosenName = null;
-                                _matches = const [];
-                              });
-                            },
+                          : (_, point) => _pickPin(point),
+                      onPositionChanged: (camera, gesture) {
+                        if (gesture && camera.zoom >= 9) {
+                          _searchArea = MapPin.tryParse(
+                            '${camera.center.latitude},${camera.center.longitude}',
+                          );
+                        }
+                      },
                     ),
                     children: [
                       TileLayer(
@@ -182,6 +232,16 @@ class _PlaceMapPageState extends State<_PlaceMapPage> {
                       ),
                     ),
                   ),
+                  if (!widget.readOnly && _hasAndroidActions)
+                    PositionedDirectional(
+                      end: AppSpacing.s,
+                      bottom: AppSpacing.l + AppSpacing.xl,
+                      child: IconButton.filledTonal(
+                        tooltip: 'Usa la mia posizione',
+                        onPressed: _locating ? null : _useLocation,
+                        icon: const Icon(Icons.my_location),
+                      ),
+                    ),
                   if (_tileError && _matches.isEmpty)
                     Align(
                       alignment: Alignment.topCenter,
@@ -194,23 +254,7 @@ class _PlaceMapPageState extends State<_PlaceMapPage> {
                         ),
                       ),
                     ),
-                  if (_matches.isNotEmpty)
-                    Align(
-                      alignment: Alignment.topCenter,
-                      child: Material(
-                        color: color.surface,
-                        child: FractionallySizedBox(
-                          heightFactor: .65,
-                          child: ListView.builder(
-                            itemCount: _matches.length,
-                            itemBuilder: (_, index) => ListTile(
-                              title: Text(_matches[index].name),
-                              onTap: () => _select(_matches[index]),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                  if (_matches.isNotEmpty) _resultList(color),
                 ],
               ),
             ),
@@ -219,17 +263,22 @@ class _PlaceMapPageState extends State<_PlaceMapPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(_chosenName ??
+                  Text((widget.readOnly && widget.name.isNotEmpty
+                          ? widget.name
+                          : null) ??
+                      _chosenName ??
+                      (_reverse ? 'Cerco l’indirizzo…' : null) ??
                       pin?.label ??
                       'Tocca la mappa per posizionare il segnaposto'),
                   if (!widget.readOnly)
                     FilledButton.icon(
                       onPressed: pin == null
                           ? null
-                          : () => Navigator.pop(
-                                context,
-                                (pin: pin, name: _chosenName ?? ''),
-                              ),
+                          : () {
+                              _lastChosenArea = pin;
+                              Navigator.pop(
+                                  context, (pin: pin, name: _chosenName ?? ''));
+                            },
                       icon: const Icon(Icons.place_outlined),
                       label: const Text('Usa questa posizione'),
                     ),

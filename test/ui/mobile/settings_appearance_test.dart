@@ -87,8 +87,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // La scheda Impostazioni è l'ultima della barra.
-    await tester.tap(find.byKey(const ValueKey('barra-Impostazioni')));
+    // Impostazioni è raggiungibile dall'hub Altro a destra.
+    await tester.tap(find.byKey(const ValueKey('barra-Altro')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('altro-impostazioni')));
     await tester.pumpAndSettle();
   }
 
@@ -201,7 +203,7 @@ void main() {
 
     // E in fondo alla prima riga la casella che apre la ruota.
     expect(find.byKey(const ValueKey('altro-colore')), findsOneWidget);
-    expect(find.text('Personalizz.'), findsOneWidget);
+    expect(find.text('Personalizza'), findsOneWidget);
 
     // Niente codici: si sceglie guardando e leggendo i nomi.
     expect(find.textContaining('#'), findsNothing);
@@ -276,7 +278,7 @@ void main() {
       findsOneWidget,
     );
     final etichetta =
-        tester.renderObject<RenderParagraph>(find.text('Personalizz.'));
+        tester.renderObject<RenderParagraph>(find.text('Personalizza'));
     final righe = etichetta
         .getBoxesForSelection(
           const TextSelection(baseOffset: 0, extentOffset: 12),

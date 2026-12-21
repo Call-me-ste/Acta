@@ -7,6 +7,7 @@ import '../palette/domain/presets.dart';
 import 'priority_colors.dart';
 
 part 'drive_reminder_settings.dart';
+part 'navigation_and_month_settings.dart';
 part 'overdue_confirmation_settings.dart';
 
 /// La vista scelta per il calendario.
@@ -84,6 +85,10 @@ class AppSettingsController extends ChangeNotifier {
   /// Alta, Urgente). Stanno qui e non nel tema: cambiando palette, "urgente e'
   /// rosso" deve restare vero.
   List<String> _priorityColors = List<String>.of(defaultPriorityColors);
+  List<SchedaBarra> _barSlots =
+      List<SchedaBarra>.of(NavigationAndMonthSettings.defaultBarSlots);
+  StileMeseCompatto _stileMeseCompatto = StileMeseCompatto.minimal;
+  InizioSettimana _inizioSettimana = InizioSettimana.lunedi;
 
   String get themeMode => _themeMode;
   TimeFormatPreference get timeFormat => _timeFormat;
@@ -148,6 +153,7 @@ class AppSettingsController extends ChangeNotifier {
     // giusto per sbagliare, davanti a dati da salvare.
     _buildKind = values[_buildKindKey];
     _priorityColors = parsePriorityColors(values[_priorityColorsKey]);
+    _loadNavigationAndMonth(values);
 
     notifyListeners();
   }
@@ -246,20 +252,15 @@ class AppSettingsController extends ChangeNotifier {
     _write(_buildKindKey, kind);
   }
 
-  void _write(String key, String value) {
-    // La UI si aggiorna **subito**, il salvataggio su disco aspetta la fine del
-    // fotogramma.
-    //
-    // Perche': la scelta della vista passa da qui, e una scrittura SQLite dentro
-    // il fotogramma che fa partire l'animazione si vede — misurato sul telefono il
-    // 2026-09-17: i primi fotogrammi di un cambio costavano 12-20 ms di `build`,
-    // contro 1,4-1,9 ms di mediana. Spostando la scrittura fuori dal fotogramma,
-    // il gesto non paga il disco.
+  void _remove(String key) {
     notifyListeners();
-    // Una microattività, non un callback di fine fotogramma: la prima gira dopo
-    // che il fotogramma (costruzione, impaginazione, disegno) ha finito, la
-    // seconda avrebbe bisogno di un binding — e i test di questa classe sono
-    // prove pure, senza schermo.
+    scheduleMicrotask(() => _store.remove(key));
+  }
+
+  void _write(String key, String value) {
+    // La UI si aggiorna subito; il salvataggio SQLite avviene a fine microtask
+    // così i cambi di vista restano fluidi.
+    notifyListeners();
     scheduleMicrotask(() => _store.set(key, value));
   }
 

@@ -21,10 +21,9 @@ import 'month_grid_painter.dart';
 /// Quante barre si disegnano in una cella: oltre la terza si conta col «+N».
 const int barreMassime = 3;
 
-/// Il lato della scatola del numero: è il limite dentro cui il paragrafo si
-/// taglia. A testo normale basta 30; con il testo grande la scatola cresce
-/// quanto il numero, altrimenti le due cifre vengono tagliate.
-const double latoNumeroBase = 30;
+/// Il lato della scatola del numero: 28 px a testo normale, centrato nella
+/// cella; cresce col testo.
+const double latoNumeroBase = 28;
 
 /// Le misure della cella del mese derivate dal **contenuto**, non dalla scala
 /// del testo applicata all'intera scatola. A 2.0 la riga non raddoppia: cresce
@@ -110,9 +109,9 @@ class StiliDelMese {
         color: scheme.onSurfaceVariant,
       ),
       badge: labelSmall.copyWith(
-        color: scheme.onTertiary,
+        color: scheme.onSurfaceVariant,
         fontSize: AppType.micro,
-        height: 1.25,
+        height: 1.2,
         fontWeight: FontWeight.w600,
       ),
       nomi: labelSmall.copyWith(
@@ -193,10 +192,12 @@ GiornoPronto preparaGiorno({
       stili.numero.copyWith(
         color: fuori
             ? scheme.onSurfaceVariant.withValues(alpha: 0.45)
-            : scheme.onSurface,
+            : proprioOggi
+                ? scheme.primary
+                : scheme.onSurface,
         decoration: proprioOggi ? TextDecoration.underline : null,
-        decorationColor: scheme.onSurface,
-        fontWeight: proprioOggi ? FontWeight.w600 : FontWeight.w500,
+        decorationColor: scheme.primary,
+        fontWeight: proprioOggi ? FontWeight.w700 : FontWeight.w500,
       ),
       larghezzaMassima: larghezzaNumero,
     ),

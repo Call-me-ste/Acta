@@ -360,6 +360,52 @@ void main() {
     );
   });
 
+  test('eliminare e ripristinare una data si sincronizza con un altro DB',
+      () async {
+    final other = DatabaseService();
+    await other.init(dbPath: ':memory:');
+    addTearDown(other.close);
+    final key = await AesGcm.with256bits().newSecretKey();
+    sync.useGateway(EncryptedSyncGateway(folder, key));
+    final replica = SyncService(other)
+      ..useGateway(EncryptedSyncGateway(folder, key));
+    final todos = TodoProvider(db);
+    final events = EventProvider(db);
+    final first = DateTime(2026, 12, 16, 9);
+    const original = 'FREQ=DAILY;COUNT=3';
+    const excluded = '$original;X-ACTA-EXDATE=2026-12-17';
+    await todos.addTodo(
+        title: 'Promemoria', dueDate: first, recurrenceRule: original);
+    await events.addEvent(
+      title: 'Riunione',
+      start: first,
+      end: first.add(const Duration(hours: 1)),
+      recurrenceRule: original,
+    );
+    await sync.pushPending();
+    await replica.pullChanges();
+
+    await todos
+        .updateTodo(todos.todos.single.copyWith(recurrenceRule: excluded));
+    await events
+        .updateEvent(events.events.single.copyWith(recurrenceRule: excluded));
+    await sync.pushPending();
+    await replica.pullChanges();
+
+    expect(other.getTodos().single['recurrence_rule'], excluded);
+    expect(other.getEvents().single['recurrence_rule'], excluded);
+
+    await todos
+        .updateTodo(todos.todos.single.copyWith(recurrenceRule: original));
+    await events
+        .updateEvent(events.events.single.copyWith(recurrenceRule: original));
+    await sync.pushPending();
+    await replica.pullChanges();
+
+    expect(other.getTodos().single['recurrence_rule'], original);
+    expect(other.getEvents().single['recurrence_rule'], original);
+  });
+
   // ─── Export / import ──────────────────────────────────
 
   test(

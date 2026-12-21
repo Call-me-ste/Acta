@@ -19,6 +19,8 @@ Future<TimeOfDay?> showActaTimeWheel(
   return showActaSheet<TimeOfDay>(
     context: context,
     isScrollControlled: true,
+    enableDrag: false,
+    showDragHandle: false,
     builder: (_) => _TimeWheelSheet(
       initial: initial,
       title: title,

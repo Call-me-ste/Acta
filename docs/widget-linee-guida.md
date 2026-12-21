@@ -114,7 +114,7 @@ parente povero**.
    dall'altezza del launcher. Il pulsante `+` apre un evento sul giorno
    selezionato e `+N` apre gli altri elementi nell'app.
    Le sei settimane occupano tutta la colonna, con i giorni dei mesi adiacenti
-   attenuati. Le voci dell'agenda sono centrate nel loro spazio e vengono
+   attenuati. Le voci dell'agenda partono subito sotto la testata e vengono
    mostrate per intero in base all'altezza disponibile.
 6. **Oggi 2x2.** `MAR` + `28 OTT`, lista scorrevole, stato vuoto utile.
 7. **Mese 2x2.** Solo giorni, niente eventi/To do/badge.
@@ -146,6 +146,8 @@ parente povero**.
 - **Lista**: righe 42 dp, titolo 15 sp, orario 12.5 sp, etichetta giorno 12.5,
   `+` 26 dp. Area di altezza fissa: le proporzioni non cambiano con 0, 1 o
   molti eventi.
+- **Allineamento elenco**: eventi e To do partono in alto. Quando una voce
+  sparisce, le altre risalgono senza cambiare la posizione della testata.
 - **Niente collection per eventi e To do**: il launcher ColorOS riusa le bitmap
   delle righe vecchie (testata fantasma) e i click della collection non sono
   affidabili. Le righe sono `RemoteViews` statiche aggiunte a una `LinearLayout`,

@@ -85,13 +85,8 @@ class _MonthViewState extends State<MonthView>
 
   void _scalda(DateTime mese) {
     if (!mounted) return;
-    scaldaIlMese(
-      context,
-      mese: mese,
-      celle: _celle,
-      finestre: _finestre,
-      filtro: widget.filtro,
-    );
+    scaldaIlMese(context,
+        mese: mese, celle: _celle, finestre: _finestre, filtro: widget.filtro);
   }
 
   void _seleziona(DateTime giorno) {
@@ -146,134 +141,137 @@ class _MonthViewState extends State<MonthView>
     final cellWidth =
         MediaQuery.sizeOf(context).width / MonthGridGeometry.colonne;
     final misure = MisureMese.di(context, cellWidth: cellWidth);
-    final extra = (MediaQuery.sizeOf(context).height * .06).clamp(20.0, 48.0);
-    final righe = MonthGridGeometry(month: focusedDay).righe;
-    final escursione = righe * extra;
+    final primoGiorno = context
+        .select<AppSettingsController, int>((s) => s.primoGiornoSettimana);
+    final righe = MonthGridGeometry(
+      month: focusedDay,
+      primoGiornoSettimana: primoGiorno,
+    ).righe;
     final coloreDivisore = Divider.createBorderSide(context).color;
+    final oggi = dateOnly(DateTime.now());
+    final lontanoDaOggi = dateOnly(selectedDay) != oggi ||
+        focusedDay.year != oggi.year ||
+        focusedDay.month != oggi.month;
     final intestazione = MonthHeader(
       focusedDay: focusedDay,
-      onPrevious: () => widget.onJumpToMonth(
-        DateTime(focusedDay.year, focusedDay.month - 1),
-      ),
-      onNext: () => widget.onJumpToMonth(
-        DateTime(focusedDay.year, focusedDay.month + 1),
-      ),
+      onPrevious: () =>
+          widget.onJumpToMonth(DateTime(focusedDay.year, focusedDay.month - 1)),
+      onNext: () =>
+          widget.onJumpToMonth(DateTime(focusedDay.year, focusedDay.month + 1)),
       onPick: () async {
-        final scelto = await showMonthYearPicker(
-          context,
-          initial: focusedDay,
-        );
-        if (scelto != null) widget.onJumpToMonth(scelto);
+        final s = await showMonthYearPicker(context, initial: focusedDay);
+        if (s != null) widget.onJumpToMonth(s);
       },
+      onToday: lontanoDaOggi ? () => widget.onDaySelected(oggi) : null,
+      today: oggi,
     );
-    final pagine = <DateTime, MonthGrid>{};
-    final righePerMese = <DateTime, int>{focusedDay: righe};
-    final oggi = dateOnly(DateTime.now());
-    final generazione = (eventProvider.generazione, todoProvider.generazione);
+    final gen = (eventProvider.generazione, todoProvider.generazione);
     final conTodo = widget.modo != TodoInCalendario.nascosta;
+    final conTodoInAnteprima = widget.modo == TodoInCalendario.pieni;
+    final anteprimeInCompatto = context.select<AppSettingsController, bool>(
+      (s) => s.stileMeseCompatto == StileMeseCompatto.anteprime,
+    );
     final firmaFiltro = widget.filtro.firma;
     if (TabActive.of(context) && TickerMode.valuesOf(context).enabled) {
-      _precarico.programma(focusedDay, (generazione, firmaFiltro, conTodo));
+      _precarico.programma(focusedDay, (gen, firmaFiltro, conTodo, primoGiorno));
     } else {
       _precarico.sospendi();
     }
-    MonthGrid creaPagina(DateTime mese) {
-      final dati = _finestre.di(
-        mese: mese,
-        eventi: eventProvider,
-        todo: todoProvider,
-        filtro: widget.filtro,
-      );
-      return _pagine.di(
-        mese: mese,
-        firma: (
-          dati,
-          oggi,
-          misure.rowHeight,
-          misure.headerHeight,
-          extra,
-          conTodo,
-          animazioni,
-          firmaFiltro,
-          generazione
-        ),
-        prepara: () => MonthGrid(
-          key: ValueKey('mese-${mese.year}-${mese.month}'),
-          month: mese,
-          selectedDay: _giornoScelto,
-          today: oggi,
-          eventsByDay: dati.eventsByDay,
-          todoCounts: dati.todoCounts,
-          todoPreviews: dati.todoPreviews,
-          conTodo: conTodo,
-          celle: _celle,
-          animate: animazioni,
-          altezzaBase: misure.rowHeight,
-          altezzaExtra: extra,
-          headerHeight: misure.headerHeight,
-          ridimensionamento: _altezza,
-          onDaySelected: _seleziona,
-          onOpenDay: (giorno) => widget.onOpenDay(giorno),
-        ),
-      );
-    }
 
-    double altezzaGriglia(double progresso) =>
-        misure.headerHeight + righe * (misure.rowHeight + extra * progresso);
+    return LayoutBuilder(builder: (context, vincoli) {
+      final spazio = (vincoli.maxHeight -
+              AppSpacing.touchTarget -
+              misure.headerHeight -
+              AppSpacing.s)
+          .clamp(righe * misure.rowHeight, double.infinity);
+      final extra = ((spazio / righe) - misure.rowHeight).clamp(20.0, 48.0);
+      final escursione = righe * extra;
+      final pagine = <DateTime, MonthGrid>{};
+      final righePerMese = <DateTime, int>{focusedDay: righe};
 
-    Widget gesto(Widget child, {bool fineGriglia = false}) =>
-        MonthResizeGesture(
-          expanded: _esteso,
-          fineGriglia: fineGriglia,
-          inMovimento: () => _altezza.value > 0 && _altezza.value < 1,
-          scroll: _scroll,
-          onStart: _altezza.stop,
-          onUpdate: (delta) {
-            if (animazioni) {
-              _altezza.value =
-                  (_altezza.value + delta / escursione).clamp(0.0, 1.0);
-            }
-          },
-          onSettle: (esteso) => _assestaAltezza(esteso, anima: animazioni),
-          child: child,
+      MonthGrid creaPagina(DateTime mese) {
+        final dati = _finestre.di(
+          mese: mese,
+          eventi: eventProvider,
+          todo: todoProvider,
+          filtro: widget.filtro,
         );
-
-    return CustomScrollView(
-      controller: _scroll,
-      slivers: [
-        SliverToBoxAdapter(
-          child: gesto(
-            Column(
-              children: [
-                intestazione,
-                MonthResizeViewport(
-                  progresso: _altezza,
-                  altezza: altezzaGriglia,
-                  altezzaMassima:
-                      misure.headerHeight + 6 * (misure.rowHeight + extra),
-                  child: MonthPager(
-                    month: focusedDay,
-                    animate: animazioni,
-                    onMonthChanged: widget.onPageChanged,
-                    altezzaDelMese: (mese) =>
-                        misure.headerHeight +
-                        righePerMese.putIfAbsent(
-                              mese,
-                              () => MonthGridGeometry(month: mese).righe,
-                            ) *
-                            (misure.rowHeight + extra),
-                    itemBuilder: (_, mese) =>
-                        pagine.putIfAbsent(mese, () => creaPagina(mese)),
-                  ),
-                ),
-              ],
-            ),
+        return _pagine.di(
+          mese: mese,
+          firma: (
+            dati, oggi, misure.rowHeight, misure.headerHeight, extra, conTodo,
+            conTodoInAnteprima, anteprimeInCompatto, primoGiorno, animazioni,
+            firmaFiltro, gen,
           ),
-        ),
-        MonthResizeHandle(
-          expanded: _esteso,
-          gesture: (child) => gesto(child, fineGriglia: true),
-          onClose: () => _assestaAltezza(false, anima: animazioni),
+          prepara: () => MonthGrid(
+            key: ValueKey('mese-${mese.year}-${mese.month}'),
+            month: mese,
+            selectedDay: _giornoScelto,
+            today: oggi,
+            eventsByDay: dati.eventsByDay,
+            todoCounts: dati.todoCounts,
+            todoPreviews: dati.todoPreviews,
+            conTodo: conTodo,
+            conTodoInAnteprima: conTodoInAnteprima,
+            anteprimeInCompatto: anteprimeInCompatto,
+            primoGiornoSettimana: primoGiorno,
+            celle: _celle,
+            animate: animazioni,
+            altezzaBase: misure.rowHeight,
+            altezzaExtra: extra,
+            headerHeight: misure.headerHeight,
+            ridimensionamento: _altezza,
+            onDaySelected: _seleziona,
+            onOpenDay: widget.onOpenDay,
+          ),
+        );
+      }
+
+      double altezzaGriglia(double p) =>
+          misure.headerHeight + righe * (misure.rowHeight + extra * p);
+
+      Widget gesto(Widget child) => MonthResizeGesture(
+            expanded: _esteso,
+            inMovimento: () => _altezza.value > 0 && _altezza.value < 1,
+            scroll: _scroll,
+            onStart: _altezza.stop,
+            onUpdate: (d) {
+              if (animazioni) {
+                _altezza.value = (_altezza.value + d / escursione).clamp(0, 1);
+              }
+            },
+            onSettle: (e) => _assestaAltezza(e, anima: animazioni),
+            child: child,
+          );
+
+      return CustomScrollView(controller: _scroll, slivers: [
+        SliverToBoxAdapter(
+          child: gesto(Column(children: [
+            intestazione,
+            MonthResizeViewport(
+              progresso: _altezza,
+              altezza: altezzaGriglia,
+              altezzaMassima:
+                  misure.headerHeight + 6 * (misure.rowHeight + extra),
+              child: MonthPager(
+                month: focusedDay,
+                animate: animazioni,
+                onMonthChanged: widget.onPageChanged,
+                altezzaDelMese: (m) =>
+                    misure.headerHeight +
+                    righePerMese.putIfAbsent(
+                          m,
+                          () => MonthGridGeometry(
+                            month: m,
+                            primoGiornoSettimana: primoGiorno,
+                          ).righe,
+                        ) *
+                        (misure.rowHeight + extra),
+                itemBuilder: (_, m) =>
+                    pagine.putIfAbsent(m, () => creaPagina(m)),
+              ),
+            ),
+          ])),
         ),
         SliverToBoxAdapter(
           child: MonthResizeDivider(progresso: _altezza, colore: coloreDivisore),
@@ -294,7 +292,7 @@ class _MonthViewState extends State<MonthView>
         const SliverToBoxAdapter(
           child: SizedBox(height: AppSpacing.calendarActionsClearance),
         ),
-      ],
-    );
+      ]);
+    });
   }
 }

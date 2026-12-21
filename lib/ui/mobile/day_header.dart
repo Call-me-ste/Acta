@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../features/calendar/giorno_richiesto.dart';
 import '../../theme/design_tokens.dart';
+import 'back_to_today_button.dart';
 
 /// L'intestazione della vista **giorno**: frecce ai lati e, in mezzo, la **data**
 /// che si sta guardando.
@@ -72,6 +74,11 @@ class DayHeader extends StatelessWidget {
             ),
           ),
         ),
+        if (!eOggi)
+          BackToTodayButton(
+            onPressed: () => giornoRichiestoDi(context)?.chiedi(oggi),
+            today: oggi,
+          ),
         IconButton(
           onPressed: onNext,
           icon: const Icon(Icons.chevron_right, size: AppSpacing.icon),

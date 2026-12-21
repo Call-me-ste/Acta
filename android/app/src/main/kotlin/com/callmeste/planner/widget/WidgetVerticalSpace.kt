@@ -7,9 +7,6 @@ internal object WidgetVerticalSpace {
     fun righe(spazio: Int, altezzaRiga: Int, massimo: Int): Int =
         (spazio.coerceAtLeast(0) / altezzaRiga).coerceAtMost(massimo)
 
-    fun margineCentrato(spazio: Int, altezzaContenuto: Int): Int =
-        ((spazio - altezzaContenuto) / 2).coerceAtLeast(0)
-
     fun meseCompleto(mese: WidgetMese): WidgetMese {
         val ultima = mese.giorni.lastOrNull()?.data ?: return mese
         if (mese.giorni.size >= CELLE) return mese

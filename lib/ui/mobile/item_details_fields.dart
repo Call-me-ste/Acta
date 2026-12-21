@@ -59,8 +59,8 @@ class ItemDetailsFields extends StatefulWidget {
   final String mapPin;
   final String note;
 
-  /// I posti già usati, letti dal database **una volta** all'apertura del form.
-  final List<String> usedPlaces;
+  /// La query viene eseguita solo quando il campo ha bisogno di suggerimenti.
+  final List<String> Function() usedPlaces;
 
   final ValueChanged<String> onPlace;
   final ValueChanged<String>? onMapPin;
@@ -83,6 +83,7 @@ class _ItemDetailsFieldsState extends State<ItemDetailsFields> {
   late final TextEditingController _note =
       TextEditingController(text: widget.note);
   late MapPin? _pin = MapPin.tryParse(widget.mapPin);
+  bool _mostraSuggerimenti = false;
 
   @override
   void dispose() {
@@ -95,7 +96,7 @@ class _ItemDetailsFieldsState extends State<ItemDetailsFields> {
     _place.text = place;
     widget.onPlace(place);
     // I suggerimenti seguono il testo: scelto il posto, spariscono.
-    setState(() {});
+    setState(() => _mostraSuggerimenti = false);
   }
 
   Future<void> _pickOnMap() async {
@@ -112,11 +113,12 @@ class _ItemDetailsFieldsState extends State<ItemDetailsFields> {
     // Il posto scritto **per intero** non è un suggerimento: proponre «Piazza
     // Dante» a chi ha appena scritto «Piazza Dante» è rumore. Filtrando l'esatto,
     // le pastiglie spariscono quando il campo è completo.
-    final suggerimenti = PlaceSuggestions.forQuery(
-            _place.text, widget.usedPlaces)
-        .where(
-            (place) => normalizedPlace(place) != normalizedPlace(_place.text))
-        .toList();
+    final query = _mostraSuggerimenti ? normalizedPlace(_place.text) : '';
+    final suggerimenti = query.isEmpty
+        ? const <String>[]
+        : PlaceSuggestions.forQuery(_place.text, widget.usedPlaces())
+            .where((place) => normalizedPlace(place) != query)
+            .toList();
 
     // Questa sezione sta **sotto la piega** del foglio: si costruisce un
     // fotogramma dopo, cosi' l'apertura del form resta leggera (i promemoria, il
@@ -171,7 +173,7 @@ class _ItemDetailsFieldsState extends State<ItemDetailsFields> {
             ),
             onChanged: (value) {
               widget.onPlace(value);
-              setState(() {});
+              setState(() => _mostraSuggerimenti = true);
             },
           ),
           if (_pin case final pin?)

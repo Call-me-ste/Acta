@@ -21,6 +21,7 @@ class CelleDeiMesi {
     required ColorScheme scheme,
     required Palette palette,
     required double larghezzaNumero,
+    int primoGiornoSettimana = DateTime.monday,
   }) {
     final cache = _mesi.di(
       mese: mese,
@@ -31,7 +32,8 @@ class CelleDeiMesi {
         stili.badge,
         scheme,
         palette,
-        larghezzaNumero
+        larghezzaNumero,
+        primoGiornoSettimana,
       ),
       prepara: _CelleMese.new,
     );
@@ -40,7 +42,10 @@ class CelleDeiMesi {
       return cache.celle;
     }
 
-    final geometria = MonthGridGeometry(month: mese);
+    final geometria = MonthGridGeometry(
+      month: mese,
+      primoGiornoSettimana: primoGiornoSettimana,
+    );
     GiornoPronto cella(int indice) {
       final giorno = geometria.giornoA(indice);
       if (cache.celle.isNotEmpty &&

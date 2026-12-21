@@ -23,6 +23,9 @@ class MonthGrid extends StatefulWidget {
     required this.todoCounts,
     required this.todoPreviews,
     required this.conTodo,
+    this.conTodoInAnteprima = false,
+    this.anteprimeInCompatto = false,
+    this.primoGiornoSettimana = DateTime.monday,
     required this.celle,
     required this.animate,
     required this.altezzaBase,
@@ -54,6 +57,12 @@ class MonthGrid extends StatefulWidget {
   /// disegno non cambia da solo, quindi la decisione sta in un posto solo.
   final bool conTodo;
 
+  final bool conTodoInAnteprima;
+
+  final bool anteprimeInCompatto;
+
+  final int primoGiornoSettimana;
+
   final CelleDeiMesi celle;
 
   final bool animate;
@@ -83,12 +92,16 @@ class _MonthGridState extends State<MonthGrid>
     value: 1,
   );
 
-  late final _giorniDelMese = MonthGridGeometry(month: widget.month);
+  late MonthGridGeometry _giorniDelMese = MonthGridGeometry(
+    month: widget.month,
+    primoGiornoSettimana: widget.primoGiornoSettimana,
+  );
   late int _selezionato;
   Map<int, double> _partenza = const {};
 
   List<TextPainter>? _nomi;
   TextStyle? _stileNomi;
+  int? _inizioNomi;
 
   @override
   void initState() {
@@ -100,6 +113,15 @@ class _MonthGridState extends State<MonthGrid>
   @override
   void didUpdateWidget(MonthGrid vecchio) {
     super.didUpdateWidget(vecchio);
+    if (vecchio.primoGiornoSettimana != widget.primoGiornoSettimana ||
+        vecchio.month != widget.month) {
+      _giorniDelMese = MonthGridGeometry(
+        month: widget.month,
+        primoGiornoSettimana: widget.primoGiornoSettimana,
+      );
+      _selezionato = _giorniDelMese.indiceDi(widget.selectedDay.value);
+      _partenza = const {};
+    }
     if (vecchio.selectedDay == widget.selectedDay) return;
     vecchio.selectedDay.removeListener(_aggiornaSelezione);
     widget.selectedDay.addListener(_aggiornaSelezione);
@@ -155,11 +177,15 @@ class _MonthGridState extends State<MonthGrid>
           cellWidth: larghezza,
           rowHeight: widget.altezzaBase,
           headerHeight: widget.headerHeight,
+          primoGiornoSettimana: widget.primoGiornoSettimana,
         );
 
-        if (_nomi == null || _stileNomi != stili.nomi) {
+        if (_nomi == null ||
+            _stileNomi != stili.nomi ||
+            _inizioNomi != widget.primoGiornoSettimana) {
           _nomi = nomiDeiGiorni(geometria, stili.nomi);
           _stileNomi = stili.nomi;
+          _inizioNomi = widget.primoGiornoSettimana;
         }
 
         final celle = widget.celle.di(
@@ -171,14 +197,15 @@ class _MonthGridState extends State<MonthGrid>
           scheme: scheme,
           palette: palette,
           larghezzaNumero: misure.latoNumero,
+          primoGiornoSettimana: widget.primoGiornoSettimana,
         );
         final anteprime = _anteprime.prepara(
           context,
           attiva: TickerMode.valuesOf(context).enabled,
           geometria: geometria,
           eventi: widget.eventsByDay,
-          todo: widget.conTodo ? widget.todoPreviews : const {},
-          conteggi: widget.conTodo ? widget.todoCounts : const {},
+          todo: widget.conTodoInAnteprima ? widget.todoPreviews : const {},
+          conteggi: widget.conTodoInAnteprima ? widget.todoCounts : const {},
           spazio: widget.altezzaBase +
               widget.altezzaExtra -
               misure.latoNumero -
@@ -196,6 +223,7 @@ class _MonthGridState extends State<MonthGrid>
               cellWidth: geometria.cellWidth,
               rowHeight: widget.altezzaBase + widget.altezzaExtra * progresso,
               headerHeight: geometria.headerHeight,
+              primoGiornoSettimana: widget.primoGiornoSettimana,
             );
           }
           return geometriaCorrente;
@@ -219,7 +247,9 @@ class _MonthGridState extends State<MonthGrid>
                 anteprime: anteprime,
                 nomi: _nomi!,
                 coloreCerchio: scheme.primaryFixed,
-                coloreBadge: scheme.tertiary,
+                coloreBadge: scheme.surfaceContainerHighest,
+                coloreIconaBadge: scheme.onSurfaceVariant,
+                anteprimeInCompatto: widget.anteprimeInCompatto,
                 latoNumero: misure.latoNumero,
                 sfondoSettimane: scheme.surfaceContainerHigh,
                 premuto: premuto,

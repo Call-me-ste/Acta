@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import '../../features/calendar/month_grid_geometry.dart';
 import '../../theme/design_tokens.dart';
 import 'month_previews.dart';
+import 'month_todo_badge.dart';
 
 /// Un giorno della griglia **gia' pronto da disegnare**: i testi sono misurati e
 /// i colori risolti. Si prepara una volta per disegno della pagina, non a ogni
@@ -62,7 +63,9 @@ class GrigliaDelMese extends CustomPainter {
     required this.nomi,
     required this.coloreCerchio,
     required this.coloreBadge,
+    required this.coloreIconaBadge,
     required this.latoNumero,
+    this.anteprimeInCompatto = false,
     this.premuto,
     this.coloreTinta,
     required Color sfondoSettimane,
@@ -83,8 +86,14 @@ class GrigliaDelMese extends CustomPainter {
   /// Campione del giorno selezionato.
   final Color coloreCerchio;
 
-  /// Il fondo del badge dei todo (`colorScheme.tertiary`).
+  /// Il fondo tenue della mini-pillola dei todo.
   final Color coloreBadge;
+
+  /// Il colore del cerchietto `○` dentro la mini-pillola dei todo.
+  final Color coloreIconaBadge;
+
+  /// Se vero, mostra le anteprime testuali su 1 riga anche nel mese compatto.
+  final bool anteprimeInCompatto;
 
   /// Il lato del numero e del cerchio: cresce col testo, non con la scatola.
   final double latoNumero;
@@ -101,7 +110,7 @@ class GrigliaDelMese extends CustomPainter {
       : _sfondoSettimane.withValues(alpha: .65 * espansione);
   final Map<int, AnteprimeGiorno> _anteprime;
   Map<int, AnteprimeGiorno> get anteprime =>
-      espansione > .12 ? _anteprime : const {};
+      (anteprimeInCompatto || espansione > .12) ? _anteprime : const {};
 
   /// La distanza del cerchio dal bordo alto.
   static const double bordoAlto = 3;
@@ -199,14 +208,7 @@ class GrigliaDelMese extends CustomPainter {
       );
     }
 
-    // Il numero, **ritagliato** nella sua scatola di 30 px: e' quello che fa anche
-    // un `Text` quando il paragrafo non ci sta (col font dei test, che ha glifi
-    // larghi un em, due cifre non ci stanno e si tagliano).
-    //
-    // Il paragrafo si centra per la sua **altezza visibile** (`min(h, 30)`) e non
-    // per la sua altezza vera: il `RichText` che c'era prima veniva prima
-    // limitato alla scatola e poi centrato, quindi un paragrafo piu' alto della
-    // scatola partiva dall'alto, non da meta'.
+    // Il numero, ritagliato nella sua scatola e centrato sull'altezza visibile.
     canvas.save();
     canvas.clipRect(box);
     giorno.numero.paint(
@@ -220,7 +222,8 @@ class GrigliaDelMese extends CustomPainter {
 
     var alto = cella.top + bordoAlto + latoNumero + distaccoBarra;
     final inizioAnteprime = alto;
-    final intensitaBarre = (1 - espansione * 2.5).clamp(0.0, 1.0);
+    final intensitaBarre =
+        anteprimeInCompatto ? 0.0 : (1 - espansione * 2.5).clamp(0.0, 1.0);
     for (final colore in intensitaBarre == 0 ? const <Color>[] : giorno.barre) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -238,7 +241,7 @@ class GrigliaDelMese extends CustomPainter {
     }
 
     final oltre = giorno.oltre;
-    if (oltre != null && espansione < .22) {
+    if (oltre != null && !anteprimeInCompatto && espansione < .22) {
       oltre.paint(
         canvas,
         Offset(
@@ -248,7 +251,9 @@ class GrigliaDelMese extends CustomPainter {
       );
     }
 
-    final visibile = ((espansione - .12) / .70).clamp(0.0, 1.0);
+    final visibile = anteprimeInCompatto
+        ? 1.0
+        : ((espansione - .12) / .70).clamp(0.0, 1.0);
     anteprime[giorno.indice]?.dipingi(
       canvas,
       Rect.fromLTRB(
@@ -263,23 +268,12 @@ class GrigliaDelMese extends CustomPainter {
 
     final badge = giorno.badge;
     if (badge != null) {
-      final larghezza = (badge.width + 8).clamp(15.0, double.infinity);
-      final rect = Rect.fromLTWH(
-        cella.right - 1 - larghezza,
-        cella.top,
-        larghezza,
-        badge.height,
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, const Radius.circular(8)),
-        vernice..color = coloreBadge,
-      );
-      badge.paint(
+      dipingiBadgeTodoMese(
         canvas,
-        Offset(
-          rect.left + (rect.width - badge.width) / 2,
-          rect.top + (badge.height - badge.height) / 2,
-        ),
+        cella,
+        badge,
+        vernice,
+        sfondo: coloreBadge,
       );
     }
   }
@@ -296,5 +290,7 @@ class GrigliaDelMese extends CustomPainter {
       vecchio.geometria.rowHeight != geometria.rowHeight ||
       vecchio.geometria.mese != geometria.mese ||
       vecchio.coloreCerchio != coloreCerchio ||
-      vecchio.coloreBadge != coloreBadge;
+      vecchio.coloreBadge != coloreBadge ||
+      vecchio.coloreIconaBadge != coloreIconaBadge ||
+      vecchio.anteprimeInCompatto != anteprimeInCompatto;
 }

@@ -12,41 +12,8 @@ import '../../features/notes/document_scan.dart';
 import 'document_corner_editor.dart';
 import 'note_camera_page.dart';
 
+part 'document_scan_processing.dart';
 part 'document_scan_sources.dart';
-
-Future<String?> scanNoteDocument(BuildContext context) async {
-  final work =
-      await (await getTemporaryDirectory()).createTemp('planner-crop-');
-  try {
-    if (!context.mounted) return null;
-    return await Navigator.of(context).push<String>(MaterialPageRoute(
-      builder: (_) => _DocumentScanPage(work: work),
-    ));
-  } finally {
-    await work.delete(recursive: true);
-  }
-}
-
-Future<PreparedScan> _prepare(String source, String target) =>
-    Isolate.run(() => prepareScanPhoto(source, target));
-
-Future<void> _render(String source, String target,
-        List<math.Point<double>> corners, bool monochrome) =>
-    Isolate.run(() => renderDocumentScan(source, target, corners, monochrome));
-
-Future<void> _renderGuide(String source, String target) =>
-    Isolate.run(() => renderMonochromeGuide(source, target));
-
-Future<String?> _selectPhoto() async {
-  const picker = MethodChannel('planner/shared_files');
-  final options = await picker.invokeListMethod<Map>(
-    'pick',
-    {'pdf': false, 'single': true, 'scanPhoto': true},
-  );
-  return options == null || options.isEmpty
-      ? null
-      : options.single['path'] as String;
-}
 
 class _DocumentScanPage extends StatefulWidget {
   const _DocumentScanPage({required this.work});
@@ -58,25 +25,29 @@ class _DocumentScanPage extends StatefulWidget {
 
 class _DocumentScanPageState extends State<_DocumentScanPage> {
   final _corners = [...defaultDocumentCorners];
-  final _pages = <File>[];
+  final _pages = <_ScanPage>[];
+  late String _source;
   Size? _size;
   File? _preview;
   File? _filteredSource;
+  int? _editIndex;
   bool _busy = false;
   bool _monochrome = false;
   bool _detected = false;
-  int _previewRevision = 0;
+  int _fileRevision = 0;
 
-  String get _source => p.join(widget.work.path, 'oriented.jpg');
+  String _workFile(String name) =>
+      p.join(widget.work.path, '$name-${_fileRevision++}.jpg');
 
   Future<void> _choose({required bool camera}) => _run(() async {
         final source = camera ? await _capturePhoto() : await _selectPhoto();
         if (source == null || !mounted) return;
         try {
-          final result = await _prepare(source, _source);
-          await FileImage(File(_source)).evict();
+          final oriented = _workFile('oriented');
+          final result = await _prepare(source, oriented);
           if (mounted) {
             setState(() {
+              _source = oriented;
               _size = Size(result.width.toDouble(), result.height.toDouble());
               _preview = null;
               _filteredSource = null;
@@ -106,7 +77,7 @@ class _DocumentScanPageState extends State<_DocumentScanPage> {
 
   Future<void> _ensureFilteredSource() async {
     if (_filteredSource != null) return;
-    final target = p.join(widget.work.path, 'mono-$_previewRevision.jpg');
+    final target = _workFile('mono');
     await _renderGuide(_source, target);
     _filteredSource = File(target);
   }
@@ -130,8 +101,7 @@ class _DocumentScanPageState extends State<_DocumentScanPage> {
 
   Future<void> _showPreview({bool? monochrome}) => _run(() async {
         final mode = monochrome ?? _monochrome;
-        final target =
-            p.join(widget.work.path, 'preview-${_previewRevision++}.jpg');
+        final target = _workFile('preview');
         await _render(_source, target, List.of(_corners), mode);
         if (mode) await _ensureFilteredSource();
         if (mounted) {
@@ -142,17 +112,52 @@ class _DocumentScanPageState extends State<_DocumentScanPage> {
         }
       });
 
-  void _addPage() => setState(() {
-        _pages.add(_preview!);
-        _size = null;
-        _preview = null;
-        _filteredSource = null;
+  void _returnToPages() {
+    _size = null;
+    _preview = null;
+    _filteredSource = null;
+    _editIndex = null;
+  }
+
+  void _openPage(int index) => _run(() async {
+        final page = _pages[index];
+        setState(() {
+          _editIndex = index;
+          _source = page.source;
+          _size = page.size;
+          _preview = page.preview;
+          _corners.setAll(0, page.corners);
+          _monochrome = page.monochrome;
+          _detected = page.detected;
+        });
+      });
+
+  void _editBorders() => _run(() async {
+        if (_monochrome) await _ensureFilteredSource();
+        if (mounted) setState(() => _preview = null);
+      });
+
+  void _savePage() => setState(() {
+        final page = (
+          source: _source,
+          size: _size!,
+          preview: _preview!,
+          corners: List.of(_corners),
+          monochrome: _monochrome,
+          detected: _detected,
+        );
+        if (_editIndex case final index?) {
+          _pages[index] = page;
+        } else {
+          _pages.add(page);
+        }
+        _returnToPages();
       });
 
   Future<void> _attach() => _run(() async {
         const converter = MethodChannel('planner/document_scanner');
         final paths = [
-          for (final page in _pages) page.path,
+          for (final page in _pages) page.preview.path,
           if (_preview case final page?) page.path,
         ];
         final pdf = await converter.invokeMethod<String>(
@@ -191,13 +196,17 @@ class _DocumentScanPageState extends State<_DocumentScanPage> {
   Widget build(BuildContext context) {
     final size = _size;
     final preview = _preview;
+    final pageNumber = (_editIndex ?? _pages.length) + 1;
     return PopScope(
-      canPop: !_busy,
+      canPop: !_busy && size == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_busy && size != null) setState(_returnToPages);
+      },
       child: Scaffold(
         appBar: AppBar(
             title: Text(preview == null
                 ? 'Scansiona documento'
-                : 'Anteprima pagina ${_pages.length + 1}')),
+                : 'Anteprima pagina $pageNumber')),
         body: SafeArea(
           child: size == null
               ? _ScanSources(
@@ -205,6 +214,7 @@ class _DocumentScanPageState extends State<_DocumentScanPage> {
                   pageCount: _pages.length,
                   onCamera: () => _choose(camera: true),
                   onGallery: () => _choose(camera: false),
+                  onOpen: _openPage,
                   onRemove: (index) => setState(() => _pages.removeAt(index)),
                   onAttach: _attach,
                 )
@@ -255,19 +265,23 @@ class _DocumentScanPageState extends State<_DocumentScanPage> {
                                 child: const Text('Anteprima'))
                           else ...[
                             TextButton(
-                              onPressed: _busy
-                                  ? null
-                                  : () => setState(() => _preview = null),
+                              onPressed: _busy ? null : _editBorders,
                               child: const Text('Modifica bordi'),
                             ),
-                            if (_pages.length < 19)
-                              TextButton(
-                                onPressed: _busy ? null : _addPage,
-                                child: const Text('Altra pagina'),
-                              ),
-                            FilledButton(
-                                onPressed: _busy ? null : _attach,
-                                child: const Text('Allega PDF')),
+                            if (_editIndex != null)
+                              FilledButton(
+                                  onPressed: _busy ? null : _savePage,
+                                  child: const Text('Salva pagina'))
+                            else ...[
+                              if (_pages.length < 19)
+                                TextButton(
+                                  onPressed: _busy ? null : _savePage,
+                                  child: const Text('Altra pagina'),
+                                ),
+                              FilledButton(
+                                  onPressed: _busy ? null : _attach,
+                                  child: const Text('Allega PDF')),
+                            ],
                           ],
                         ],
                       ),

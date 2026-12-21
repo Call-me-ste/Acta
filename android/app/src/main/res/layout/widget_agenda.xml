@@ -72,7 +72,7 @@
             android:id="@+id/agenda_eventi"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:gravity="center_vertical"
+            android:gravity="top"
             android:orientation="vertical"
             android:paddingBottom="36dp" />
 
@@ -80,7 +80,7 @@
             android:id="@+id/agenda_todo_righe"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:gravity="center_vertical"
+            android:gravity="top"
             android:layout_marginBottom="36dp"
             android:orientation="vertical"
             android:visibility="gone" />

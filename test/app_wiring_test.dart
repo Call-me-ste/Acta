@@ -23,10 +23,10 @@ import 'package:planner/features/todos/todo_provider.dart';
 import 'package:planner/features/todos/todo_selection.dart';
 import 'package:planner/features/todos/todo_filter_controller.dart';
 import 'package:planner/ui/mobile/agenda_page.dart';
+import 'package:planner/ui/mobile/altro_page.dart';
 import 'package:planner/ui/mobile/bottom_bar.dart';
 import 'package:planner/ui/mobile/calendar_page.dart';
 import 'package:planner/ui/mobile/notes_page.dart';
-import 'package:planner/ui/mobile/settings_page.dart';
 import 'package:planner/ui/mobile/todo_page.dart';
 
 import 'support/finders.dart';
@@ -149,7 +149,7 @@ void main() {
       TodoPage,
       CalendarPage,
       AgendaPage,
-      SettingsPage,
+      AltroPage,
     ];
     final elementi = <int, Element>{};
     for (final arrivo in [4, 3, 2, 1, 0]) {
@@ -212,7 +212,7 @@ void main() {
           greaterThanOrEqualTo(margins.left));
       expect(tester.takeException(), isNull);
 
-      for (final tab in ['To do', 'Note', 'Agenda', 'Impostazioni']) {
+      for (final tab in ['To do', 'Note', 'Agenda', 'Altro']) {
         final button = find.byKey(ValueKey('barra-$tab'));
         expect(button.hitTestable(), findsOneWidget);
         await tester.tap(button);

@@ -138,9 +138,10 @@ class BackupPrimaDiDisinstallare extends StatelessWidget {
         const SizedBox(width: AppSpacing.s),
         Expanded(
           child: Text(
-            'Prima di disinstallare (o di cambiare telefono): Android non avvisa '
-            'l\'app, quindi le copie qui dentro spariscono con lei. Esporta una '
-            'copia e mettila su Drive o sul computer.',
+            'Prima di disinstallare (o cambiare telefono): le copie sul telefono '
+            'spariscono con l\'app. Collega Google Drive con password di recupero, '
+            'oppure usa «Trasferisci su un nuovo telefono» o esporta una copia '
+            'protetta da password.',
             style: theme.textTheme.bodySmall,
           ),
         ),

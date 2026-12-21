@@ -73,11 +73,10 @@ void scaldaIlMese(
   // Con la modalita' Â«nascostaÂ» il precaricamento prepara celle **senza pallini**:
   // prepararle con i pallini sarebbe lavoro per un disegno che non si fa, e la
   // firma diversa farebbe ricalcolare tutto al primo cambio di modalita'.
-  final conTodo = context.read<AppSettingsController>().todoInCalendario !=
-      TodoInCalendario.nascosta;
-  final palette = context
-      .read<PaletteController>()
-      .resolve(context.read<AppSettingsController>().activePaletteId);
+  final settings = context.read<AppSettingsController>();
+  final conTodo = settings.todoInCalendario != TodoInCalendario.nascosta;
+  final palette =
+      context.read<PaletteController>().resolve(settings.activePaletteId);
   final finestra = finestre.di(
     mese: mese,
     eventi: eventi,
@@ -98,5 +97,6 @@ void scaldaIlMese(
       context,
       cellWidth: MediaQuery.sizeOf(context).width / 7,
     ).latoNumero,
+    primoGiornoSettimana: settings.primoGiornoSettimana,
   );
 }

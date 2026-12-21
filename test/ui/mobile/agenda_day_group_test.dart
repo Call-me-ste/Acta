@@ -7,6 +7,7 @@ import 'package:planner/core/database/database_service.dart';
 import 'package:planner/features/events/domain/event.dart';
 import 'package:planner/features/events/domain/event_occurrence.dart';
 import 'package:planner/features/events/event_provider.dart';
+import 'package:planner/features/recurrence/domain/recurrence_rule.dart';
 import 'package:planner/features/todos/domain/todo.dart';
 import 'package:planner/features/todos/todo_provider.dart';
 import 'package:planner/theme/color_resolver.dart';
@@ -81,6 +82,29 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('lo swipe sul To do ricorrente elimina la data dell’Agenda',
+      (tester) async {
+    final provider = TodoProvider(db);
+    addTearDown(provider.dispose);
+    await provider.addTodo(
+      title: 'Ritira il pacco',
+      dueDate: DateTime(2026, 9, 13),
+      recurrenceRule: 'FREQ=DAILY;COUNT=3',
+    );
+    final todo = provider.todos.single;
+    await apri(tester, todos: [todo]);
+    await tester.drag(find.byType(Dismissible), const Offset(-550, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Tutta la serie'), findsOneWidget);
+    await tester.tap(find.text('Solo questa occorrenza'));
+    await tester.pumpAndSettle();
+
+    final rule = RecurrenceRule.tryParse(
+        db.getTodos().single['recurrence_rule'] as String)!;
+    expect(rule.excluded, {DateUtils.dateOnly(giorno)});
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('la superficie segue il tema, la barra identifica l’evento',
       (tester) async {

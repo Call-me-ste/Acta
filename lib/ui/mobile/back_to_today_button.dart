@@ -1,20 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
-import '../../theme/design_tokens.dart';
-
-/// Il comando che riporta a oggi, quando il giorno che stai guardando non e' oggi.
-///
-/// Perche' un pulsante e non un tocco sulla data: quando ti sei allontanato di tre
-/// mesi, tornare a oggi con le freccette sono nove tocchi. Il pulsante compare
-/// **solo** se serve (se stai gia' guardando oggi non c'e').
-///
-/// Perche' **dice la data** e non e' un cerchio con l'icona: la recensione l'aveva
-/// segnato — «non dice *dove* ti riporta». «Oggi 17 set» lo dice: chi ha girato tre
-/// mesi vede subito dove finira', senza doverlo provare. Il tooltip resta, ed e'
-/// anche l'etichetta di accessibilita': una sola verita'.
-///
-/// Forma e famiglia visiva sono quelle della pillola delle viste e del «Nuovo».
+/// Icona compatta «Torna a oggi» (`[21]`) pensata per stare nell'intestazione
+/// del calendario senza mai coprire celle o eventi su nessuno schermo.
 class BackToTodayButton extends StatelessWidget {
   const BackToTodayButton({
     super.key,
@@ -23,23 +10,52 @@ class BackToTodayButton extends StatelessWidget {
   });
 
   final VoidCallback onPressed;
-
-  /// Il giorno verso cui riporta. Arriva da fuori e non da `DateTime.now()` qui
-  /// dentro: una data letta dentro un widget non si puo' provare.
   final DateTime today;
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: 'Torna a oggi',
-      child: FilledButton.tonalIcon(
-        onPressed: onPressed,
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(0, AppSpacing.touchTarget),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
+    final scheme = Theme.of(context).colorScheme;
+    final accento = scheme.primary;
+    return IconButton(
+      key: const ValueKey('torna-a-oggi'),
+      onPressed: onPressed,
+      tooltip: 'Torna a oggi',
+      icon: SizedBox(
+        width: 24,
+        height: 24,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.all(color: accento, width: 1.7),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Column(
+            children: [
+              Container(
+                height: 5,
+                decoration: BoxDecoration(
+                  color: accento,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(4),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: Text(
+                    '${today.day}',
+                    textScaler: TextScaler.noScaling,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1,
+                      fontWeight: FontWeight.w700,
+                      color: accento,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-        icon: const Icon(Icons.today, size: AppSpacing.iconSmall),
-        label: Text('Oggi ${DateFormat('d MMM', 'it_IT').format(today)}'),
       ),
     );
   }

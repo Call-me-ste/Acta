@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:planner/core/database/database_service.dart';
+import 'package:planner/features/calendar/giorno_richiesto.dart';
 import 'package:planner/features/calendar/month_grid_geometry.dart';
 import 'package:planner/features/events/event_provider.dart';
 import 'package:planner/features/palette/palette_controller.dart';
@@ -21,17 +22,23 @@ import '../../support/grid.dart';
 /// strada non e' ancora arrivata.
 void main() {
   late DatabaseService db;
+  late GiornoRichiesto giornoRichiesto;
 
   setUp(() async {
     db = DatabaseService();
     await db.init(dbPath: ':memory:');
+    giornoRichiesto = GiornoRichiesto();
   });
 
-  tearDown(() => db.close());
+  tearDown(() {
+    giornoRichiesto.dispose();
+    db.close();
+  });
 
   Widget harness() => MultiProvider(
         providers: [
           Provider<DatabaseService>.value(value: db),
+          ChangeNotifierProvider.value(value: giornoRichiesto),
           ChangeNotifierProvider(create: (_) => EventProvider(db)),
           ChangeNotifierProvider(create: (_) => TodoProvider(db)),
           ChangeNotifierProvider.value(
@@ -166,7 +173,7 @@ void main() {
     final partenza = offset(tester);
     expect(partenza, greaterThan(200), reason: 'la griglia deve essere scesa');
 
-    await tester.tap(find.byTooltip('Torna a oggi'));
+    giornoRichiesto.chiedi(DateTime.now());
     // Tre fotogrammi, e servono tutti: il primo avvia l'animazione, il secondo
     // fa partire il suo cronometro (il primo tick ha tempo zero per definizione),
     // il terzo e' il tempo vero. Saltando il secondo la pagina risulta ferma.

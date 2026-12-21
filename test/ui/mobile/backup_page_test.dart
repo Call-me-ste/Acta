@@ -106,6 +106,7 @@ void main() {
 
   Future<void> apriOpzioniAvanzate(WidgetTester tester) async {
     final riga = find.text('Opzioni avanzate');
+    await tester.scrollUntilVisible(riga, 200);
     await tester.ensureVisible(riga);
     await tester.pumpAndSettle();
     await tester.tap(riga);
@@ -121,19 +122,15 @@ void main() {
 
       // Quello che serve: sapere che le copie ci sono, mandarne una fuori,
       // rimetterne dentro una, sapere cosa fare prima di disinstallare.
+      expect(find.byKey(const ValueKey('backup-semaforo')), findsOneWidget);
       expect(find.byKey(const ValueKey('stato-copie')), findsOneWidget);
       expect(find.textContaining('L\'ultima è di'), findsOneWidget);
       expect(find.byKey(const ValueKey('esporta-copia')), findsOneWidget);
+      expect(find.byKey(const ValueKey('trasferisci-telefono')), findsOneWidget);
       expect(find.text('Ripristina una copia'), findsOneWidget);
-      expect(find.textContaining('Prima di disinstallare'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('backup-opzioni-avanzate')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('copia-adesso')), findsNothing);
       for (final chiave in [
         'esporta-copia',
-        'backup-opzioni-avanzate',
+        'trasferisci-telefono',
         'copia-${servizio.creati.single.name}',
       ]) {
         expect(
@@ -142,6 +139,20 @@ void main() {
           reason: '$chiave è più piccolo del bersaglio minimo',
         );
       }
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('backup-opzioni-avanzate')),
+        200,
+      );
+      expect(find.textContaining('Prima di disinstallare'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('backup-opzioni-avanzate')),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSize(find.byKey(const ValueKey('backup-opzioni-avanzate'))).height,
+        greaterThanOrEqualTo(AppSpacing.touchTarget),
+      );
+      expect(find.byKey(const ValueKey('copia-adesso')), findsNothing);
 
       // I dettagli tecnici restano nel pannello chiuso.
       expect(find.byKey(const ValueKey('verifica-database')), findsNothing);
@@ -252,11 +263,24 @@ void main() {
       await apri(tester, scala: 2, dimensioni: const Size(320, 640));
       final export = find.byKey(const ValueKey('esporta-copia'));
       final restoreFile = find.byKey(const ValueKey('importa-copia'));
+      final transfer = find.byKey(const ValueKey('trasferisci-telefono'));
+      await Scrollable.ensureVisible(tester.element(export), alignment: .5);
+      await tester.pumpAndSettle();
       expect(export.hitTestable(), findsOneWidget);
       await Scrollable.ensureVisible(tester.element(restoreFile),
           alignment: .5);
       await tester.pumpAndSettle();
       expect(restoreFile.hitTestable(), findsOneWidget);
+      await Scrollable.ensureVisible(tester.element(transfer), alignment: .5);
+      await tester.pumpAndSettle();
+      expect(transfer.hitTestable(), findsOneWidget);
+
+      await tester.tap(transfer);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('codice-trasferimento')), findsOneWidget);
+      expect(find.byKey(const ValueKey('avvia-trasferimento')), findsOneWidget);
+      await tester.tap(find.text('Annulla'));
+      await tester.pumpAndSettle();
 
       final recent =
           find.byKey(ValueKey('copia-${servizio.creati.single.name}'));

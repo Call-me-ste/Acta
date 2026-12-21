@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../features/events/domain/event_occurrence.dart';
 import '../../features/events/event_provider.dart';
+import '../../features/recurrence/domain/recurrence_rule.dart';
 import '../../features/todos/domain/todo.dart';
 import '../../features/todos/todo_provider.dart';
 import '../../features/todos/todo_recurrence.dart';
@@ -13,6 +14,7 @@ import '../shared/feedback.dart';
 import '../shared/formatters.dart';
 import '../shared/undo.dart';
 import 'agenda_event_box.dart';
+import 'item_delete.dart';
 import 'item_detail_sheet.dart';
 import 'todo_compact_row.dart';
 
@@ -168,6 +170,14 @@ class AgendaDayGroup extends StatelessWidget {
         // gruppi, e due righe con la stessa chiave sono un errore.
         key: ValueKey('evento-${occurrence.event.id}-${day.toIso8601String()}'),
         direction: DismissDirection.endToStart,
+        confirmDismiss: (_) async {
+          if (RecurrenceRule.tryParse(occurrence.event.recurrenceRule) ==
+              null) {
+            return true;
+          }
+          await _eliminaOccorrenzaEvento(context, occurrence);
+          return false;
+        },
         onDismissed: (_) => _eliminaEvento(context, occurrence),
         background: const _SfondoElimina(),
         child: AgendaEventBox(
@@ -177,13 +187,25 @@ class AgendaDayGroup extends StatelessWidget {
             event: occurrence.event,
             day: occurrence.date,
           ),
-          onLongPress: () => _eliminaEvento(context, occurrence),
+          onLongPress: () {
+            if (RecurrenceRule.tryParse(occurrence.event.recurrenceRule) !=
+                null) {
+              _eliminaOccorrenzaEvento(context, occurrence);
+            } else {
+              _eliminaEvento(context, occurrence);
+            }
+          },
         ),
       );
 
   Widget _rigaTodo(BuildContext context, Todo todo) => Dismissible(
         key: ValueKey('todo-${todo.id}-${day.toIso8601String()}'),
         direction: DismissDirection.endToStart,
+        confirmDismiss: (_) async {
+          if (RecurrenceRule.tryParse(todo.recurrenceRule) == null) return true;
+          await deleteItem(context, what: todo.title, todo: todo, day: day);
+          return false;
+        },
         onDismissed: (_) => _eliminaTodo(context, todo),
         background: const _SfondoElimina(),
         // Il tocco apre il form; quello del cerchio resta suo (spunta), perché
@@ -194,7 +216,7 @@ class AgendaDayGroup extends StatelessWidget {
           onTap: () => showItemDetail(
             context,
             todo: todo,
-            day: todo.dueDate ?? day,
+            day: day,
           ),
           child: TodoCompactRow(
             todo: todo,
@@ -209,6 +231,15 @@ class AgendaDayGroup extends StatelessWidget {
             },
           ),
         ),
+      );
+
+  Future<bool> _eliminaOccorrenzaEvento(
+          BuildContext context, EventOccurrence occurrence) =>
+      deleteItem(
+        context,
+        what: occurrence.title,
+        event: occurrence.event,
+        day: occurrence.date,
       );
 
   void _eliminaEvento(BuildContext context, EventOccurrence occurrence) {

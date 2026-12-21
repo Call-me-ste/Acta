@@ -24,14 +24,20 @@ class TodoEntry {
     // una volta sola, nel giorno in cui va fatto.
     final next = rule == null ? null : provider.nextOccurrence(todo);
     final lastDay = rule?.until;
+    final due = todo.dueDate;
+    final deletedFallback = next == null &&
+        due != null &&
+        rule != null &&
+        rule.excluded.contains(recurrenceExclusionDay(rule, due));
     return TodoEntry(
       todo: todo,
       next: next,
-      pastSegment: rule?.splitEnd == true &&
-          lastDay != null &&
-          next == null &&
-          moveDay(lastDay, rule!.offsetDays)
-              .isBefore(moveDay(DateTime.now(), 0)),
+      pastSegment: deletedFallback ||
+          (rule?.splitEnd == true &&
+              lastDay != null &&
+              next == null &&
+              moveDay(lastDay, rule!.offsetDays)
+                  .isBefore(moveDay(DateTime.now(), 0))),
       done: next != null
           ? provider.isOccurrenceDone(todo.id, next)
           : todo.completed,

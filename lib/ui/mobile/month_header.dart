@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../theme/design_tokens.dart';
+import 'back_to_today_button.dart';
 
 /// L'intestazione della vista mese: frecce ai lati e, in mezzo, il mese e l'anno
 /// **cliccabili**.
@@ -17,6 +18,8 @@ class MonthHeader extends StatelessWidget {
     required this.onPrevious,
     required this.onNext,
     required this.onPick,
+    this.onToday,
+    this.today,
   });
 
   final DateTime focusedDay;
@@ -25,6 +28,8 @@ class MonthHeader extends StatelessWidget {
 
   /// Apre la scelta di mese e anno.
   final VoidCallback onPick;
+  final VoidCallback? onToday;
+  final DateTime? today;
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +67,11 @@ class MonthHeader extends StatelessWidget {
             ),
           ),
         ),
+        if (onToday != null)
+          BackToTodayButton(
+            onPressed: onToday!,
+            today: today ?? DateTime.now(),
+          ),
         IconButton(
           onPressed: onNext,
           icon: const Icon(Icons.chevron_right, size: AppSpacing.icon),

@@ -47,11 +47,19 @@ class _RigheSottoIlMese extends StatelessWidget {
   Widget build(BuildContext context) {
     if (eventi.isEmpty && todo.isEmpty) {
       return const SliverToBoxAdapter(
-        child: SizedBox(
-          height: 220,
-          child: EmptyState(
-            icon: Icons.event_busy_outlined,
-            message: 'Nessun evento in questo giorno',
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.m,
+            AppSpacing.xl + AppSpacing.l,
+            AppSpacing.m,
+          ),
+          child: SizedBox(
+            height: 148,
+            child: EmptyState(
+              icon: Icons.event_busy_outlined,
+              message: 'Nessun evento in questo giorno',
+            ),
           ),
         ),
       );

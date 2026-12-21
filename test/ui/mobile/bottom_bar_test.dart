@@ -91,7 +91,7 @@ void main() {
         'To do',
         'Calendario',
         'Agenda',
-        'Opzioni',
+        'Altro',
       ])
         tester.getCenter(find.text(etichetta)).dx,
     ];
@@ -133,11 +133,11 @@ void main() {
     final centro = tester.getRect(find.text('Calendario')).top;
     final note = tester.getRect(find.text('Note')).top;
     final agenda = tester.getRect(find.text('Agenda')).top;
-    final opzioni = tester.getRect(find.text('Opzioni')).top;
+    final altro = tester.getRect(find.text('Altro')).top;
 
     expect(centro, closeTo(note, 0.5));
     expect(centro, closeTo(agenda, 0.5));
-    expect(centro, closeTo(opzioni, 0.5));
+    expect(centro, closeTo(altro, 0.5));
   });
 
   testWidgets('Opzioni mantiene il nome accessibile Impostazioni',
@@ -145,6 +145,11 @@ void main() {
     final semantics = tester.ensureSemantics();
     try {
       await apri(tester);
+      Provider.of<AppSettingsController>(
+        tester.element(find.byType(MobileShell)),
+        listen: false,
+      ).setBarSlot(2, SchedaBarra.impostazioni);
+      await tester.pumpAndSettle();
       expect(find.text('Opzioni'), findsOneWidget);
       expect(find.bySemanticsLabel('Impostazioni'), findsOneWidget);
     } finally {
@@ -220,13 +225,23 @@ void main() {
         ('To do', true),
         ('Agenda', true),
         ('Note', true),
-        ('Impostazioni', false),
+        ('Altro', false),
       ]) {
         final scheda = find.byKey(ValueKey('barra-$nome'));
         await tester.tap(scheda);
         await tester.pumpAndSettle();
         verificaScheda(scheda);
-        if (vuoto) verificaRiempimento(find.byType(EmptyState));
+        if (vuoto) {
+          final iconaVuoto = tester.widget<Icon>(
+            find
+                .descendant(
+                  of: find.byType(EmptyState),
+                  matching: find.byType(Icon),
+                )
+                .first,
+          );
+          expect(iconaVuoto.color, theme.colorScheme.primary);
+        }
       }
       await tester.tap(barra);
       await tester.pumpAndSettle();

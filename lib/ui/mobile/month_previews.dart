@@ -33,9 +33,11 @@ class AnteprimeMese extends ChangeNotifier {
     final theme = Theme.of(context);
     final palette = activePalette(context);
     final categorie = context.watch<CategoryController?>();
-    final scaler = MediaQuery.textScalerOf(context);
+    final scalerRaw = MediaQuery.textScalerOf(context);
+    final scaler = TextScaler.linear(scalerRaw.scale(1.0).clamp(1.0, 1.32));
     final stile = (
       geometria.mese,
+      geometria.primoGiornoSettimana,
       geometria.cellWidth,
       spazio,
       theme,
@@ -70,10 +72,11 @@ class AnteprimeMese extends ChangeNotifier {
     _lavoro = null;
     if (eventi.isEmpty && conteggi.isEmpty) return _giorni;
     final testo = theme.textTheme.labelSmall!.copyWith(
+      fontSize: 10.5,
       color: theme.colorScheme.onSurface,
       fontWeight: FontWeight.w500,
       height: 1.15,
-      letterSpacing: 0,
+      letterSpacing: -0.1,
     );
     final larghezza = geometria.cellWidth - 2 * bordoAnteprima;
     final tenue = theme.colorScheme.onSurfaceVariant;
@@ -171,7 +174,7 @@ class AnteprimeMese extends ChangeNotifier {
             larghezza: larghezza,
             testo: testo,
             scala: scaler,
-            righe: totale <= 2 ? 2 : 1,
+            righe: 1,
           ));
         }
         if (j < daFare.length && righe.length < 3) {
@@ -184,7 +187,7 @@ class AnteprimeMese extends ChangeNotifier {
             larghezza: larghezza,
             testo: testo,
             scala: scaler,
-            righe: totale <= 2 ? 2 : 1,
+            righe: 1,
           ));
         }
       }

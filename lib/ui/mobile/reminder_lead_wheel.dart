@@ -8,6 +8,8 @@ import 'acta_wheel.dart';
 Future<int?> showReminderLeadWheel(BuildContext context) => showActaSheet<int>(
       context: context,
       isScrollControlled: true,
+      enableDrag: false,
+      showDragHandle: false,
       builder: (_) => const _ReminderLeadWheel(),
     );
 

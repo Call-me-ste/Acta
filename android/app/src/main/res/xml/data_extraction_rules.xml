@@ -1,21 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Le regole di estrazione dei dati da Android 12 (API 31) in poi: valgono sia per
-  il backup su cloud sia per il trasferimento fra telefoni.
-
-  Stesse scelte di `backup_rules.xml`, con il perché: solo esclusioni (si copia
-  tutto quello che l'app ha) e fuori i due file di appoggio del WAL, che insieme
-  al database principale sarebbero **due stati diversi** dello stesso database.
+  Android 12+ (API 31+): i dati sensibili (DB SQLite, allegati, copie locali e
+  chiave Keystore) non vengono copiati in chiaro dal backup di sistema né
+  trasferiti senza chiave. Il recupero e il cambio telefono passano dai canali
+  cifrati end-to-end di Acta (Drive E2EE o file `.planner`).
 -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+        <exclude domain="file" path="app_flutter/planner.db" />
         <exclude domain="file" path="app_flutter/planner.db-wal" />
         <exclude domain="file" path="app_flutter/planner.db-shm" />
+        <exclude domain="file" path="app_flutter/note-attachments" />
+        <exclude domain="file" path="backup" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+        <exclude domain="file" path="app_flutter/planner.db" />
         <exclude domain="file" path="app_flutter/planner.db-wal" />
         <exclude domain="file" path="app_flutter/planner.db-shm" />
+        <exclude domain="file" path="app_flutter/note-attachments" />
+        <exclude domain="file" path="backup" />
     </device-transfer>
 </data-extraction-rules>

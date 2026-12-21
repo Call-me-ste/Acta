@@ -6,6 +6,7 @@ class _ScanSources extends StatelessWidget {
     required this.pageCount,
     required this.onCamera,
     required this.onGallery,
+    required this.onOpen,
     required this.onRemove,
     required this.onAttach,
   });
@@ -14,6 +15,7 @@ class _ScanSources extends StatelessWidget {
   final int pageCount;
   final VoidCallback onCamera;
   final VoidCallback onGallery;
+  final ValueChanged<int> onOpen;
   final ValueChanged<int> onRemove;
   final VoidCallback onAttach;
 
@@ -40,6 +42,8 @@ class _ScanSources extends StatelessWidget {
             itemBuilder: (context, index) => ListTile(
               leading: const Icon(Icons.description_outlined),
               title: Text('Pagina ${index + 1}'),
+              subtitle: const Text('Apri anteprima'),
+              onTap: busy ? null : () => onOpen(index),
               trailing: IconButton(
                 tooltip: 'Rimuovi pagina ${index + 1}',
                 icon: const Icon(Icons.remove_circle_outline),

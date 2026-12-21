@@ -109,7 +109,7 @@ class DaySection extends StatelessWidget {
               onOpenTodo: (todo, giorno) => showItemDetail(
                 context,
                 todo: todo,
-                day: todo.dueDate ?? giorno,
+                day: giorno,
               ),
             ),
           ),

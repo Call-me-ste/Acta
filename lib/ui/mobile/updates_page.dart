@@ -164,6 +164,12 @@ class _ReleaseNotes extends StatelessWidget {
   final List<String> notes;
 
   static const installed = [
+    'Trasferisci tutto su un nuovo telefono con un codice monouso a 9 cifre (Quick Share, Bluetooth o cavo) e proteggi copie esportate e archivio Google Drive con una password di backup.',
+    'Nuova scheda di stato in Dati e backup, promemoria Google Drive a pop-up dopo 3 giorni (Collega, Più tardi o Mai) e dati locali esclusi dal backup non cifrato di Android.',
+    'Barra inferiore personalizzabile con Note, To do, Calendario centrale, Agenda e il nuovo hub Altro.',
+    'Vista Mese migliorata: settimana da lunedì (modificabile), numeri centrati, badge numerico discreto per i To do aperti e anteprime più leggibili nella vista estesa e in Settimana.',
+    'Nuovo pulsante compatto per tornare a oggi nell’intestazione del calendario (e doppio tocco sulla scheda Calendario) senza coprire gli eventi.',
+    'Widget del calendario più puntuali nel rimuovere gli eventi terminati e miglioramenti di fluidità su schermi e dimensioni testo diversi.',
     'Nelle impostazioni vedi la data dell’ultima copia locale verificata e puoi crearne una nuova quando serve.',
     'Quando sposti un evento o una To do ricorrente, scegli se cambiare solo quella data, anche le successive o tutta la serie.',
     'La ripetizione personalizzata mostra le prossime date prima di applicare la regola.',

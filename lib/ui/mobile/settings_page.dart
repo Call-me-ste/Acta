@@ -7,14 +7,17 @@ import '../../features/settings/app_settings_controller.dart';
 import '../../theme/design_tokens.dart';
 import '../../theme/color_resolver.dart';
 import 'backup_status_row.dart';
+import 'bar_slots_row.dart';
 import 'colore_sheet.dart';
 import 'demo_section.dart';
 import 'import_events_page.dart';
+import 'month_style_row.dart';
 import 'priority_page.dart';
 import 'settings_extras.dart';
 import 'time_format_row.dart';
 import 'todo_in_calendar_row.dart';
 import 'updates_page.dart';
+import 'week_start_row.dart';
 import '../shared/settings_section.dart';
 import '../shared/settings_icon.dart';
 
@@ -26,7 +29,9 @@ import '../shared/settings_icon.dart';
 /// niente.
 ///
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.conIndietro = false});
+
+  final bool conIndietro;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +41,7 @@ class SettingsPage extends StatelessWidget {
         children: [
           _ThemeModeSelector(),
           _ColoreRow(),
+          BarSlotsRow(),
           TimeFormatRow(),
         ],
       ),
@@ -53,6 +59,8 @@ class SettingsPage extends StatelessWidget {
             onTap: () => _apri(context, const PriorityPage()),
           ),
           const TodoInCalendarRow(),
+          const MonthStyleRow(),
+          const WeekStartRow(),
         ],
       ),
       const SettingsSection(
@@ -101,7 +109,9 @@ class SettingsPage extends StatelessWidget {
       const AvanzateSection(),
     ];
     return Scaffold(
-      appBar: AppBar(toolbarHeight: 0, elevation: 0),
+      appBar: conIndietro
+          ? AppBar(title: const Text('Impostazioni'), elevation: 0)
+          : AppBar(toolbarHeight: 0, elevation: 0),
       body: ListView.builder(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.l,

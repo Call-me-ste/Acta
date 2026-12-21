@@ -116,27 +116,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<MonthView>(vista).selectedDay, giorno);
     final cella = cellaDelGiorno(tester, giorno);
-    expect(cella.height, closeTo(estesa.height, .1));
+    expect(cella.height, greaterThan(prima.height));
 
+    // Lo swipe verso l'alto sulla griglia espansa compatta direttamente le celle
+    // (senza bisogno della freccetta di chiusura).
     await tester.dragFrom(cella.center, const Offset(4, -105));
-    await tester.pumpAndSettle();
-    final scorsa = cellaDelGiorno(tester, giorno);
-    expect(scorsa.height, closeTo(estesa.height, .1));
-    expect(scorsa.top, lessThan(cella.top));
-    final chiudi =
-        find.byKey(const ValueKey('compatta-celle-mese'), skipOffstage: false);
-    await Scrollable.ensureVisible(tester.element(chiudi), alignment: .6);
-    await tester.pumpAndSettle();
-    expect(
-      cellaDelGiorno(tester, DateTime(2026, 9, 30)).bottom,
-      lessThanOrEqualTo(tester.getTopLeft(chiudi).dy),
-    );
-    expect(chiudi.hitTestable(), findsOneWidget);
-    await tester.tap(chiudi);
     await tester.pumpAndSettle();
     expect(cellaDelGiorno(tester, giorno).height, closeTo(prima.height, .1));
     expect(tester.widget<MonthView>(vista).selectedDay, giorno);
     expect(disegnoDellaGriglia(tester, giorno).sfondoSettimane, isNull);
+    expect(find.byKey(const ValueKey('compatta-celle-mese')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -195,12 +184,8 @@ void main() {
     final assestamento = rettangoloDellaGriglia(tester, giorno);
     expect(assestamento.height, greaterThan(durante.height));
     await tester.pumpAndSettle();
-    final chiudi =
-        find.byKey(const ValueKey('compatta-celle-mese'), skipOffstage: false);
-    await Scrollable.ensureVisible(tester.element(chiudi), alignment: .6);
-    await tester.pumpAndSettle();
     final aperta = rettangoloDellaGriglia(tester, giorno).height;
-    final up = await tester.startGesture(tester.getCenter(chiudi));
+    final up = await tester.startGesture(cellaDelGiorno(tester, giorno).center);
     await up.moveBy(const Offset(0, -55));
     await tester.pump();
     expect(rettangoloDellaGriglia(tester, giorno).height,
@@ -253,25 +238,25 @@ void main() {
     final disegno = disegnoDellaGriglia(tester, giorno);
     final giornoDisegnato =
         disegno.anteprime[disegno.geometria.indiceDi(giorno)]!;
+    // In modalità compatta (default), le anteprime del mese mostrano solo gli
+    // eventi; i To do restano nel badge `○ N` così non nascondono gli eventi.
     expect(
       giornoDisegnato.righe.map((riga) => riga.titolo.text?.toPlainText()),
-      ['Riunione con il gruppo di lavoro', 'Spesa', 'OK'],
+      ['Riunione con il gruppo di lavoro', 'OK', 'OK'],
     );
-    final [evento, todo, secondo] = giornoDisegnato.righe;
+    final [evento, secondo, terzo] = giornoDisegnato.righe;
     expect(
         evento.titolo.text?.toPlainText(), 'Riunione con il gruppo di lavoro');
-    expect(evento.titolo.didExceedMaxLines, isTrue);
+    expect(evento.titolo.width, greaterThan(disegno.geometria.cellWidth));
     expect(evento.emoji, isNull);
-    expect(todo.titolo.text?.toPlainText(), 'Spesa');
-    expect(todo.todo, isTrue);
+    expect(secondo.todo, isFalse);
     expect(secondo.emoji?.text?.toPlainText(), '💼');
-    expect(giornoDisegnato.altre?.text?.toPlainText(), '+2');
+    expect(terzo.todo, isFalse);
+    expect(giornoDisegnato.altre?.text?.toPlainText(), '+1');
 
-    final chiudi =
-        find.byKey(const ValueKey('compatta-celle-mese'), skipOffstage: false);
-    await Scrollable.ensureVisible(tester.element(chiudi), alignment: .6);
-    await tester.pumpAndSettle();
-    await tester.tap(chiudi);
+    // Chiusura con swipe verso l'alto sulla griglia espansa.
+    await tester.dragFrom(
+        cellaDelGiorno(tester, giorno).center, const Offset(0, -110));
     await tester.pumpAndSettle();
     expect(disegnoDellaGriglia(tester, giorno).anteprime, isEmpty);
     expect(tester.takeException(), isNull);

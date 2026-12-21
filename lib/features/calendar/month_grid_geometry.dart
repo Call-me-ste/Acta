@@ -16,6 +16,7 @@ class MonthGridGeometry {
     this.cellWidth = 0,
     this.rowHeight = 0,
     this.headerHeight = 0,
+    this.primoGiornoSettimana = DateTime.monday,
   }) : mese = DateTime(month.year, month.month);
 
   /// Un giorno qualunque del mese mostrato: servono solo anno e mese.
@@ -23,33 +24,34 @@ class MonthGridGeometry {
 
   /// Quanto e' larga una cella (la griglia e' larga quanto lo schermo, diviso
   /// sette).
-  ///
-  /// Le tre misure hanno zero come default: chi ha bisogno **solo dei giorni**
-  /// (il precaricamento delle celle, che conta 35 o 42 e non disegna) le lascia
-  /// fuori, e i paragrafi non dipendono da quanto e' alta una riga.
   final double cellWidth;
 
   /// Quanto e' alta una riga di giorni.
   final double rowHeight;
 
-  /// Quanto e' alta la riga dei nomi (`dom lun mar…`).
+  /// Quanto e' alta la riga dei nomi (`lun mar mer…` o `dom lun mar…`).
   final double headerHeight;
+
+  /// `DateTime.monday` (1) o `DateTime.sunday` (7).
+  final int primoGiornoSettimana;
 
   static const int colonne = 7;
 
-  /// Il primo giorno mostrato: la **domenica** della settimana che contiene il
-  /// primo del mese. `DateTime.sunday` vale 7, quindi `weekday % 7` da' 0 alla
-  /// domenica e 6 al sabato.
+  int get _offsetInizio {
+    final first = DateTime(mese.year, mese.month, 1);
+    return (first.weekday - primoGiornoSettimana + 7) % 7;
+  }
+
+  /// Il primo giorno mostrato nella prima cella della griglia.
   late final DateTime primo = () {
     final first = DateTime(mese.year, mese.month, 1);
-    return DateTime(first.year, first.month, first.day - (first.weekday % 7));
+    return DateTime(first.year, first.month, first.day - _offsetInizio);
   }();
 
   /// Quanti giorni mostra la griglia: **35** (cinque righe) o **42** (sei).
   late final int giorni = () {
     final giorniNelMese = DateTime(mese.year, mese.month + 1, 0).day;
-    final prima = DateTime(mese.year, mese.month, 1).weekday % 7;
-    return (prima + giorniNelMese) <= 35 ? 35 : 42;
+    return (_offsetInizio + giorniNelMese) <= 35 ? 35 : 42;
   }();
 
   int get righe => giorni ~/ colonne;

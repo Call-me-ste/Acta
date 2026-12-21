@@ -52,8 +52,10 @@ class WidgetMeseTest {
         assertEquals(2, WidgetMeseAgenda.capacita(174, 38, 50, 50))
         assertEquals(0, WidgetMeseAgenda.capacita(95, 42, 3, 3))
         assertEquals(38, WidgetMeseAgenda.altezzaRiga(0.85f))
-        assertEquals(44, WidgetMeseAgenda.altezzaRiga(2f))
-        assertEquals(2, WidgetMeseAgenda.capacita(174, 44, 3, 3))
+        val testoGrande = WidgetMeseAgenda.altezzaRiga(2f)
+        assertEquals(51, testoGrande)
+        assertEquals(1, WidgetMeseAgenda.capacita(174, testoGrande, 3, 3))
+        assertEquals(3, WidgetMeseAgenda.capacita(220, testoGrande, 3, 3))
         assertEquals(1, WidgetMeseAgenda.capacita(190, 42, 5, 1))
     }
 
@@ -74,12 +76,10 @@ class WidgetMeseTest {
     }
 
     @Test
-    fun `lo spazio piccolo non taglia righe e quello grande centra il contenuto`() {
+    fun `lo spazio piccolo non taglia righe e quello grande rispetta il limite`() {
         assertEquals(0, WidgetVerticalSpace.righe(41, 42, 3))
         assertEquals(2, WidgetVerticalSpace.righe(104, 42, 3))
         assertEquals(3, WidgetVerticalSpace.righe(300, 42, 3))
-        assertEquals(33, WidgetVerticalSpace.margineCentrato(104, 38))
-        assertEquals(0, WidgetVerticalSpace.margineCentrato(104, 114))
     }
 
     @Test

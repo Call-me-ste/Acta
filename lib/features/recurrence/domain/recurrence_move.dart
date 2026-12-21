@@ -6,6 +6,9 @@ enum RecurrenceMoveScope { occurrence, following, series }
 DateTime moveDay(DateTime date, int days) =>
     DateTime(date.year, date.month, date.day + days);
 
+DateTime recurrenceExclusionDay(RecurrenceRule rule, DateTime occurrence) =>
+    moveDay(occurrence, -rule.offsetDays);
+
 int calendarDayDifference(DateTime from, DateTime to) =>
     DateTime.utc(to.year, to.month, to.day)
         .difference(DateTime.utc(from.year, from.month, from.day))
@@ -44,7 +47,7 @@ class RecurrenceMove {
 
   int get displacement => calendarDayDifference(origin, target);
   DateTime get _anchor => rule.anchor ?? start;
-  DateTime get _cut => moveDay(origin, -rule.offsetDays);
+  DateTime get _cut => recurrenceExclusionDay(rule, origin);
 
   DateTime get newStart => scope == RecurrenceMoveScope.series
       ? moveDay(start, displacement)

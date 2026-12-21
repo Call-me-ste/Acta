@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:cryptography/cryptography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
@@ -26,8 +27,11 @@ import '../../theme/design_tokens.dart';
 import '../shared/formatters.dart';
 import '../shared/opzioni_avanzate.dart';
 import 'backup_extras.dart';
+import 'backup_password_dialogs.dart';
+import 'backup_protection_card.dart';
 import 'backup_sections.dart';
 import 'backup_simple.dart';
+import 'backup_transfer_sheet.dart';
 import 'note_attachment_recovery.dart';
 import 'sync_settings_page.dart';
 
@@ -50,10 +54,20 @@ class BackupPage extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.l),
         children: [
           if (copie.errore != null) BackupAvviso(copie.errore!),
+          BackupProtectionCard(
+            onOpenDrive: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const SyncSettingsPage()),
+            ),
+            onOpenSecurity: () {
+              final store = context.read<NoteAttachmentStore?>();
+              if (store != null) openSecurityRecoveryPage(context, store);
+            },
+          ),
           BackupPaginaSemplice(
             copie: copie,
             onEsporta: () => _esporta(context),
             onImporta: () => _importa(context),
+            onTrasferisci: () => _trasferisciSuNuovoTelefono(context),
             onRipristina: (copia) => _chiediRipristino(context, copia),
             drive: const DriveBackupTile(),
           ),
@@ -122,7 +136,7 @@ class BackupPage extends StatelessWidget {
     final file = File(p.join(copie.percorsoCartella, ultima.name));
     try {
       if (store != null) {
-        await _condividiCifrata(context, store, copie, file);
+        await _esportaConScelta(context, store, copie, file);
       } else {
         await condividi(file.path);
       }

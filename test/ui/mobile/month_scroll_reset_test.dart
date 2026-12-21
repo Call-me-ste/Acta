@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:planner/core/database/database_service.dart';
+import 'package:planner/features/calendar/giorno_richiesto.dart';
 import 'package:planner/features/events/event_provider.dart';
 import 'package:planner/features/palette/palette_controller.dart';
 import 'package:planner/features/settings/app_settings_controller.dart';
@@ -19,17 +20,23 @@ import '../../support/grid.dart';
 /// muovere niente**: chi scorre sta leggendo.
 void main() {
   late DatabaseService db;
+  late GiornoRichiesto giornoRichiesto;
 
   setUp(() async {
     db = DatabaseService();
     await db.init(dbPath: ':memory:');
+    giornoRichiesto = GiornoRichiesto();
   });
 
-  tearDown(() => db.close());
+  tearDown(() {
+    giornoRichiesto.dispose();
+    db.close();
+  });
 
   Widget harness() => MultiProvider(
         providers: [
           Provider<DatabaseService>.value(value: db),
+          ChangeNotifierProvider.value(value: giornoRichiesto),
           ChangeNotifierProvider(create: (_) => EventProvider(db)),
           ChangeNotifierProvider(create: (_) => TodoProvider(db)),
           ChangeNotifierProvider.value(
@@ -100,10 +107,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(offset(tester), greaterThan(0));
 
-    // Il comando "torna a oggi" e' un pulsante fuori dalla pagina: resta visibile
-    // anche con la pagina scorsa. E' il caso reale: sei lontano, torni, e vuoi
-    // vedere le celle di oggi.
-    await tester.tap(find.byTooltip('Torna a oggi'));
+    // Toccando la scheda Calendario (via GiornoRichiesto) si torna a oggi
+    // anche con la pagina scorsa in basso, riportando la griglia in cima.
+    giornoRichiesto.chiedi(DateTime.now());
     await tester.pumpAndSettle();
 
     expect(

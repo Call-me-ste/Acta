@@ -8,7 +8,7 @@ class _Voce extends StatelessWidget {
     required this.onTap,
   });
 
-  final ({IconData icona, IconData iconaPiena, String etichetta}) voce;
+  final VoceBarra voce;
   final bool selezionata;
   final VoidCallback onTap;
 
@@ -19,12 +19,12 @@ class _Voce extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selezionata,
-      label: voce.etichetta,
+      label: voce.semantica,
       child: InkWell(
-        key: ValueKey('barra-${voce.etichetta}'),
+        key: ValueKey('barra-${voce.semantica}'),
         onTap: onTap,
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             SizedBox(
               height: BottomBar.diametroPastiglia - BottomBar.rigonfiamento,
@@ -39,10 +39,12 @@ class _Voce extends StatelessWidget {
                 ),
               ),
             ),
+            const SizedBox(height: 2),
             ExcludeSemantics(
               child: Text(
-                voce.etichetta == 'Impostazioni' ? 'Opzioni' : voce.etichetta,
-                maxLines: 2,
+                voce.etichetta,
+                maxLines: 1,
+                softWrap: false,
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -61,9 +63,7 @@ class _Voce extends StatelessWidget {
 }
 
 /// L'etichetta sotto la pastiglia: sta sulla barra, non sulla collina, ed è
-/// **toccabile** come la pastiglia — chi mira alla parola invece che al cerchio
-/// deve ottenere la stessa cosa. La semantica però sta solo sulla pastiglia: una
-/// destinazione, un annuncio.
+/// toccabile come la pastiglia.
 class _EtichettaCentrale extends StatelessWidget {
   const _EtichettaCentrale({
     required this.testo,
@@ -84,16 +84,16 @@ class _EtichettaCentrale extends StatelessWidget {
         key: const ValueKey('barra-etichetta-centro'),
         onTap: onTap,
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Lo spazio che la pastiglia occupa **dentro** la barra: sotto di lei
-            // ci va l'etichetta, e senza questo salirebbe dentro la collina.
             const SizedBox(
               height: BottomBar.diametroPastiglia - BottomBar.rigonfiamento,
             ),
+            const SizedBox(height: 2),
             Text(
               testo,
-              maxLines: 2,
+              maxLines: 1,
+              softWrap: false,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -118,7 +118,7 @@ class _Pastiglia extends StatelessWidget {
     required this.onTap,
   });
 
-  final ({IconData icona, IconData iconaPiena, String etichetta}) voce;
+  final VoceBarra voce;
   final bool selezionata;
   final VoidCallback onTap;
 
@@ -129,7 +129,7 @@ class _Pastiglia extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selezionata,
-      label: voce.etichetta,
+      label: voce.semantica,
       child: InkWell(
         key: const ValueKey('barra-pastiglia'),
         onTap: onTap,
@@ -138,7 +138,6 @@ class _Pastiglia extends StatelessWidget {
           width: BottomBar.diametroPastiglia,
           height: BottomBar.diametroPastiglia,
           decoration: BoxDecoration(
-            // Il colore **della barra**: è quello che fa la collina.
             color: scheme.surfaceContainerLow,
             shape: BoxShape.circle,
           ),

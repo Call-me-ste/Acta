@@ -159,6 +159,37 @@ void main() {
     expect(find.text('Silenzioso'), findsOneWidget);
   });
 
+  for (final type in ItemType.values) {
+    testWidgets('anticipo personalizzato a rotelle nel modulo ${type.name}',
+        (tester) async {
+      await pumpForm(tester, type);
+      await apri(tester, 'Promemoria');
+      final custom = find.text('Anticipo personalizzato…');
+      await tester.scrollUntilVisible(custom, 120,
+          scrollable: find.descendant(
+            of: find.byKey(const ValueKey('elenco-promemoria')),
+            matching: find.byType(Scrollable),
+          ));
+      await tester.tap(custom);
+      await tester.pumpAndSettle();
+      final wheels = find.byType(ListWheelScrollView);
+      expect(wheels, findsNWidgets(2));
+      final units = wheels.last;
+      final row = tester.widget<ListWheelScrollView>(units).itemExtent;
+      await tester.drag(units, Offset(0, -row));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Aggiungi'));
+      await tester.pumpAndSettle();
+      final added = find.byKey(const ValueKey('anticipo-300'));
+      await tester.scrollUntilVisible(added, 120,
+          scrollable: find.descendant(
+            of: find.byKey(const ValueKey('elenco-promemoria')),
+            matching: find.byType(Scrollable),
+          ));
+      expect(tester.widget<CheckboxListTile>(added).value, isTrue);
+    });
+  }
+
   testWidgets('la priorità è una riga con il suo foglio', (tester) async {
     await pumpForm(tester, ItemType.todo);
 

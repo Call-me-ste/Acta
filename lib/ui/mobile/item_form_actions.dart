@@ -178,6 +178,7 @@ extension _ItemFormActions on _ItemFormState {
       isEvent: _type == ItemType.evento,
       event: widget.event,
       todo: widget.todo,
+      day: _occurrenceDay ?? widget.occurrenceDay,
     );
     if (deleted && mounted) Navigator.pop(context);
   }

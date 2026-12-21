@@ -11,12 +11,15 @@ import android.widget.RemoteViews
 import com.callmeste.planner.R
 import es.antonborri.home_widget.HomeWidgetBackgroundIntent
 import java.util.Locale
+import kotlin.math.ceil
 
 internal object WidgetMeseAgenda {
     private const val PADDING = 12
     private const val GAP = 10
     private const val WEEKDAY_HEIGHT = 16
-    private const val ROW_HEIGHT = 38
+    private const val TITLE_HEIGHT = 20
+    private const val TIME_HEIGHT = 15
+    private const val ROW_PADDING = 3
     private const val HEADER_HEIGHT = 36
     private const val MORE_HEIGHT = 14
     private const val MAX_ROWS = 3
@@ -56,8 +59,9 @@ internal object WidgetMeseAgenda {
         vista.setOnClickPendingIntent(R.id.split_nuovo, WidgetKit.nuovoEvento(context, giorno))
 
         val dettaglio = WidgetPayload.leggiGiorno(prefs, giorno)
-        val altezzaVoce = if (dettaglio == null) 42 else
-            altezzaRiga(context.resources.configuration.fontScale)
+        val scalaTesto = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+            scalaAgenda(context.resources.configuration.fontScale) else 1f
+        val altezzaVoce = if (dettaglio == null) 42 else altezzaRiga(scalaTesto)
         val anteprima = mese?.giorni?.firstOrNull { it.data == giorno }
         val righe = dettaglio?.righe.orEmpty()
         val totale = dettaglio?.let { it.eventi + it.todo } ?: anteprima?.eventi ?: 0
@@ -73,7 +77,7 @@ internal object WidgetMeseAgenda {
         vista.removeAllViews(R.id.split_vuoto)
         val voci = when {
             dettaglio != null -> righe.take(capacita).map {
-                riga(context, it, giorno, agenda, colori, ore24, altezzaVoce)
+                riga(context, it, giorno, agenda, colori, ore24, scalaTesto)
             }
             else -> anteprima?.anteprime.orEmpty().take(capacita).map {
                 WidgetMeseNuovoRenderer.rigaAnteprima(context, it.titolo, it.colore, it.coloreScuro, giorno, agenda, colori)
@@ -105,16 +109,25 @@ internal object WidgetMeseAgenda {
         return minOf(((spazio - MORE_HEIGHT) / altezzaVoce).coerceAtLeast(0), senzaIndicatore)
     }
 
+    private fun scalaAgenda(scalaTesto: Float): Float = scalaTesto.coerceIn(1f, 1.35f)
+
+    private fun altezzaTesto(base: Int, scalaTesto: Float): Int =
+        ceil(base * scalaAgenda(scalaTesto)).toInt()
+
     internal fun altezzaRiga(scalaTesto: Float): Int =
-        ROW_HEIGHT + ((scalaTesto.coerceIn(1f, 1.5f) - 1f) * 12).toInt()
+        altezzaTesto(TITLE_HEIGHT, scalaTesto) + altezzaTesto(TIME_HEIGHT, scalaTesto) + ROW_PADDING
 
     private fun riga(
         context: Context, row: WidgetRow, giorno: String, larghezza: Int,
-        colori: WidgetKit.Colori, ore24: Boolean, altezzaVoce: Int,
+        colori: WidgetKit.Colori, ore24: Boolean, scalaTesto: Float,
     ): RemoteViews {
         val vista = RemoteViews(context.packageName, R.layout.widget_mese_agenda_riga)
+        val altezzaTitolo = altezzaTesto(TITLE_HEIGHT, scalaTesto)
+        val altezzaOra = altezzaTesto(TIME_HEIGHT, scalaTesto)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            vista.setViewLayoutHeight(R.id.split_voce, altezzaVoce.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+            vista.setViewLayoutHeight(R.id.split_voce, altezzaRiga(scalaTesto).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+            vista.setViewLayoutHeight(R.id.split_titolo, altezzaTitolo.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+            vista.setViewLayoutHeight(R.id.split_orario, altezzaOra.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
         }
         val tinta = WidgetKit.coloreRiga(row, WidgetKit.isNotte(context), colori.tenue)
         val ora = formattaOra(row.ora, ore24)
@@ -125,11 +138,11 @@ internal object WidgetMeseAgenda {
         }
         vista.setImageViewResource(R.id.split_segno, icona)
         vista.setInt(R.id.split_segno, "setColorFilter", tinta)
-        WidgetText.scrivi(context, vista, R.id.split_titolo, row.titolo, 15f, WidgetText.SEMIBOLD,
-            colori.testo, larghezza - 17, 20)
+        WidgetText.scrivi(context, vista, R.id.split_titolo, row.titolo, 15f * scalaTesto, WidgetText.SEMIBOLD,
+            colori.testo, larghezza - 17, altezzaTitolo)
         if (ora.isNotEmpty()) {
-            WidgetText.scrivi(context, vista, R.id.split_orario, ora, 12.5f, WidgetText.SEMIBOLD,
-                colori.tenue, larghezza - 17, 15)
+            WidgetText.scrivi(context, vista, R.id.split_orario, ora, 12.5f * scalaTesto, WidgetText.SEMIBOLD,
+                colori.tenue, larghezza - 17, altezzaOra)
         }
         WidgetKit.setVisibile(vista, R.id.split_orario, ora.isNotEmpty())
         val descrizione = listOf(ora, row.titolo).filter { it.isNotBlank() }.joinToString(", ")

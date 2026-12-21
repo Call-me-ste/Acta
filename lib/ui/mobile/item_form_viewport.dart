@@ -9,7 +9,12 @@ class ItemFormViewport extends StatelessWidget {
   final Widget body;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom,
+      ),
+      child: LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxHeight <
               MediaQuery.textScalerOf(context).scale(240);
@@ -26,5 +31,5 @@ class ItemFormViewport extends StatelessWidget {
             ],
           );
         },
-      );
+      ));
 }

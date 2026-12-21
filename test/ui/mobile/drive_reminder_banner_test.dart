@@ -16,11 +16,11 @@ class _AvailableDrive extends UnconfiguredSyncAuthService {
 
 void main() {
   for (final (label, opensDrive, enabled) in [
-    ('Sì, apri Google Drive', true, true),
-    ('Ricorda più tardi', false, true),
-    ('Non ricordarmelo più', false, false),
+    ('Collega Google Drive', true, true),
+    ('Ricordamelo più tardi', false, true),
+    ('Mai', false, false),
   ]) {
-    testWidgets('banner Drive a 280 dp e testo 200%, $label', (tester) async {
+    testWidgets('pop-up Drive a 280 dp e testo 200%, $label', (tester) async {
       final db = DatabaseService();
       await tester.runAsync(() => db.init(dbPath: ':memory:'));
       addTearDown(db.close);
@@ -45,17 +45,18 @@ void main() {
         ],
         child: const MaterialApp(home: Scaffold(body: DriveReminderBanner())),
       ));
-      final banner = find.text('Proteggi i tuoi dati con Drive');
-      expect(banner, findsOneWidget);
-      await tester.tap(banner);
       await tester.pumpAndSettle();
+
+      final title = find.text('Proteggi i tuoi dati con Google Drive');
+      expect(title, findsOneWidget);
       final choice = find.text(label);
       await tester.ensureVisible(choice);
       await tester.tap(choice);
       await tester.pumpAndSettle();
+
       expect(find.text('Sincronizzazione'),
           opensDrive ? findsOneWidget : findsNothing);
-      expect(banner, findsNothing);
+      expect(title, findsNothing);
       expect(settings.driveReminderEnabled, enabled);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

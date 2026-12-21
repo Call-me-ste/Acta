@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:cryptography/cryptography.dart';
 
+import 'recovery_envelope.dart';
 import 'sync_attachment_transport.dart';
 import 'sync_gateway.dart';
 
@@ -37,10 +38,47 @@ class EncryptedSyncGateway implements SyncGateway, SyncAttachmentTransport {
   static const _blobPrefix = 'encrypted-v1/blob/';
   static const changesPrefix = 'encrypted-v1/changes/';
   static const _archiveMarker = 'encrypted-v1/archive';
+  static const keyEnvelopePath = 'encrypted-v1/key-envelope';
   bool _initialized = false;
 
   static Future<bool> alreadyInitialized(SyncGateway gateway) async =>
       await gateway.read(_archiveMarker) != null;
+
+  static Future<bool> hasKeyEnvelope(SyncGateway gateway) async =>
+      await gateway.read(keyEnvelopePath) != null;
+
+  static Future<void> writeKeyEnvelope(
+    SyncGateway gateway,
+    SecretKey archiveKey,
+    String password, {
+    int iterations = RecoveryEnvelope.defaultIterations,
+  }) async {
+    final sealed = await RecoveryEnvelope.wrap(
+      archiveKey,
+      password,
+      context: RecoveryEnvelope.driveContext,
+      iterations: iterations,
+    );
+    await gateway.write(keyEnvelopePath, sealed);
+  }
+
+  static Future<SecretKey> unlockKeyEnvelope(
+    SyncGateway gateway,
+    String password,
+  ) async {
+    final sealed = await gateway.read(keyEnvelopePath);
+    if (sealed == null) {
+      throw ArchiveRecoveryRequired(
+          'Nessuna password di backup presente su Drive. Usa la chiave di recupero.');
+    }
+    final key = await RecoveryEnvelope.unwrap(
+      sealed,
+      password,
+      context: RecoveryEnvelope.driveContext,
+    );
+    await EncryptedSyncGateway(gateway, key).verifyExistingArchiveKey();
+    return key;
+  }
 
   static Future<(SecretKey, SecretKey)> _derive(SecretKey key) async {
     final hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);

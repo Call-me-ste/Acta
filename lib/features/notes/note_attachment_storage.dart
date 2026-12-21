@@ -99,6 +99,59 @@ extension NoteAttachmentStorage on NoteAttachmentStore {
     }
   }
 
+  Future<bool> hasLocalKey() async {
+    if (_readKey != null || _keyFuture != null) return true;
+    return await const FlutterSecureStorage()
+            .read(key: NoteAttachmentStore._keySlot) !=
+        null;
+  }
+
+  Future<bool> passwordRecoveryConfigured() async {
+    if (!await hasLocalKey()) return false;
+    final code = await recoveryCode();
+    final fingerprint = await _recoveryFingerprint(code);
+    return await const FlutterSecureStorage().read(key: _passwordSlot) ==
+        fingerprint;
+  }
+
+  Future<void> markPasswordRecoveryConfigured() async {
+    final code = await recoveryCode();
+    final fingerprint = await _recoveryFingerprint(code);
+    const storage = FlutterSecureStorage();
+    await storage.write(key: _passwordSlot, value: fingerprint);
+    await storage.write(key: _confirmedSlot, value: fingerprint);
+  }
+
+  /// Installa [candidate] come chiave attiva sul dispositivo dopo una verifica
+  /// esplicita (da password Drive o da copia portatile `.planner` v2).
+  Future<void> adoptArchiveKey(
+    SecretKey candidate, {
+    bool replaceExisting = false,
+  }) async {
+    final bytes = await candidate.extractBytes();
+    if (bytes.length != 32) {
+      throw const FormatException('Chiave di recupero non valida.');
+    }
+    final encoded = base64Url.encode(bytes);
+    const storage = FlutterSecureStorage();
+    if (!replaceExisting && (_readKey != null || _keyFuture != null)) {
+      final currentBytes = await (await _key()).extractBytes();
+      if (base64Url.encode(currentBytes) == encoded) return;
+      throw StateError('Sul dispositivo è già attiva un’altra chiave di Acta.');
+    }
+    final existing = await storage.read(key: NoteAttachmentStore._keySlot);
+    if (!replaceExisting && existing != null) {
+      if (existing == encoded) {
+        _keyFuture = Future.value(candidate);
+        return;
+      }
+      throw StateError('Sul dispositivo è già attiva un’altra chiave di Acta.');
+    }
+    if (!replaceExisting) await _verifyLocalAttachmentKey(candidate);
+    await storage.write(key: NoteAttachmentStore._keySlot, value: encoded);
+    _keyFuture = Future.value(candidate);
+  }
+
   Future<SecretKey> existingArchiveKey() async {
     if (_readKey != null || _keyFuture != null) return _key();
     const storage = FlutterSecureStorage();
@@ -142,6 +195,7 @@ extension NoteAttachmentStorage on NoteAttachmentStore {
 }
 
 const _confirmedSlot = 'planner.recovery.verified.v1';
+const _passwordSlot = 'planner.recovery.password.v1';
 
 Future<String> _recoveryFingerprint(String code) async =>
     base64Url.encode((await Sha256().hash(utf8.encode(code))).bytes);

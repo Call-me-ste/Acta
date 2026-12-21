@@ -9,6 +9,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import java.util.Calendar
 
@@ -18,6 +21,11 @@ internal object WidgetDayRefresh {
     private const val MIDNIGHT = "widget_midnight"
     private const val ROWS = "widget_rows_expire"
     private const val ID = AppWidgetManager.EXTRA_APPWIDGET_ID
+    private val handler by lazy { Handler(Looper.getMainLooper()) }
+    private var rowsAlarm: RowsAlarm? = null
+    private var rowsCallback: Runnable? = null
+
+    private data class RowsAlarm(val at: Long, val exact: Boolean)
 
     fun touched(context: Context, prefs: SharedPreferences, id: Int) {
         val now = SystemClock.elapsedRealtime()
@@ -73,12 +81,48 @@ internal object WidgetDayRefresh {
     private fun scheduleRows(context: Context) {
         val prefs = es.antonborri.home_widget.HomeWidgetPlugin.getData(context)
         val intent = pending(context, ROWS, AppWidgetManager.INVALID_APPWIDGET_ID)
-        val next = WidgetPayload.prossimaScadenza(prefs, System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        val next = WidgetPayload.prossimaScadenza(prefs, now)
+        val alarm = context.getSystemService(AlarmManager::class.java)
         if (next == null) {
-            context.getSystemService(AlarmManager::class.java).cancel(intent)
-        } else {
-            schedule(context, AlarmManager.RTC_WAKEUP, next, intent)
+            clearRows()
+            alarm.cancel(intent)
+            return
         }
+        val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarm.canScheduleExactAlarms()
+        val plan = RowsAlarm(next, exact)
+        // Più istanze del widget ricevono lo stesso pacchetto. Sostituire
+        // ogni volta lo stesso allarme rimette il lavoro nella coda di Android.
+        if (rowsAlarm == plan) return
+        clearRows()
+        rowsAlarm = plan
+        val app = context.applicationContext
+        rowsCallback = Runnable {
+            // Il callback vale solo finché il processo può girare. Il
+            // PendingIntent resta la consegna anche quando Android lo chiude.
+            if (app.getSystemService(PowerManager::class.java).isInteractive) {
+                receive(app, Intent(ROWS))
+            }
+        }.also { handler.postDelayed(it, next - now) }
+
+        // È un aggiornamento visivo del launcher. Con il display attivo usa
+        // l'allarme esatto ordinario, evitando la coda degli allarmi in idle.
+        // A schermo spento non serve svegliare il dispositivo per una riga.
+        if (exact) {
+            try {
+                alarm.setExact(AlarmManager.RTC, next, intent)
+                return
+            } catch (_: SecurityException) {
+                // L'accesso può cambiare tra il controllo e la chiamata.
+            }
+        }
+        alarm.setAndAllowWhileIdle(AlarmManager.RTC, next, intent)
+    }
+
+    private fun clearRows() {
+        rowsCallback?.let(handler::removeCallbacks)
+        rowsCallback = null
+        rowsAlarm = null
     }
 
     private fun pending(context: Context, action: String, id: Int) = PendingIntent.getBroadcast(
@@ -110,6 +154,10 @@ internal object WidgetDayRefresh {
             return
         }
 
+        // Se un allarme già in consegna arriva dopo il callback locale, il
+        // prossimo orario è stato riarmato e non serve ridisegnare una seconda volta.
+        if (intent.action == ROWS && rowsAlarm?.at?.let { it > System.currentTimeMillis() } == true) return
+        clearRows()
         var installed = false
         for (provider in manager.installedProviders) {
             val component = provider.provider

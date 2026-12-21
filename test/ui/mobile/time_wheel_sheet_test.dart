@@ -63,6 +63,17 @@ void main() {
     final separator = find.text(':');
     expect(wheels, findsNWidgets(2));
     expect(separator, findsOneWidget);
+    final title = find.text('Scegli l’orario');
+    final titleBefore = tester.getTopLeft(title);
+    final edge = tester.getCenter(separator);
+    final gesture = await tester.startGesture(edge);
+    await gesture.moveBy(const Offset(0, 30));
+    await tester.pump(const Duration(milliseconds: 16));
+    await gesture.moveBy(const Offset(0, 70));
+    await tester.pump();
+    expect(tester.getTopLeft(title), titleBefore);
+    await gesture.up();
+    await tester.pumpAndSettle();
     void expectCentredSeparator() {
       final hours = tester.getCenter(wheels.at(0));
       final minutes = tester.getCenter(wheels.at(1));

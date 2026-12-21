@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/sync/encrypted_sync_gateway.dart';
@@ -7,9 +6,16 @@ import '../../features/notes/note_attachment_store.dart';
 import '../../features/sync/sync_controller.dart';
 import '../../theme/design_tokens.dart';
 import '../shared/motion.dart';
+import 'backup_password_dialogs.dart';
 import 'recovery_input.dart';
 
 export 'recovery_input.dart' show showRecoveryInput;
+
+void openSecurityRecoveryPage(BuildContext context, NoteAttachmentStore store) {
+  Navigator.of(context).push<void>(
+    MaterialPageRoute(builder: (_) => _RecoveryPage(store: store)),
+  );
+}
 
 class SecurityRecoveryTile extends StatelessWidget {
   const SecurityRecoveryTile({super.key});
@@ -22,11 +28,9 @@ class SecurityRecoveryTile extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.key_outlined),
       title: const Text('Sicurezza e recupero'),
-      subtitle: const Text('Chiave di Acta e dati cifrati'),
+      subtitle: const Text('Password di backup, chiave e dati cifrati'),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () => Navigator.of(context).push<void>(
-        MaterialPageRoute(builder: (_) => _RecoveryPage(store: store)),
-      ),
+      onTap: () => openSecurityRecoveryPage(context, store),
     );
   }
 }
@@ -39,20 +43,48 @@ Future<bool> recoverDriveArchive(
   final account = sync.account;
   if (account == null) return false;
   final gateway = sync.createGateway();
-  final accepted = await showRecoveryInput(
-    context,
-    title: 'Apri l’archivio su Drive',
-    action: 'Verifica chiave',
-    submit: (code) => store.useRecoveryCode(
-      code,
-      verify: (key) async {
-        await EncryptedSyncGateway(gateway, key).verifyExistingArchiveKey();
+  var hasEnvelope = false;
+  try {
+    hasEnvelope = await EncryptedSyncGateway.hasKeyEnvelope(gateway);
+  } catch (_) {}
+  if (!context.mounted) return false;
+
+  var accepted = false;
+  var useKeyInstead = !hasEnvelope;
+  if (hasEnvelope) {
+    accepted = await showUnlockPasswordDialog(
+      context,
+      title: 'Apri l’archivio su Drive',
+      description: 'Inserisci la password di backup impostata su Google Drive.',
+      action: 'Sblocca archivio',
+      label: 'Password di backup',
+      submit: (password) async {
+        final key = await EncryptedSyncGateway.unlockKeyEnvelope(gateway, password);
         if (sync.account?.email != account.email) {
           throw StateError('L’account Google è cambiato. Riprova.');
         }
+        await store.adoptArchiveKey(key);
+        await store.markPasswordRecoveryConfigured();
       },
-    ),
-  );
+      onUseRecoveryKey: () => useKeyInstead = true,
+    );
+  }
+  if (!accepted && useKeyInstead && context.mounted) {
+    accepted = await showRecoveryInput(
+      context,
+      title: 'Apri l’archivio su Drive',
+      action: 'Verifica chiave',
+      submit: (code) => store.useRecoveryCode(
+        code,
+        verify: (key) async {
+          await EncryptedSyncGateway(gateway, key).verifyExistingArchiveKey();
+          if (sync.account?.email != account.email) {
+            throw StateError('L’account Google è cambiato. Riprova.');
+          }
+        },
+      ),
+    );
+  }
   if (accepted) await sync.syncNow();
   return accepted;
 }
@@ -66,17 +98,50 @@ class _RecoveryPage extends StatefulWidget {
 }
 
 class _RecoveryPageState extends State<_RecoveryPage> {
-  late Future<bool?> _status = _readStatus();
+  late Future<({bool? keyStatus, bool passwordSet})> _status = _readStatus();
+  bool _savingPassword = false;
 
-  Future<bool?> _readStatus() async {
+  Future<({bool? keyStatus, bool passwordSet})> _readStatus() async {
     try {
-      return await widget.store.recoveryCopyConfirmed();
+      final verified = await widget.store.recoveryCopyConfirmed();
+      final pwd = await widget.store.passwordRecoveryConfigured();
+      return (keyStatus: verified, passwordSet: pwd);
     } on StateError {
-      return null;
+      return (keyStatus: null, passwordSet: false);
     }
   }
 
   void _refresh() => setState(() => _status = _readStatus());
+
+  Future<void> _setDrivePassword(SyncController sync) async {
+    if (_savingPassword) return;
+    final pwd = await showCreateBackupPasswordDialog(
+      context,
+      title: 'Password di backup su Drive',
+      description:
+          'Protegge la tua chiave cifrata su Drive: se cambi o rompi il '
+          'telefono ti basterà questa password per recuperare tutto.',
+      action: 'Salva su Drive',
+    );
+    if (pwd == null || !mounted) return;
+    setState(() => _savingPassword = true);
+    try {
+      final key = await widget.store.archiveKey();
+      await EncryptedSyncGateway.writeKeyEnvelope(sync.createGateway(), key, pwd);
+      await widget.store.markPasswordRecoveryConfigured();
+      if (!mounted) return;
+      _refresh();
+      _say('Password di backup salvata su Drive');
+    } catch (_) {
+      if (mounted) _say('Impossibile salvare la password su Drive. Riprova.');
+    } finally {
+      if (mounted) setState(() => _savingPassword = false);
+    }
+  }
+
+  void _say(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
 
   Future<void> _saveCopy() async {
     final String code;
@@ -103,7 +168,7 @@ class _RecoveryPageState extends State<_RecoveryPage> {
             const SizedBox(height: AppSpacing.m),
             Text(code, style: const TextStyle(fontFamily: 'monospace')),
             TextButton.icon(
-              onPressed: () => Clipboard.setData(ClipboardData(text: code)),
+              onPressed: () => copiaSegretoNegliAppunti(code),
               icon: const Icon(Icons.copy_outlined),
               label: const Text('Copia chiave'),
             ),
@@ -114,9 +179,8 @@ class _RecoveryPageState extends State<_RecoveryPage> {
               onPressed: () => Navigator.pop(context),
               child: const Text('Chiudi')),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Ho salvato la chiave'),
-          ),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Ho salvato la chiave')),
         ],
       ),
     );
@@ -133,17 +197,19 @@ class _RecoveryPageState extends State<_RecoveryPage> {
   @override
   Widget build(BuildContext context) {
     final sync = context.watch<SyncController?>();
+    final driveReady = sync?.isSignedIn == true && sync?.isBusy == false;
     return Scaffold(
       appBar: AppBar(title: const Text('Sicurezza e recupero')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.l),
         children: [
           const Text(
-            'Google ti dà accesso a Drive. La chiave di Acta apre i dati '
-            'sincronizzati, gli allegati e le copie cifrate esportate.',
+            'I tuoi dati sono cifrati end-to-end. Per riaprirli su un nuovo '
+            'telefono ti serve la password di backup oppure la chiave di Acta.',
           ),
           const SizedBox(height: AppSpacing.m),
-          FutureBuilder<bool?>(
+          if (_savingPassword) const LinearProgressIndicator(),
+          FutureBuilder<({bool? keyStatus, bool passwordSet})>(
             future: _status,
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.done) {
@@ -156,24 +222,47 @@ class _RecoveryPageState extends State<_RecoveryPage> {
                   onTap: _refresh,
                 );
               }
-              final status = snapshot.data;
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(status == true
-                    ? Icons.verified_user_outlined
-                    : Icons.key_outlined),
-                title: Text(switch (status) {
-                  true => 'Copia della chiave verificata',
-                  false => 'Chiave da conservare',
-                  null => 'Chiave assente su questo telefono',
-                }),
-                subtitle: Text(status == null
-                    ? 'La chiave si crea con il primo backup cifrato, '
-                        'allegato o nuovo archivio Drive.'
-                    : 'Conserva la chiave in un posto sicuro'),
-                onTap: status == null ? null : _saveCopy,
-                trailing:
-                    status == null ? null : const Icon(Icons.chevron_right),
+              final data = snapshot.data!;
+              final status = data.keyStatus;
+              return Column(
+                children: [
+                  ListTile(
+                    key: const ValueKey('password-backup-drive'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(data.passwordSet
+                        ? Icons.verified_user_outlined
+                        : Icons.password_outlined),
+                    title: Text(data.passwordSet
+                        ? 'Password di backup attiva'
+                        : 'Imposta password di backup (Consigliato)'),
+                    subtitle: Text(sync?.isSignedIn == true
+                        ? (data.passwordSet
+                            ? 'Tocca per cambiare la password su Drive'
+                            : 'Recupera tutto su un nuovo telefono con una password')
+                        : 'Collega Google Drive per il recupero con password'),
+                    trailing: driveReady ? const Icon(Icons.chevron_right) : null,
+                    onTap: driveReady && !_savingPassword
+                        ? () => _setDrivePassword(sync!)
+                        : null,
+                  ),
+                  const Divider(),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(status == true
+                        ? Icons.verified_user_outlined
+                        : Icons.key_outlined),
+                    title: Text(switch (status) {
+                      true => 'Chiave di recupero verificata',
+                      false => 'Chiave di recupero (avanzata)',
+                      null => 'Chiave assente su questo telefono',
+                    }),
+                    subtitle: Text(status == null
+                        ? 'Si crea con il primo backup cifrato o archivio Drive.'
+                        : 'Alternativa offline in formato PLANNER1'),
+                    onTap: status == null ? null : _saveCopy,
+                    trailing: status == null ? null : const Icon(Icons.chevron_right),
+                  ),
+                ],
               );
             },
           ),
@@ -183,21 +272,21 @@ class _RecoveryPageState extends State<_RecoveryPage> {
             leading: const Icon(Icons.restore_outlined),
             title: const Text('Recupera su questo telefono'),
             subtitle: Text(sync?.isSignedIn == true
-                ? 'Verifica la chiave dell’archivio Google Drive'
-                : 'Collega Google Drive oppure apri una copia da Dati e backup'),
-            onTap: sync?.isSignedIn == true && sync?.isBusy == false
+                ? 'Sblocca l’archivio Drive con password o chiave'
+                : 'Collega Drive oppure apri una copia da Dati e backup'),
+            onTap: driveReady
                 ? () async {
-                    if (await recoverDriveArchive(
-                            context, widget.store, sync!) &&
+                    if (await recoverDriveArchive(context, widget.store, sync!) &&
                         mounted) {
                       _refresh();
                     }
                   }
                 : null,
           ),
+          const SizedBox(height: AppSpacing.s),
           const Text(
-            'Se perdi sia il dispositivo che può aprire i dati sia la chiave, '
-            'la copia cifrata non è recuperabile.',
+            'Né Google né altri possono leggere i tuoi dati. Se perdi sia '
+            'il telefono sia password e chiave, i dati cifrati non sono recuperabili.',
           ),
         ],
       ),

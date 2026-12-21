@@ -10,6 +10,7 @@ import '../../features/todos/todo_selection.dart';
 import '../../theme/design_tokens.dart';
 import '../shared/feedback.dart';
 import '../shared/undo.dart';
+import 'item_delete.dart';
 import 'item_detail_sheet.dart';
 import 'todo_card.dart';
 
@@ -90,6 +91,11 @@ class TodoTile extends StatelessWidget {
         confirmDismiss: (direction) async {
           if (direction == DismissDirection.startToEnd) {
             toggle();
+            return false;
+          }
+          if (rule != null) {
+            await deleteItem(context,
+                what: todo.title, todo: todo, day: next ?? todo.dueDate);
             return false;
           }
           return true;

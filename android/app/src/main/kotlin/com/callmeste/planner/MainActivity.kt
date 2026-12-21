@@ -30,6 +30,7 @@ class MainActivity : FlutterActivity() {
     private val sharedFiles = PlannerSharedFiles(this)
     private val driveAuthorization = PlannerDriveAuthorization(this)
     private val releaseUpdates = ActaReleaseLinks(this)
+    private val places = PlacePlatform(this)
     private var reminderPlatform: ReminderPlatform? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -38,6 +39,7 @@ class MainActivity : FlutterActivity() {
             ?.registerFlavorChannels(flutterEngine.dartExecutor.binaryMessenger)
         copiaPicker.registra(flutterEngine.dartExecutor.binaryMessenger)
         releaseUpdates.register(flutterEngine.dartExecutor.binaryMessenger)
+        places.register(flutterEngine.dartExecutor.binaryMessenger)
         reminderPlatform = ReminderPlatform(this, flutterEngine.dartExecutor.binaryMessenger, this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "planner/document_scanner")
             .setMethodCallHandler { call, result ->
@@ -72,6 +74,13 @@ class MainActivity : FlutterActivity() {
         sharedFiles.complete(requestCode, resultCode, data)
         driveAuthorization.complete(requestCode, resultCode, data)
         releaseUpdates.onActivityResult(requestCode)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        places.permissionResult(requestCode, grantResults)
     }
 
     override fun onFlutterSurfaceViewCreated(flutterSurfaceView: FlutterSurfaceView) {

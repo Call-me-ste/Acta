@@ -66,7 +66,7 @@ Widget buildCalendarWeek({
         onOpenTodo: (todo, day) => showItemDetail(
           context,
           todo: todo,
-          day: todo.dueDate ?? day,
+          day: day,
         ),
         now: DateTime.now(),
         onTap: (occurrence) => showItemDetail(

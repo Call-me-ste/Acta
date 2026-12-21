@@ -79,6 +79,7 @@ Widget _pronto(
     colore: ColorResolver.hexToColor(palette.seedHex) ??
         Theme.of(context).colorScheme.primary,
     etichetta: palette.name,
+    etichettaCompleta: true,
     attiva: palette.id == attivaId,
     onTap: () => settings.setActivePalette(palette.id),
   );
@@ -102,7 +103,7 @@ Widget _mioColore(
       child:
           Icon(Icons.palette_outlined, color: ColorResolver.onColor(campione)),
     ),
-    etichetta: 'Personalizz.',
+    etichetta: 'Personalizza',
     etichettaCompleta: true,
     conBordo: true,
     attiva: mio != null && mio.id == attiva.id,

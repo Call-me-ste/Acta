@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+part 'document_corner_overlay.dart';
+
 class DocumentCornerEditor extends StatefulWidget {
   const DocumentCornerEditor({
     super.key,
@@ -27,6 +29,7 @@ class _DocumentCornerEditorState extends State<DocumentCornerEditor> {
   final _transform = TransformationController();
   final _viewport = GlobalKey();
   int? _active;
+  int? _selected;
   Offset _grab = Offset.zero;
 
   @override
@@ -46,7 +49,12 @@ class _DocumentCornerEditorState extends State<DocumentCornerEditor> {
         Offset(corner.x * photo.width, corner.y * photo.height);
   }
 
-  int _closestCorner(Offset point, Rect photo) {
+  int _closestCorner(Offset point, Rect photo, double target) {
+    final selected = _selected;
+    if (selected != null &&
+        (_corner(selected, photo) - point).distance <= target / 2) {
+      return selected;
+    }
     var closest = 0;
     for (var i = 1; i < widget.corners.length; i++) {
       if ((_corner(i, photo) - point).distanceSquared <
@@ -64,17 +72,25 @@ class _DocumentCornerEditorState extends State<DocumentCornerEditor> {
       _transform.value = Matrix4.identity();
       return;
     }
-    final center = widget.corners.fold<Offset>(
-                Offset.zero,
-                (sum, p) =>
-                    sum + Offset(p.x * photo.width, p.y * photo.height)) /
-            4 +
-        photo.topLeft;
+    final selected = _selected;
+    final center = selected != null
+        ? _corner(selected, photo)
+        : widget.corners.fold<Offset>(
+                    Offset.zero,
+                    (sum, p) =>
+                        sum + Offset(p.x * photo.width, p.y * photo.height)) /
+                4 +
+            photo.topLeft;
     final offset = viewport.center(Offset.zero) - center * next;
     final x = offset.dx.clamp(viewport.width * (1 - next), 0.0);
     final y = offset.dy.clamp(viewport.height * (1 - next), 0.0);
     _transform.value = Matrix4.diagonal3Values(next, next, 1)
       ..setTranslationRaw(x, y, 0);
+  }
+
+  void _focusCorner(int index, Size viewport, Rect photo) {
+    setState(() => _selected = index);
+    _zoom(4 / _transform.value.getMaxScaleOnAxis(), viewport, photo);
   }
 
   @override
@@ -133,9 +149,13 @@ class _DocumentCornerEditorState extends State<DocumentCornerEditor> {
                                 dragStartBehavior: DragStartBehavior.down,
                                 onPanStart: (details) {
                                   final touch = _scene(details.globalPosition);
-                                  final corner = _closestCorner(touch, photo);
+                                  final corner =
+                                      _closestCorner(touch, photo, target);
                                   _grab = _corner(corner, photo) - touch;
-                                  setState(() => _active = corner);
+                                  setState(() {
+                                    _selected = corner;
+                                    _active = corner;
+                                  });
                                 },
                                 onPanUpdate: (details) {
                                   final corner = _active;
@@ -160,7 +180,9 @@ class _DocumentCornerEditorState extends State<DocumentCornerEditor> {
                                   child: Center(
                                       child: CircleAvatar(
                                     radius: 8 / zoom,
-                                    backgroundColor: color,
+                                    backgroundColor: _selected == i
+                                        ? color
+                                        : color.withValues(alpha: .72),
                                   )),
                                 ),
                               ),
@@ -180,6 +202,22 @@ class _DocumentCornerEditorState extends State<DocumentCornerEditor> {
                   borderRadius: BorderRadius.circular(24),
                   color: Theme.of(context).colorScheme.surfaceContainerHigh,
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    PopupMenuButton<int>(
+                      tooltip: 'Scegli angolo da ingrandire',
+                      icon: const Icon(Icons.crop_free),
+                      onSelected: (index) =>
+                          _focusCorner(index, viewport, photo),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(
+                            value: 0, child: Text('In alto a sinistra')),
+                        PopupMenuItem(
+                            value: 1, child: Text('In alto a destra')),
+                        PopupMenuItem(
+                            value: 2, child: Text('In basso a destra')),
+                        PopupMenuItem(
+                            value: 3, child: Text('In basso a sinistra')),
+                      ],
+                    ),
                     IconButton(
                       tooltip: 'Riduci zoom',
                       onPressed: () => _zoom(.5, viewport, photo),
@@ -212,80 +250,4 @@ class _DocumentCornerEditorState extends State<DocumentCornerEditor> {
           ],
         );
       });
-}
-
-class _CornerMagnifier extends StatelessWidget {
-  const _CornerMagnifier(
-      {required this.file,
-      required this.size,
-      required this.point,
-      required this.color});
-  final File file;
-  final Size size;
-  final math.Point<double> point;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    const diameter = 112.0;
-    const zoom = 4.0;
-    return ClipOval(
-      key: const ValueKey('scan-magnifier'),
-      child: SizedBox.square(
-        dimension: diameter,
-        child: Stack(
-          children: [
-            ColoredBox(color: Theme.of(context).colorScheme.surface),
-            Positioned(
-              left: diameter / 2 - point.x * size.width * zoom,
-              top: diameter / 2 - point.y * size.height * zoom,
-              width: size.width * zoom,
-              height: size.height * zoom,
-              child: Image.file(file, fit: BoxFit.fill),
-            ),
-            Center(child: Icon(Icons.add, size: 26, color: color)),
-            Positioned.fill(
-                child: DecoratedBox(
-                    decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: color, width: 2),
-            ))),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Outline extends CustomPainter {
-  _Outline(this.points, this.color, this.zoom);
-  final List<math.Point<double>> points;
-  final Color color;
-  final double zoom;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final outline = Path()
-      ..addPolygon([
-        for (final point in points)
-          Offset(point.x * size.width, point.y * size.height),
-      ], true);
-    final outside = Path()
-      ..fillType = PathFillType.evenOdd
-      ..addRect(Offset.zero & size)
-      ..addPath(outline, Offset.zero);
-    canvas.drawPath(outside, Paint()..color = Colors.black45);
-    canvas.drawPath(
-        outline,
-        Paint()
-          ..color = color
-          ..strokeWidth = 2 / zoom
-          ..style = PaintingStyle.stroke);
-  }
-
-  @override
-  bool shouldRepaint(_Outline oldDelegate) =>
-      oldDelegate.color != color ||
-      oldDelegate.zoom != zoom ||
-      !listEquals(oldDelegate.points, points);
 }

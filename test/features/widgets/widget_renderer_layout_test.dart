@@ -247,6 +247,9 @@ void main() {
     expect(layout, contains('@+id/eventi_lista'));
     expect(layout, contains('@+id/eventi_vuoto'));
     expect(layout, contains('@+id/eventi_etichetta'));
+    expect(layout.indexOf('@+id/eventi_etichetta'),
+        lessThan(layout.indexOf('<ListView')));
+    expect(layout, contains('android:clipToPadding="true"'));
     expect(layout, isNot(contains('<TextView')));
 
     final riga = File(
@@ -254,6 +257,7 @@ void main() {
     ).readAsStringSync();
     expect(riga, contains('@+id/evento_riga_radice'));
     expect(riga, contains('@+id/evento_riga_titolo'));
+    expect(riga, contains('android:gravity="center_vertical"'));
 
     final service = File(
       'android/app/src/main/kotlin/com/callmeste/planner/widget/EventiWidgetProvider.kt',
@@ -263,7 +267,7 @@ void main() {
     expect(service, contains('setRemoteAdapter'));
     expect(service, contains('notifyAppWidgetViewDataChanged'));
     expect(service, contains('R.string.widget_aggiungi_evento'));
-    expect(service, contains('WidgetVerticalSpace.margineCentrato'));
+    expect(service, contains('setViewPadding(R.id.eventi_lista, 0, 0, 0, 0)'));
 
     final info = File('android/app/src/main/res/xml/widget_eventi_info.xml')
         .readAsStringSync();

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../features/calendar/calendar_focus.dart';
 import '../../features/calendar/day_axis.dart';
 import '../../features/events/domain/event_occurrence.dart';
 import '../../features/settings/app_settings_controller.dart';
@@ -16,17 +17,8 @@ import 'week_grid_panel.dart';
 import 'week_nav_bar.dart';
 import 'week_timeline_cache.dart';
 
-/// La vista settimana: **3,5 giorni visibili** con colonne larghe ~100 dp dove
-/// titolo e orario si leggono davvero; gli altri giorni si raggiungono
-/// scorrendo in orizzontale.
-///
-/// Tre scrollabili orizzontali (intestazioni, fascia all-day, griglia) sono
-/// **sincronizzati sullo stesso offset**: chi trascina uno, trascina tutti, e
-/// le colonne restano allineate alle intestazioni.
-///
-/// Il cambio di settimana è solo sulle **freccette** in alto: un tap, un salto
-/// netto — niente gesti morbidi che si confondono con lo scorrere dei giorni
-/// (il problema dei bordi segnalato dall'utente).
+/// La vista settimana: 3 giorni visibili scorrevoli in orizzontale con
+/// intestazioni, fascia all-day e griglia sincronizzate sullo stesso offset.
 class WeekView extends StatefulWidget {
   const WeekView({
     super.key,
@@ -50,23 +42,9 @@ class WeekView extends StatefulWidget {
   final DateTime selectedDay;
   final List<EventOccurrence> occurrences;
 
-  /// I todo della settimana, giorno per giorno, e **come** mostrarli (la
-  /// preferenza «todo nel calendario»): in un record solo perche' sono la stessa
-  /// cosa e perche' questo file ha un tetto di righe.
-  ///
-  /// «Compatta»: la fascia in fondo col giorno scelto. «Pieni»: i todo nelle
-  /// colonne dei giorni (quelli con orario) e nella fascia sopra la griglia
-  /// (quelli senza). «Nascosta»: niente.
   final ({Map<DateTime, List<Todo>> perGiorno, TodoInCalendario modo}) todos;
-
-  /// Chiamato dal cerchio di una casella: spunta il todo per quel giorno.
   final void Function(Todo todo, DateTime day)? onTodo;
-
-  /// Chiamato dal tocco sulla casella: apre il form del todo.
   final void Function(Todo todo, DateTime day)? onOpenTodo;
-
-  /// Vero se il todo e' fatto in quel giorno (per un ricorrente e'
-  /// l'occorrenza). Arriva da fuori: le viste non leggono i provider.
   final bool Function(Todo todo, DateTime day)? isDone;
   final DateTime? now;
   final ValueChanged<EventOccurrence>? onTap;
@@ -81,8 +59,8 @@ class WeekView extends StatefulWidget {
   /// Scegliere mese e anno dall'intestazione (stessa cosa che fa il mese).
   final VoidCallback onPickMonth;
 
-  /// Tre giorni e mezzo: il mezzo dice che c'è altro da scorrere.
-  static const double visibleDays = 3.5;
+  /// Tre giorni pieni: colonne nette senza tagliare l'intestazione del quarto.
+  static const double visibleDays = 3.0;
 
   @override
   State<WeekView> createState() => _WeekViewState();
@@ -188,12 +166,22 @@ class _WeekViewState extends State<WeekView> {
         );
 
         final compatta = constraints.maxHeight < 320;
+        final oggi = dateOnly(widget.now ?? DateTime.now());
+        final mostraOggi = widget.onDaySelected != null &&
+            shouldOfferToday(
+              view: CalendarView.settimana,
+              selectedDay: widget.selectedDay,
+              focusedDay: widget.weekStart,
+              today: oggi,
+            );
         final testata = [
           WeekNavBar(
             weekStart: widget.weekStart,
             onPrevious: widget.onPreviousWeek,
             onNext: widget.onNextWeek,
             onPick: widget.onPickMonth,
+            onToday: mostraOggi ? () => widget.onDaySelected!(oggi) : null,
+            today: oggi,
           ),
           SizedBox(
             height: WeekDayHeaders.height(context),

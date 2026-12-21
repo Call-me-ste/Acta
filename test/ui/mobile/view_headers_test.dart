@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import 'package:planner/core/database/database_service.dart';
@@ -118,12 +117,15 @@ void main() {
   testWidgets('torna a oggi dice la data verso cui riporta', (tester) async {
     await apri(tester);
 
-    expect(find.byTooltip('Torna a oggi'), findsOneWidget);
-    final oggi = DateFormat('d MMM', 'it_IT').format(DateTime.now());
+    final torna = find.descendant(
+      of: find.byType(MonthHeader),
+      matching: find.byTooltip('Torna a oggi'),
+    );
+    expect(torna, findsOneWidget);
     expect(
-      find.text('Oggi $oggi'),
+      find.descendant(of: torna, matching: find.text('${DateTime.now().day}')),
       findsOneWidget,
-      reason: 'il comando deve dire dove porta, non solo mostrare un\'icona',
+      reason: 'il comando compatto deve mostrare il giorno numerico di oggi',
     );
   });
 }

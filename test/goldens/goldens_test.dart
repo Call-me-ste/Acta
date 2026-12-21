@@ -53,9 +53,8 @@ import 'package:planner/ui/shared/color_field.dart';
 ///
 /// Due accortezze perché siano stabili:
 ///
-/// * **Mese lontano da oggi**: il calendario evidenzia il giorno corrente, quindi
-///   un mese che contiene oggi cambierebbe il golden ogni giorno. Gennaio 2030
-///   non conterrà "oggi" finché non arriva il 2030.
+/// * **Data fissata**: il calendario mostra un mese di gennaio 2030 e il
+///   pulsante «Torna a oggi» usa la stessa data di riferimento a ogni esecuzione.
 /// * **Palette e tema fissati a mano**: il golden non deve dipendere da cosa c'è
 ///   nelle preferenze di chi lo esegue.
 ///
@@ -135,7 +134,10 @@ void main() {
   testWidgets('calendario chiaro (classico)', (tester) async {
     await pump(
       tester,
-      page: CalendarPage(initialDay: DateTime(2030, 1, 15)),
+      page: CalendarPage(
+        initialDay: DateTime(2030, 1, 15),
+        today: DateTime(2026, 12, 21),
+      ),
       paletteId: 'colore-blu',
       dark: false,
       extraProviders: [Provider.value(value: db)],
@@ -149,7 +151,10 @@ void main() {
   testWidgets('calendario scuro (classico)', (tester) async {
     await pump(
       tester,
-      page: CalendarPage(initialDay: DateTime(2030, 1, 15)),
+      page: CalendarPage(
+        initialDay: DateTime(2030, 1, 15),
+        today: DateTime(2026, 12, 21),
+      ),
       paletteId: 'colore-blu',
       dark: true,
       extraProviders: [Provider.value(value: db)],

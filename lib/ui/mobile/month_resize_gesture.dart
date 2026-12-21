@@ -190,7 +190,7 @@ class _MonthResizeGestureState extends State<MonthResizeGesture> {
                 ..scroll = widget.scroll
                 ..daFineGriglia = widget.fineGriglia
                 ..abilitato =
-                    (() => widget.fineGriglia == widget.expanded.value)
+                    (() => !widget.fineGriglia || widget.expanded.value)
                 ..gestureSettings = MediaQuery.maybeGestureSettingsOf(context)
                 ..downward = (() => !widget.expanded.value)
                 ..inMovimento = widget.inMovimento

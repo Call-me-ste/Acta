@@ -42,20 +42,20 @@ class EmptyState extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 72,
-                  height: 72,
+                  width: 64,
+                  height: 64,
                   decoration: BoxDecoration(
-                    color: scheme.primaryFixed,
-                    borderRadius: BorderRadius.circular(24),
+                    color: scheme.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
                   ),
                   alignment: Alignment.center,
                   child: Icon(
                     icon,
-                    size: 34,
-                    color: scheme.onPrimaryFixed,
+                    size: 30,
+                    color: scheme.primary,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 Text(
                   message,
                   textAlign: TextAlign.center,

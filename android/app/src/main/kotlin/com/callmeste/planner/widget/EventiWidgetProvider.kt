@@ -70,7 +70,7 @@ class EventiWidgetProvider : HomeWidgetProvider() {
 
         val vista = RemoteViews(context.packageName, R.layout.widget_eventi)
         vista.setInt(R.id.eventi_radice, "setBackgroundColor", colori.sfondo)
-        val (larghezza, altezza) = WidgetMeseNuovoRenderer.misura(context, id, 150, 150)
+        val (larghezza, _) = WidgetMeseNuovoRenderer.misura(context, id, 150, 150)
         val interno = larghezza - 24
         val conteggio = WidgetKit.conteggi(context, giorno, Contenuto.MISTO, todoMode)
         WidgetText.scrivi(context, vista, R.id.eventi_etichetta, "Oggi", 18f, WidgetText.SEMIBOLD,
@@ -105,11 +105,7 @@ class EventiWidgetProvider : HomeWidgetProvider() {
         } else {
             WidgetKit.setVisibile(vista, R.id.eventi_lista, true)
             WidgetKit.setVisibile(vista, R.id.eventi_vuoto, false)
-            val compatte = if (todoMode == TodoMode.COMPATTI) righe.count { it.isTodo } else 0
-            val altezzaContenuto = compatte * 30 + (righe.size - compatte) * 38
-            val margine = WidgetText.px(context,
-                WidgetVerticalSpace.margineCentrato(altezza - 70, altezzaContenuto))
-            vista.setViewPadding(R.id.eventi_lista, 0, margine, 0, margine)
+            vista.setViewPadding(R.id.eventi_lista, 0, 0, 0, 0)
             val adapter = Intent(context, EventiWidgetService::class.java).apply {
                 putExtra(EventiWidgetService.EXTRA_ID, id)
             }

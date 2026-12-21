@@ -265,7 +265,8 @@ class _ItemDetail extends StatelessWidget {
                       parent,
                       what: _title,
                       event: event,
-                      todo: todo,
+                      todo: currentTodo,
+                      day: day,
                     );
                     if (eliminato && context.mounted) Navigator.pop(context);
                   },

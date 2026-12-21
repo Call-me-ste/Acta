@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../features/recurrence/domain/recurrence_rule.dart';
 import '../../features/todos/domain/todo.dart';
+import '../../features/todos/todo_recurrence.dart';
 import '../../features/todos/todo_provider.dart';
 import '../../features/todos/todo_selection.dart';
 import '../../theme/design_tokens.dart';
 import '../shared/feedback.dart';
+import '../shared/motion.dart';
 import '../shared/undo.dart';
+import 'item_delete.dart';
 import 'pickers.dart';
 
 /// La barra della **selezione multipla**: quanti sono scelti, e cosa farne.
@@ -207,13 +211,56 @@ class TodoSelectionBar extends StatelessWidget {
         () => _ripristina(provider, scelti));
   }
 
-  void _elimina(BuildContext context) {
+  Future<void> _elimina(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final selezione = context.read<SelezioneDeiTodo>();
     final provider = context.read<TodoProvider>();
     final scelti = _scelti(context);
     if (scelti.isEmpty) return;
 
+    if (scelti
+        .any((todo) => RecurrenceRule.tryParse(todo.recurrenceRule) != null)) {
+      if (scelti.length == 1) {
+        final todo = scelti.single;
+        if (await deleteItem(context,
+            what: todo.title, todo: todo, day: provider.nextOccurrence(todo))) {
+          selezione.chiudi();
+        }
+        return;
+      }
+
+      final confirmed = await showActaDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('Eliminare ${scelti.length} To do?'),
+          content: const Text(
+              'Per i To do ricorrenti verrà eliminata tutta la serie.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Annulla'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Elimina selezionati'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+      final correnti = _scelti(context);
+      if (correnti.length != scelti.length ||
+          correnti.asMap().entries.any((entry) {
+            final prima = scelti[entry.key];
+            return prima.id != entry.value.id ||
+                prima.version != entry.value.version;
+          })) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('La selezione è cambiata. Riprova.')),
+        );
+        return;
+      }
+    }
     provider.scriviMolti([for (final todo in scelti) (todo, null)]);
     _avvisa(
       messenger,

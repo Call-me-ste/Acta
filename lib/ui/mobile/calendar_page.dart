@@ -38,9 +38,10 @@ import 'week_picker.dart';
 class CalendarPage extends StatefulWidget {
   /// Giorno su cui aprire il calendario. Opzionale: serve ai test per non
   /// dipendere dalla data reale in cui girano.
-  const CalendarPage({super.key, this.initialDay});
+  const CalendarPage({super.key, this.initialDay, this.today});
 
   final DateTime? initialDay;
+  final DateTime? today;
 
   @override
   State<CalendarPage> createState() => _CalendarPageState();
@@ -184,7 +185,7 @@ class _CalendarPageState extends State<CalendarPage> {
         view: view,
         selectedDay: _selectedDay,
         focusedDay: _focusedDay,
-        now: DateTime.now(),
+        now: widget.today ?? DateTime.now(),
         onToday: _selectDay,
         onNewEvent: () =>
             showItemForm(context, type: ItemType.evento, day: _selectedDay),

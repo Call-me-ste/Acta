@@ -109,12 +109,8 @@ void main() {
       expect(rettangoloDellaGriglia(tester, giorno).height,
           greaterThan(compatta + 30));
       await tester.pumpAndSettle();
-      final chiudi = find.byKey(const ValueKey('compatta-celle-mese'),
-          skipOffstage: false);
-      await Scrollable.ensureVisible(tester.element(chiudi), alignment: .6);
-      await tester.pumpAndSettle();
-      expect(chiudi.hitTestable(), findsOneWidget);
-      await tester.drag(chiudi, const Offset(0, -80));
+      final ritorno = tester.getTopLeft(griglia) + const Offset(135, 180);
+      await tester.dragFrom(ritorno, const Offset(0, -100));
       await tester.pumpAndSettle();
       scorrimento.controller!.jumpTo(0);
       await tester.pump();

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'package:planner/core/database/database_service.dart';
 import 'package:planner/features/events/event_provider.dart';
+import 'package:planner/ui/mobile/item_common_fields.dart';
 import 'package:planner/ui/mobile/item_sheet.dart';
 
 import '../../support/theme_providers.dart';
@@ -109,12 +110,17 @@ void main() {
     await tester.tap(find.text('apri'));
     await tester.pumpAndSettle();
 
+    final fields =
+        tester.widget<ItemCommonFields>(find.byType(ItemCommonFields));
+
     // **Il caso che l'utente vede**: tastiera aperta. L'emulatore dell'ambiente
     // ha la tastiera hardware, quindi la soft keyboard non compare mai: senza
     // questo inset il form entra tutto nello schermo e non c'è niente da
     // scorrere (e il test non proverebbe nulla).
     tester.view.viewInsets = const FakeViewPadding(bottom: 1000);
     await tester.pumpAndSettle();
+    expect(tester.widget<ItemCommonFields>(find.byType(ItemCommonFields)),
+        same(fields));
 
     final campo = find.text('Titolo');
     final prima = tester.getRect(campo);

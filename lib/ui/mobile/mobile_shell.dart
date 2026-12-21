@@ -15,6 +15,7 @@ import '../shared/motion.dart';
 import '../shared/tab_active.dart';
 import '../shared/view_push_switcher.dart';
 import 'agenda_page.dart';
+import 'altro_page.dart';
 import 'bottom_bar.dart';
 import 'calendar_page.dart';
 import 'drive_reminder_banner.dart';
@@ -127,32 +128,25 @@ class _MobileShellState extends State<MobileShell> {
     if (_storia.length > _maxStoria) _storia.removeAt(0);
   }
 
-  /// L'indice della scheda Todo in [_pages] (Note, **Todo**, Calendario,
-  /// Agenda, Impostazioni).
-  static const int _schedaTodo = 1;
-
   /// Si entra nella scheda Todo **sempre da «Oggi»**: la vista dei todo e' una
   /// lente su cosa fare adesso, non una posizione da ritrovare — e chi apre
   /// quella scheda sta cercando quello. I filtri fini (categorie, priorita')
   /// restano quelli scelti: sono un vincolo, non un punto di vista.
   void _tornaSuOggi(int index) {
-    if (index != _schedaTodo) return;
+    final slots = context.read<AppSettingsController>().barSlots;
+    final scheda = switch (index) {
+      0 => slots[0],
+      1 => slots[1],
+      3 => slots[2],
+      _ => null,
+    };
+    if (scheda != SchedaBarra.todo) return;
     context.read<TodoFilterController>().setRange(TodoRange.oggi);
   }
 
   /// Il tasto indietro: prima la posizione di prima, poi l'avviso, e solo il
   /// secondo tocco ravvicinato chiude l'app.
-  ///
-  /// Perche' un avviso invece di chiudere subito: il calendario si tocca tutto il
-  /// giorno, e un indietro per sbaglio che chiude l'app fa perdere il punto in cui
-  /// eri. Perche' solo due secondi: chi vuole uscire lo dice due volte, e chi ha
-  /// sbagliato non si trova un avviso appiccicato per sempre.
   void _indietro() {
-    // Prima di tutto: se c'e' una selezione aperta (i todo della scheda Todo), il
-    // tasto indietro chiude **quella** — non cambia scheda e non esce dall'app.
-    // Si puo' fare qui perche' la selezione sta in un controller, sopra il guscio,
-    // e non nello stato della pagina: `ModalRoute` chiama l'`onPopInvoked` di
-    // **tutti** i `PopScope` registrati, quindi uno dentro la pagina non basta.
     final selezioneNote = context.read<SelezioneDelleNote>();
     if (selezioneNote.attiva) {
       selezioneNote.chiudi();
@@ -231,18 +225,26 @@ class _MobileShellState extends State<MobileShell> {
     ));
   }
 
-  /// Le pagine nello stesso ordine di `BottomBar.voci` e della cronologia.
-  static const _pages = [
-    NotesPage(),
-    TodoPage(),
-    CalendarPage(),
-    AgendaPage(),
-    SettingsPage(),
-  ];
+  static Widget _paginaPer(SchedaBarra scheda) => switch (scheda) {
+        SchedaBarra.todo => const TodoPage(),
+        SchedaBarra.agenda => const AgendaPage(),
+        SchedaBarra.note => const NotesPage(),
+        SchedaBarra.impostazioni => const SettingsPage(),
+      };
 
   @override
   Widget build(BuildContext context) {
     final updates = context.read<UpdateController?>();
+    final slots = context.select<AppSettingsController, List<SchedaBarra>>(
+      (s) => s.barSlots,
+    );
+    final pages = [
+      _paginaPer(slots[0]),
+      _paginaPer(slots[1]),
+      const CalendarPage(),
+      _paginaPer(slots[2]),
+      const AltroPage(),
+    ];
     return PopScope(
       // Il pop lo gestiamo noi: vedi `_indietro`.
       canPop: false,
@@ -261,7 +263,7 @@ class _MobileShellState extends State<MobileShell> {
                 animate: animationsOn(context),
                 warmUp: false,
                 children: [
-                  for (final (index, page) in _pages.indexed)
+                  for (final (index, page) in pages.indexed)
                     TabActive(attivo: index == _currentIndex, child: page),
                 ],
               ),
@@ -270,18 +272,23 @@ class _MobileShellState extends State<MobileShell> {
         ),
         bottomNavigationBar: BottomBar(
           index: _currentIndex,
-          onSelected: (index) => setState(() {
-            // La posizione che si lascia va in storia: e' quella a cui torna
-            // l'indietro.
-            if (index != _currentIndex) {
-              _ricorda(
-                scheda: _currentIndex,
-                vista: context.read<AppSettingsController>().calendarView,
-              );
+          slots: slots,
+          onSelected: (index) {
+            if (index == _currentIndex && index == BottomBar.centrale) {
+              giornoRichiestoDi(context)?.chiedi(DateTime.now());
+              return;
             }
-            _tornaSuOggi(index);
-            _currentIndex = index;
-          }),
+            setState(() {
+              if (index != _currentIndex) {
+                _ricorda(
+                  scheda: _currentIndex,
+                  vista: context.read<AppSettingsController>().calendarView,
+                );
+              }
+              _tornaSuOggi(index);
+              _currentIndex = index;
+            });
+          },
         ),
       ),
     );
